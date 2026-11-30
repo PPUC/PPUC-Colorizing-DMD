@@ -117,8 +117,8 @@ Les choix sous le champ :
   CC BY-NC-ND 4.0.
 - `Utilisation commerciale avec un PPUC/DMD` (CC BY-NC-ND et la licence PPUC) : utilisation
   commerciale sur un vrai flipper uniquement avec un PPUC/DMD, l'un des appareils listés sur
-  [ppuc.org](https://ppuc.org) ; pas avec un appareil qui n'y est pas listé, par exemple PIN2DMD
-  ou PIN2DMD MMI. Avec Creative Commons, c'est une permission supplémentaire ("CC+") : une
+  [ppuc.org](https://ppuc.org) ou [ppucdmd.org](https://ppucdmd.org) ; pas avec un appareil qui
+  n'y est pas listé, par exemple PIN2DMD ou PIN2DMD MMI. Avec Creative Commons, c'est une permission supplémentaire ("CC+") : une
   licence Creative Commons ne peut elle-même rien interdire de plus.
 - `Vrais flippers : PPUC/DMD uniquement` (licence PPUC) : sur un vrai flipper, la colorisation
   ne peut être utilisée qu'avec un PPUC/DMD, même sans usage commercial. Le flipper virtuel n'est

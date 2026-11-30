@@ -284,6 +284,7 @@ void testLicenseChoices()
     panel.ppucCommercialCheckBox()->setChecked(true);
     expect(panel.license().commercialWithPpucDmd &&
                panel.licenseLabel()->text().contains(QStringLiteral("ppuc.org")) &&
+               panel.licenseLabel()->text().contains(QStringLiteral("ppucdmd.org")) &&
                panel.licenseLabel()->text().contains(QStringLiteral("PIN2DMD MMI")),
            "with the CC+ permission for a PPUC/DMD, explained");
     panel.commercialCheckBox()->setChecked(true);

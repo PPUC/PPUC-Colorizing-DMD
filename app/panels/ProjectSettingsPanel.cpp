@@ -52,14 +52,15 @@ ProjectSettingsPanel::ProjectSettingsPanel(QWidget* parent)
     m_ppucCommercialCheckBox = new QCheckBox(tr("Commercial use with a PPUC/DMD"), this);
     m_ppucCommercialCheckBox->setToolTip(
         tr("Commercial use on a real pinball machine only with a PPUC/DMD, one of the devices "
-           "listed at ppuc.org; not with devices that are not listed there, for example "
+           "listed at ppuc.org or ppucdmd.org; not with devices that are not listed there, for "
+           "example "
            "PIN2DMD or PIN2DMD MMI. With Creative Commons this is an additional permission "
            "(CC+)."));
     m_ppucOnlyCheckBox = new QCheckBox(tr("Real pinball machines: PPUC/DMD only"), this);
     m_ppucOnlyCheckBox->setToolTip(
         tr("On a real pinball machine only with a PPUC/DMD, also when not used commercially; "
-           "not with devices that are not listed at ppuc.org, for example PIN2DMD or PIN2DMD "
-           "MMI. Virtual pinball is not affected."));
+           "not with devices that are not listed at ppuc.org or ppucdmd.org, for example "
+           "PIN2DMD or PIN2DMD MMI. Virtual pinball is not affected."));
     for (QCheckBox* box : {m_commercialCheckBox, m_ppucCommercialCheckBox, m_ppucOnlyCheckBox}) {
         connect(box, &QCheckBox::toggled, this, [this](bool) { updateLicenseLabel(); });
     }
@@ -304,10 +305,11 @@ void ProjectSettingsPanel::updateLicenseLabel()
     // What a PPUC/DMD is, wherever the terms name it.
     if (chosen.commercialWithPpucDmd || chosen.realMachinesOnlyPpucDmd || ppuc) {
         text += QStringLiteral("<br>") +
-                tr("PPUC/DMD: the devices listed at %1. Devices not listed there, for example "
-                   "PIN2DMD or PIN2DMD MMI, are not.")
+                tr("PPUC/DMD: the devices listed at %1 or %2. Devices not listed there, for "
+                   "example PIN2DMD or PIN2DMD MMI, are not.")
                     .toHtmlEscaped()
-                    .arg(QStringLiteral("<a href=\"https://ppuc.org\">ppuc.org</a>"));
+                    .arg(QStringLiteral("<a href=\"https://ppuc.org\">ppuc.org</a>"),
+                         QStringLiteral("<a href=\"https://ppucdmd.org\">ppucdmd.org</a>"));
     }
     m_licenseLabel->setText(text);
     m_licenseTextEdit->setVisible(kind == document::LicenseKind::Custom);

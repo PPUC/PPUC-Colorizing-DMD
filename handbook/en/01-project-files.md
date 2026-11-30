@@ -108,8 +108,8 @@ The choices below the box:
 - `Allow commercial use` (Creative Commons): CC BY-ND 4.0 instead of CC BY-NC-ND 4.0.
 - `Commercial use with a PPUC/DMD` (CC BY-NC-ND and the PPUC license): commercial use on a real
   pinball machine only with a PPUC/DMD, one of the devices listed at
-  [ppuc.org](https://ppuc.org); not with a device that is not listed there, for example PIN2DMD
-  or PIN2DMD MMI. With Creative Commons it is an additional permission ("CC+"): a Creative
+  [ppuc.org](https://ppuc.org) or [ppucdmd.org](https://ppucdmd.org); not with a device that is
+  not listed there, for example PIN2DMD or PIN2DMD MMI. With Creative Commons it is an additional permission ("CC+"): a Creative
   Commons license itself cannot forbid anything more.
 - `Real pinball machines: PPUC/DMD only` (PPUC license): on a real pinball machine the
   colorization may be used with a PPUC/DMD only, also when not commercially. Virtual pinball

@@ -79,8 +79,9 @@ bool licenseAllowsChanges(LicenseKind kind)
 
 namespace {
 
-// PPUC/DMD: the devices listed at ppuc.org.
-constexpr const char* kPpucDmd = "a PPUC/DMD, one of the devices listed at https://ppuc.org";
+// PPUC/DMD: the devices listed at ppuc.org or ppucdmd.org.
+constexpr const char* kPpucDmd =
+    "a PPUC/DMD, one of the devices listed at https://ppuc.org or https://ppucdmd.org";
 constexpr const char* kOtherDisplays =
     "any device not listed there, for example PIN2DMD or PIN2DMD MMI";
 

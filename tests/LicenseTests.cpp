@@ -179,9 +179,11 @@ void testTermsAndText()
         terms += term + "\n";
     }
     expect(contains(terms, "Additional permission (CC+)") &&
-               contains(terms, "a PPUC/DMD, one of the devices listed at https://ppuc.org") &&
+               contains(terms, "a PPUC/DMD, one of the devices listed at https://ppuc.org or "
+                               "https://ppucdmd.org") &&
                contains(terms, "any device not listed there, for example PIN2DMD or PIN2DMD MMI"),
-           "and with the CC+ permission for a PPUC/DMD, the devices listed at ppuc.org");
+           "and with the CC+ permission for a PPUC/DMD, the devices listed at ppuc.org or "
+           "ppucdmd.org");
 
     ProjectLicense ppuc;
     ppuc.kind = LicenseKind::PpucColorization;
