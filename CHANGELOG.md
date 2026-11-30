@@ -5,6 +5,8 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+## 3.99.51
+
 - A PPUC/DMD in the licenses is now any device listed at ppuc.org or ppucdmd.org.
 - The handbook and the tutorial in French, shown when the editor's language is French.
 
