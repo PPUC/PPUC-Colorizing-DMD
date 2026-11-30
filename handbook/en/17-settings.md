@@ -24,8 +24,9 @@ version when you report a problem.
   ...) is filled with the system's accent color, so the active one is seen at a glance.
   `Language` is `Follow the system` (the default: the operating system's first language that
   the editor has, English otherwise), `English`, `Deutsch` or `Français`. It changes the menus,
-  panels, dialogs and the handbook at the next start. The German and French translations are
-  drafts; corrections are welcome (see `translations/README.md` in the sources).
+  panels and dialogs at the next start, in French also the handbook and the tutorial; in
+  German they stay English for now. The German and French translations are drafts;
+  corrections are welcome (see `translations/README.md` in the sources).
   Under `Canvas`:
   - `Pixel Shape` draws square pixels or round dot pixels, on the canvas, in the sprite editor
     and in PNG exports;

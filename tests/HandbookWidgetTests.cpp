@@ -4,6 +4,8 @@
 #include <iostream>
 #include <string>
 
+#include <QDir>
+
 #include "HandbookWindow.h"
 
 namespace {
@@ -29,6 +31,23 @@ void runHandbookWidgetTests()
            "the English chapters are built in, in their order, with their titles");
     expect(app::HandbookWindow::loadChapters(QStringLiteral("xx")).size() == english.size(),
            "a language without a handbook shows the English one");
+
+    // The French handbook and tutorial: a chapter for every English one, by the same file name.
+    for (const QString& book : {QStringLiteral(":/handbook/"), QStringLiteral(":/tutorial/")}) {
+        const QStringList filter{QStringLiteral("[0-9]*.md")};
+        const QStringList englishFiles =
+            QDir(book + QStringLiteral("en")).entryList(filter, QDir::Files, QDir::Name);
+        const QStringList frenchFiles =
+            QDir(book + QStringLiteral("fr")).entryList(filter, QDir::Files, QDir::Name);
+        expect(!englishFiles.isEmpty() && frenchFiles == englishFiles,
+               "every English chapter of " + book.toStdString() + " has a French one");
+    }
+    const std::vector<app::HandbookWindow::Chapter> french =
+        app::HandbookWindow::loadChapters(QStringLiteral("fr"));
+    expect(french.size() == english.size() &&
+               french.front().title == QStringLiteral("Fichiers de projet") &&
+               !french.front().text.isEmpty(),
+           "French shows the French chapters");
 
     app::HandbookWindow window;
     expect(window.chapters().size() == english.size() &&
@@ -57,6 +76,12 @@ void runHandbookWidgetTests()
                tutorial.front().title == QStringLiteral("What A Colorization Is") &&
                tutorial.back().title == QStringLiteral("Publishing"),
            "the tutorial's chapters are built in, in their order");
+    const std::vector<app::HandbookWindow::Chapter> frenchTutorial =
+        app::HandbookWindow::loadChapters(QStringLiteral("fr"), Book::Tutorial);
+    expect(frenchTutorial.size() == tutorial.size() &&
+               frenchTutorial.front().title == QStringLiteral("Qu'est-ce qu'une colorisation") &&
+               frenchTutorial.back().title == QStringLiteral("Publier"),
+           "and in French");
     app::HandbookWindow tutorialWindow(Book::Tutorial, nullptr);
     expect(tutorialWindow.chapters().size() == tutorial.size() &&
                tutorialWindow.currentChapter() == 0 &&

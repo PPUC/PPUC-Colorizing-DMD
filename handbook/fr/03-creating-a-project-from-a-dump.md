@@ -1,0 +1,141 @@
+# Créer un projet à partir d'un dump
+
+`Fichier -> Nouveau projet depuis un dump...` crée un nouveau projet avec les frames d'un dump
+de frames, comme le fait `New project` de l'éditeur Win32.
+
+## Le dump
+
+Un dump de frames est un fichier texte. Chaque frame est
+
+- une ligne avec l'heure d'arrivée de la frame, en millisecondes, sous forme de nombre
+  hexadécimal : `0x` et jusqu'à 8 chiffres (`0x29D89DCF`). `0X` et un `x` seul sont aussi
+  acceptés ;
+- une ligne par rangée de la frame, un chiffre hexadécimal par pixel : la nuance du pixel, `0`
+  à `F`, en majuscules ou en minuscules.
+
+Des lignes vides peuvent se trouver entre les frames. Les lignes se terminent par LF ou CRLF ;
+les blancs autour d'une ligne et une marque d'ordre des octets au début du fichier sont ignorés.
+
+Le dump peut être compressé : un fichier gzip (`.gz`) ou une archive zip (`.zip`) est
+décompressé pendant la lecture, rien n'est décompressé sur le disque. Le type est déterminé par
+le contenu du fichier, pas par son nom. Dans un zip, c'est le premier fichier dont le nom se
+termine par `.txt` qui est lu, ou son premier fichier si aucun ne l'est. Cela vaut partout où un
+dump est chargé : ici, pour `Ajouter des frames depuis un dump...` et dans le testeur de frames.
+
+Toutes les frames d'un dump ont la taille de sa première frame. Quatre tailles sont acceptées :
+
+| Dump | Projet |
+| --- | --- |
+| 128x32 | projet ordinaire, 128x32 avec un HD 256x64 facultatif |
+| 128x16 | projet ordinaire ; chaque frame est stockée au milieu d'une frame 128x32, avec 8 lignes noires au-dessus et en dessous |
+| 192x64 | projet avec des frames originales en 192x64 |
+| 256x64 | projet avec des frames originales en 256x64 ; chaque frame reçoit l'image 256x64 dont le runtime a besoin |
+
+Le projet a 16 couleurs originales si une frame du dump a une nuance supérieure à 3, sinon 4.
+
+Vérifié avec un vrai dump 128x16 (`hook_501`, 12838 frames, 10476 différentes, nuances 0 à 3) :
+le nouveau projet est un projet 128x32 à 4 couleurs dont les frames ont les 16 lignes du dump
+dans les lignes 8 à 23 ; il s'enregistre, se recharge à l'identique octet par octet, et
+libserum identifie chaque frame du dump. L'éditeur Win32 stockait le projet `hook_501` existant
+de la même manière (chacun de ses masques couvre les lignes 0 à 7 et 24 à 31). Les hôtes qui
+complètent une frame 128x16 pour libserum la centrent de la même manière (DMDext :
+`CenterFrame`, 8 lignes au-dessus) ; libserum lui-même ne complète pas.
+Les frames que le filtre écarte comptent aussi pour cela.
+
+Le fichier est lu strictement. Tout ce qui n'est ni une ligne d'heure, ni une ligne de la
+largeur du dump, ni une ligne vide est une erreur, de même qu'une frame avec plus ou moins de
+lignes que la première (les frames de tailles différentes dans un même dump ne sont pas prises
+en charge). Le message nomme la ligne, et la colonne pour un caractère qui n'est pas un chiffre
+hexadécimal, et rien n'est importé. La seule exception est la dernière frame d'un dump qui se
+termine au milieu de celle-ci, ou qui est endommagée (lignes d'une autre largeur, trop peu de
+lignes, un caractère qui n'est pas un chiffre) sans frame après elle : c'est ce que laisse un
+enregistrement interrompu. Cette frame est écartée et la boîte de dialogue le signale avec sa
+ligne. (L'éditeur Win32 s'arrête sans rien dire au premier
+caractère qu'il ne peut pas lire et prend les frames qui le précèdent.)
+
+La lecture ne charge pas le fichier en mémoire ; un dump de 100 MB est lu en bien moins d'une
+seconde et seules les frames conservées sont gardées.
+
+## La boîte de dialogue
+
+Une fois le fichier choisi, la boîte de dialogue le lit immédiatement et affiche
+
+- ce qu'elle a trouvé : la taille des frames, 4 ou 16 couleurs et le nombre de frames ;
+- ce qui serait fait : `N lues, a doublons, b trop courtes, c avec trop de couleurs, e pour le
+  projet`.
+
+Rien n'est modifié avant d'appuyer sur `Créer le projet`.
+
+- `Nom de ROM` est proposé d'après le nom du fichier jusqu'à son premier point. C'est le nom
+  sous lequel le runtime cherche la colorisation et le nom qu'`Enregistrer` propose pour les
+  fichiers. Il a de 1 à 63 caractères, sans accents, et aucun de `/ \ : * ? " < > |` ; tant
+  qu'il n'est pas utilisable, la ligne en dessous indique pourquoi et `Créer le projet` est
+  désactivé.
+- `Ignorer les frames de transition (WPC) affichées au plus N ms` (5 à 100, 20 par défaut ;
+  désactivé par défaut). Pendant qu'un écran WPC passe d'une image à la suivante, il affiche un
+  instant un mélange des deux : il construit ses nuances à partir de plusieurs sous-frames, dont
+  certaines proviennent encore de l'ancienne image. Un dump enregistre ces frames fantômes ;
+  dans une animation fluide, souvent une frame sur deux en est une. Une frame est considérée
+  comme telle quand, comparée aux frames lues avant et après elle, chaque pixel identique dans
+  les deux a cette nuance, chaque pixel qui passe d'une nuance à une autre a une seule et même
+  nuance partout où ce changement se produit, et pour au moins un tel changement cette nuance se
+  situe entre l'ancienne et la nouvelle. Ce critère est vérifié en premier, dans l'ordre propre
+  du dump. Un vrai fondu fait de pas très courts peut avoir le même aspect : comparez le nombre
+  de frames avec l'option activée et désactivée (`Relire le dump`), et baissez la limite si
+  nécessaire. Sur un dump WPC de 12264 frames, elle en a écarté 5887, et 4201 frames sont
+  entrées dans le projet au lieu de 8469. Cela ne peut se faire qu'ici, pendant la lecture du
+  dump : il faut les frames dans l'ordre où la machine les a affichées. Un projet garde chaque
+  image une seule fois (les répétitions sont écartées, voir ci-dessous), si bien que les frames
+  voisines d'une frame dans la liste des frames ne sont pas celles affichées juste avant et
+  après elle. Un projet créé sans l'option garde ses frames fantômes : créez-le à nouveau à
+  partir du dump. Ajouter un dump à un projet (`Ajouter des frames depuis un dump`) avec l'option
+  activée empêche l'entrée de nouvelles frames fantômes, pas celles que le projet a déjà.
+- `Ignorer les frames affichées moins de N ms` (5 à 3000). Une frame est affichée jusqu'à
+  l'arrivée de la frame suivante du dump. Une frame dont la durée ne peut pas être déterminée
+  est comptée pour 30 ms et n'est jamais écartée par ce critère : la dernière frame, une frame
+  suivie d'une heure antérieure, et une frame suivie d'un écart de plus de 4000 ms.
+- `Ignorer les frames de plus de N nuances` (1 à 16) : les frames avec beaucoup de nuances sont
+  surtout des fondus entre deux images.
+- Les frames répétées sont toujours écartées : parmi les frames ayant la même image, la première
+  qui passe le filtre reste, avec sa propre durée ; la durée des répétitions n'est pas ajoutée.
+- `Relire le dump` lit le fichier avec les options telles qu'elles sont maintenant. Modifier une
+  option rend le résultat affiché périmé : la boîte de dialogue le signale et `Créer le projet`
+  reste désactivé jusqu'à ce que le dump ait été relu.
+- `Arrêter` termine la lecture ; fermer la boîte de dialogue aussi. Une barre montre où elle en
+  est.
+- `Choisir...` prend un autre fichier.
+
+Le filtre est appliqué dans cet ordre, comme dans l'éditeur Win32 : durée, nuances,
+répétition. Une frame comptée comme trop courte n'est pas comptée pour ses nuances.
+
+## Le nouveau projet
+
+- Chaque frame est non colorisée : son image est l'originale dans les couleurs originales
+  simples (une rampe du noir à la couleur la plus claire), sans masque de comparaison, sans
+  mode forme, sans zone dynamique, sans arrière-plan, sans sprite, sans déclencheur, sans
+  rotation de couleurs.
+- Aucun masque de comparaison, sprite, arrière-plan, section ni jeu de couleurs. La palette 0
+  commence avec les couleurs originales simples, qui sont aussi les couleurs d'édition.
+- L'en-tête du fichier est en révision 20.
+- Le projet n'a pas encore de fichiers : le titre de la fenêtre indique
+  `<ROM name> (pas encore enregistré)`, et le premier `Enregistrer` demande où (voir
+  "Enregistrer"). Il n'est pas dans `Projets récents` avant cela.
+- Une frame de moins de 15 ms est marquée `inactive` dans la liste des frames jusqu'à ce qu'elle
+  soit colorisée, comme dans tout projet (voir "Liste des frames"). Le runtime l'identifie et
+  n'affiche rien de nouveau pour elle.
+
+Si le projet ouvert a des modifications non enregistrées, l'éditeur demande avant qu'il soit
+remplacé (Enregistrer, Abandonner les modifications ou Annuler, voir "Ouvrir des projets").
+
+Vérifié avec libserum : un projet créé à partir d'un dump se charge, et chaque frame conservée
+du dump est identifiée comme sa propre frame (le dump de `smb3`, 25127 frames, dont 21671
+différentes : toutes les 21671).
+
+Non vérifié : il n'existe pas de fichier d'un projet fraîchement créé par l'éditeur Win32 avec
+lequel comparer. Ce que contient un nouveau projet a été tiré du source Win32
+(`CopyTXTFrames2Frame`, `Init_cFrame_Palette2`, `InitVariables`) et suppose un éditeur Win32
+fraîchement démarré, dont les champs du `.cRP` sont tous à zéro ; un éditeur Win32 qui avait un
+autre projet ouvert auparavant garde dans le nouveau les jeux de couleurs, les noms de masques
+et les réglages de dessin de ce projet. Une valeur diffère volontairement : dans un projet avec
+des frames 256x64, les limites inutilisées des emplacements de sprite d'une frame couvrent toute
+la frame 256x64, là où l'éditeur Win32 écrit 128x32.

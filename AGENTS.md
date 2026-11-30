@@ -27,11 +27,12 @@ colorizations. See `readme.md` for what the editor is and how to build it.
   the fixed legacy files of `tests/fixtures/`. Each
   file has a `run…Tests()` function that the main of its executable calls.
 - `handbook/en/`: the user handbook, one Markdown file per chapter, built into the app
-  (`Help -> Handbook`). `handbook/en/README.md` lists the chapters in order.
+  (`Help -> Handbook`). `handbook/en/README.md` lists the chapters in order. `handbook/fr/`
+  is its French translation, with the same file names, shown when the interface is French.
 - `tutorial/en/`: a guided tutorial for new authors, one Markdown file per chapter in the order
   of the work, each pointing to the handbook chapters it builds on, built into the app
   (`Help -> Tutorial`). `tutorial/en/README.md` lists the chapters. Keep it in line with the
-  handbook when a workflow it describes changes.
+  handbook when a workflow it describes changes. `tutorial/fr/` is its French translation.
 - `translations/`: Qt Linguist files for German and French.
 - `docs/status.md`: the working notes (decisions in force, state, open work). Read it first
   when resuming work.
@@ -59,7 +60,9 @@ A change is complete only with all of these, in the same commit:
 
 - **Tests** for the behaviour. Check that a new test fails without the fix.
 - **Handbook**: update the chapter in `handbook/en/` for every user-visible change, and list a
-  new chapter in `handbook/en/README.md`.
+  new chapter in `handbook/en/README.md`. Make the same change in French, in `handbook/fr/`
+  (and `tutorial/fr/` for the tutorial), naming interface text as `colorizingdmd_fr.ts`
+  translates it.
 - **Changelog**: add a short, user-facing line to `CHANGELOG.md` under *Next version*. The
   changelog follows the git tags, not the version in `CMakeLists.txt`: *Next version* lists
   what changed since the last tag, and only a tagged version gets a section with its number

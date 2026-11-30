@@ -1325,8 +1325,12 @@ Owner: German and French (the owner reads both), drafted here; Qt Linguist workf
 - Keys: the handbook writes `Ctrl/Cmd` for Qt's Ctrl (Cmd on macOS), plain `Ctrl` only for
   Win32 CDMD. UI texts that name keys use `KeyNames.h` (native shortcut text, Cmd/Option on
   macOS, translatable "Ctrl" -> "Strg").
-- Not done: core (Qt-free) error texts reach the UI in English; handbook translations
-  (`handbook/de`, `handbook/fr`) and a check for chapters older than their English source.
+- Handbook and tutorial in French (`handbook/fr`, `tutorial/fr`, same file names as `en`),
+  shown when the interface is French; a test requires a French chapter for every English one.
+  Interface labels in them follow `colorizingdmd_fr.ts`.
+- Not done: core (Qt-free) error texts reach the UI in English; the handbook and tutorial in
+  German (`handbook/de`, `tutorial/de`); a check for French chapters older than their English
+  source.
 
 ## VPX plugins (2026-10-14)
 
