@@ -16,8 +16,8 @@ Scenes need a project with 128x32 ROM frames.
 ## Making a scene
 
 1. In the left sidebar's `Scenes` section, press `New`. The scene window asks for the scene's
-   ID, its groups and frames, and the frame duration. A background scene plays behind the game's
-   frames.
+   ID, its groups and frames, and the default frame duration. A background scene plays behind
+   the game's frames.
 2. The editor adds a frame for each frame of the scene, uncolored, behind the project's last
    frame.
 3. A double click on the scene lists its frames in the strip. Color them as any frame; HD,
@@ -26,7 +26,7 @@ Scenes need a project with 128x32 ROM frames.
 The Inspector's `Scene` section holds the scene's settings while one of its frames is shown.
 Changes wait for `Apply`.
 
-Every frame starts with the scene's frame duration. A frame can show longer or shorter: set its
+Every frame starts with the scene's default frame duration. A frame can show longer or shorter: set its
 `Duration` in the `Frame` section. When the scene replaces an animation of the ROM, load a dump of
 it into the `Frame Tester`, go to the animation's first frame and press `Timings To Scene…`: the
 scene's frames take the animation's times in one step.

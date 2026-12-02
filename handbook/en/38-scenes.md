@@ -18,13 +18,13 @@ The project file keeps the scenes and which frame is which frame of which scene.
 
 The `Scenes` section of the left sidebar, below the sprites, lists the project's scenes: a thumbnail
 of the scene's first frame in the project (with the blue `HD` badge when that frame has HD data),
-and below it the scene ID, the groups and frames, the frame duration, how many of its frames show
-for a time of their own, a variant's base and speed, `background` for a background scene and how
-many of its frames are missing in the project. The scenes are listed by their IDs.
+and below it the scene ID, the groups and frames, the default frame duration, how many of its
+frames show for a time of their own, a variant's base and speed, `background` for a background
+scene and how many of its frames are missing in the project. The scenes are listed by their IDs.
 
 - `New` opens the scene window for a new scene and adds a frame for each of its frames behind
   the last frame of the project, group by group: uncolorized, with the marker as the original,
-  lasting the scene's frame duration.
+  lasting the scene's default frame duration.
 - A double click on a scene sets the frame filter to `Frames of scene ...`, an entry for that
   scene, so the strip lists its frames, and shows its first frame on the frame canvas; the Inspector's `Scene` section then has its settings. The
   toolbar's `<` goes back to the frame and the timeline before (see "Canvas"), `>` into the
@@ -92,7 +92,7 @@ What one line of a `<rom>.pup.csv` says, and the scene's name and frames:
 | Frames | Frames of each group. |
 | Groups | Sets of frames the scene can show; each time it plays it shows one group. |
 | Pick the group at random | Otherwise the groups play in turn. |
-| Frame duration | How long each frame shows, unless the frame has a duration of its own (see "Frame durations" below); 33 ms for a new scene (about 30 frames a second). A variant shows the duration its speed gives and cannot change it. |
+| Default frame duration | How long a frame shows that has no duration of its own (see "Frame durations" below); 33 ms for a new scene (about 30 frames a second). It is also how long `After one frame duration` waits. A variant shows the duration its speed gives and cannot change it. |
 | Speed | A variant only: how much faster than its base it plays the frames (see "Variants" below). |
 | Plays | Once, in a loop, or several times. |
 | Back and forth | Each time, the frames play to the last and back: 1 to 100, 99 to 2, then 1 to 100 again, so no frame shows twice in a row. The last time ends on the first frame; a scene with several groups picks its group each time it starts at the first frame. The canvas plays a background scene this way too. Needs libserum 2.99.7. |
@@ -118,7 +118,7 @@ plays the frames of 50087 as a looping background. A variant can also run slower
 its base: its `Speed` says how much faster, `1x` as fast as the base, `2x` twice as fast (each
 frame shows for half its time), `0.5x` at half the speed, from `0.1x` to `10x`. The frames keep
 their times to each other: a frame that shows three times as long as the others in the base
-does so in the variant too. Its `Frame duration` shows the base's at that speed.
+does so in the variant too. Its `Default frame duration` shows the base's at that speed.
 
 A variant made before speeds existed played at a frame duration of its own; opening the project
 gives it the speed that keeps that duration (a base of 40 ms and a variant of 20 ms: `2x`).
@@ -141,12 +141,12 @@ Variants need libserum 2.99.10 or later; a `pup.csv` cannot describe them, the p
 
 Each frame of a scene can show for a time of its own: a scene that replaces an animation of the
 ROM can play it with the animation's times, a pause on one frame, a fast run on others. A new
-frame of a scene shows for the scene's `Frame duration`; the `Duration` of the Inspector's
-`Frame` section changes it for the selected frames (its tooltip names the scene's duration).
-Type the scene's duration there again to make a frame follow the scene's.
+frame of a scene shows for the scene's `Default frame duration`; the `Duration` of the
+Inspector's `Frame` section changes it for the selected frames (its tooltip names the scene's
+duration). Type the scene's duration there again to make a frame follow the scene's.
 
-- A new `Frame duration` of the scene goes to the frames that showed for the old one; the
-  others keep theirs.
+- A new `Default frame duration` of the scene goes to the frames that showed for the old one;
+  the others keep theirs.
 - Played back and forth, a frame shows for its time in both directions.
 - The last frame before a scene that follows shows for its own time.
 - A variant plays every frame at its speed: at `2x`, a frame of 100 ms shows for 50 ms.

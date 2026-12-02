@@ -10,6 +10,7 @@
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QDialogButtonBox>
+#include <QFormLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPlainTextEdit>
@@ -703,6 +704,24 @@ void testVariantFields()
         }
     }
     expect(ownFrames && !ownFrames->isEnabled(), "a scene with frames of its own keeps them");
+
+    // The scene's duration is the default of its frames: the label says so, the tooltip what
+    // else it still decides.
+    QSpinBox* defaultDuration = nullptr;
+    for (QFormLayout* layout : form.findChildren<QFormLayout*>()) {
+        for (int row = 0; row < layout->rowCount(); ++row) {
+            QLayoutItem* label = layout->itemAt(row, QFormLayout::LabelRole);
+            QLayoutItem* field = layout->itemAt(row, QFormLayout::FieldRole);
+            const auto* text = label ? qobject_cast<QLabel*>(label->widget()) : nullptr;
+            if (text && field && text->text() == QStringLiteral("Default frame duration")) {
+                defaultDuration = qobject_cast<QSpinBox*>(field->widget());
+            }
+        }
+    }
+    expect(defaultDuration && defaultDuration->value() == base.durationMs &&
+               defaultDuration->toolTip().contains(QStringLiteral("no duration of its own")) &&
+               defaultDuration->toolTip().contains(QStringLiteral("after one frame duration")),
+           "the scene's frame duration is labelled as the frames' default");
 
     // The scene that follows: any other scene of the project; it replaces the finish.
     QComboBox* next = nullptr;

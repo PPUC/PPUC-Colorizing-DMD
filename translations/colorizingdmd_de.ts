@@ -1849,8 +1849,12 @@
         <translation>Nicht unterstützte Dauer %1 ms bleibt erhalten, bis sie bearbeitet wird</translation>
     </message>
     <message>
+        <source>How long the frame shows when scene %1 plays; the scene&apos;s default frame duration is %2 ms</source>
+        <translation>Wie lange der Frame zu sehen ist, wenn Szene %1 spielt; die Standard-Frame-Dauer der Szene ist %2 ms</translation>
+    </message>
+    <message>
         <source>How long the frame shows when scene %1 plays; the scene&apos;s frame duration is %2 ms</source>
-        <translation>Wie lange der Frame zu sehen ist, wenn Szene %1 spielt; die Frame-Dauer der Szene ist %2 ms</translation>
+        <translation type="vanished">Wie lange der Frame zu sehen ist, wenn Szene %1 spielt; die Frame-Dauer der Szene ist %2 ms</translation>
     </message>
     <message>
         <source>Target</source>
@@ -8564,7 +8568,7 @@ Malen Sie sein Bild nur in den schlichten Originalfarben (den %3 Farben eines un
     </message>
     <message>
         <source>How long each frame shows, unless the frame has a duration of its own (Frame section). A new duration goes to the frames that showed for the old one</source>
-        <translation>Wie lange jeder Frame zu sehen ist, wenn der Frame keine eigene Dauer hat (Abschnitt Frame). Eine neue Dauer bekommen die Frames, die die alte hatten</translation>
+        <translation type="vanished">Wie lange jeder Frame zu sehen ist, wenn der Frame keine eigene Dauer hat (Abschnitt Frame). Eine neue Dauer bekommen die Frames, die die alte hatten</translation>
     </message>
     <message>
         <source>x</source>
@@ -8620,7 +8624,15 @@ Malen Sie sein Bild nur in den schlichten Originalfarben (den %3 Farben eines un
     </message>
     <message>
         <source>The frame of the game that fires the trigger shows for the frame duration first</source>
-        <translation>Der Frame des Spiels, der den Trigger auslöst, wird zuerst für die Frame-Dauer gezeigt</translation>
+        <translation type="vanished">Der Frame des Spiels, der den Trigger auslöst, wird zuerst für die Frame-Dauer gezeigt</translation>
+    </message>
+    <message>
+        <source>How long a frame shows that has no duration of its own (Frame section). A new duration goes to the frames that showed for the old one. Starting after one frame duration waits this long</source>
+        <translation>Wie lange ein Frame ohne eigene Dauer zu sehen ist (Abschnitt Frame). Eine neue Dauer bekommen die Frames, die die alte hatten. Der Start nach einer Frame-Dauer wartet so lange</translation>
+    </message>
+    <message>
+        <source>The frame of the game that fires the trigger shows for the default frame duration first</source>
+        <translation>Der Frame des Spiels, der den Trigger auslöst, wird zuerst für die Standard-Frame-Dauer gezeigt</translation>
     </message>
     <message>
         <source>Immediately</source>
@@ -8723,8 +8735,12 @@ Malen Sie sein Bild nur in den schlichten Originalfarben (den %3 Farben eines un
         <translation>Gruppen</translation>
     </message>
     <message>
+        <source>Default frame duration</source>
+        <translation>Standard-Frame-Dauer</translation>
+    </message>
+    <message>
         <source>Frame duration</source>
-        <translation>Frame-Dauer</translation>
+        <translation type="vanished">Frame-Dauer</translation>
     </message>
     <message>
         <source>Speed</source>

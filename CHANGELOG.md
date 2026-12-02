@@ -5,6 +5,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- A scene's `Frame duration` is now `Default frame duration`: the time of its frames that have none
+  of their own. Its tooltip says what else it decides.
+
 ## 3.99.51
 
 - A PPUC/DMD in the licenses is now any device listed at ppuc.org or ppucdmd.org.

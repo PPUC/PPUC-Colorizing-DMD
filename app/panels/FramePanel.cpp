@@ -395,8 +395,8 @@ void FramePanel::refresh(const FramePanelState& state)
     m_durationSpinBox->setToolTip(
         durationMs > static_cast<uint32_t>(kMaxFrameDurationMs)
             ? tr("Unsupported duration %1 ms is preserved until edited").arg(durationMs)
-        : scene ? tr("How long the frame shows when scene %1 plays; the scene's frame duration "
-                     "is %2 ms")
+        : scene ? tr("How long the frame shows when scene %1 plays; the scene's default frame "
+                     "duration is %2 ms")
                       .arg(scene->sceneId)
                       .arg(scene->durationMs)
                 : tr("Per-frame duration"));

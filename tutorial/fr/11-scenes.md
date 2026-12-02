@@ -16,8 +16,8 @@ Les scènes nécessitent un projet avec des frames de ROM en 128x32.
 ## Créer une scène
 
 1. Dans la section `Scènes` de la barre latérale gauche, appuyez sur `Nouveau`. La fenêtre de
-   scène demande l'ID de la scène, ses groupes et ses frames, et la durée des frames. Une scène
-   d'arrière-plan se joue derrière les frames du jeu.
+   scène demande l'ID de la scène, ses groupes et ses frames, et la durée par défaut des frames.
+   Une scène d'arrière-plan se joue derrière les frames du jeu.
 2. L'éditeur ajoute une frame pour chaque frame de la scène, non colorée, après la dernière frame
    du projet.
 3. Un double clic sur la scène liste ses frames dans la bande. Colorez-les comme n'importe quelle
@@ -27,10 +27,10 @@ Les scènes nécessitent un projet avec des frames de ROM en 128x32.
 La section `Scène` de l'Inspecteur contient les réglages de la scène pendant que l'une de ses
 frames est affichée. Les modifications attendent `Appliquer`.
 
-Chaque frame commence avec la durée de frame de la scène. Une frame peut s'afficher plus ou moins
-longtemps : réglez sa `Durée` dans la section `Frame`. Quand la scène remplace une animation de
-la ROM, chargez-en un dump dans le `Testeur de frames`, allez à la première frame de l'animation
-et appuyez sur `Durées vers la scène…` : les frames de la scène prennent les durées de
+Chaque frame commence avec la durée par défaut des frames de la scène. Une frame peut s'afficher
+plus ou moins longtemps : réglez sa `Durée` dans la section `Frame`. Quand la scène remplace une
+animation de la ROM, chargez-en un dump dans le `Testeur de frames`, allez à la première frame de
+l'animation et appuyez sur `Durées vers la scène…` : les frames de la scène prennent les durées de
 l'animation en une seule étape.
 
 ## La lancer

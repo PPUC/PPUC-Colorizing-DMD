@@ -17,16 +17,16 @@ côté. Le fichier de projet conserve les scènes et quelle frame est quelle fra
 
 ## La section Scènes
 
-La section `Scènes` de la barre latérale gauche, sous les sprites, liste les scènes du projet :
-une vignette de la première frame de la scène dans le projet (avec le badge bleu `HD` quand cette
-frame a des données HD), et en dessous l'ID de la scène, les groupes et les frames, la durée des
-frames, combien de ses frames s'affichent pendant une durée propre, la base et la vitesse d'une
+La section `Scènes` de la barre latérale gauche, sous les sprites, liste les scènes du projet : une
+vignette de la première frame de la scène dans le projet (avec le badge bleu `HD` quand cette frame
+a des données HD), et en dessous l'ID de la scène, les groupes et les frames, la durée par défaut
+des frames, combien de ses frames s'affichent pendant une durée propre, la base et la vitesse d'une
 variante, `arrière-plan` pour une scène d'arrière-plan et combien de ses frames manquent dans le
 projet. Les scènes sont listées par leurs ID.
 
 - `Nouveau` ouvre la fenêtre de scène pour une nouvelle scène et ajoute une frame pour chacune de
   ses frames derrière la dernière frame du projet, groupe par groupe : non colorisée, avec le
-  marqueur comme original, d'une durée égale à la durée des frames de la scène.
+  marqueur comme original, d'une durée égale à la durée par défaut des frames de la scène.
 - Un double clic sur une scène règle le filtre de frames sur `Frames de la scène ...`, une entrée
   pour cette scène, pour que le bandeau liste ses frames, et affiche sa première frame sur le
   canevas de la frame ; la section `Scène` de l'Inspecteur affiche alors ses réglages. Le `<` de
@@ -63,8 +63,8 @@ autre scène arrive. Avec `Appliquer`, les frames de la scène suivent :
 - les frames qu'elle n'a plus sont supprimées, après une question, avec leur colorisation ;
 - avec un autre ID de scène, ses frames reçoivent les nouveaux marqueurs comme originaux et
   gardent leur colorisation ;
-- une nouvelle durée des frames est donnée à ses frames qui s'affichaient pendant l'ancienne ; une
-  frame avec une durée propre la garde (voir "Durées des frames" ci-dessous) ;
+- une nouvelle durée par défaut des frames est donnée à ses frames qui s'affichaient pendant
+  l'ancienne ; une frame avec une durée propre la garde (voir "Durées des frames" ci-dessous) ;
 - une frame de la scène supprimée auparavant du bandeau est de nouveau ajoutée. Appliquer les
   réglages après avoir modifié un champ puis l'avoir remis comme avant ramène donc les frames
   manquantes.
@@ -103,7 +103,7 @@ Ce que dit une ligne d'un `<rom>.pup.csv`, ainsi que le nom et les frames de la 
 | Frames | Frames de chaque groupe. |
 | Groupes | Ensembles de frames que la scène peut montrer ; à chaque lecture, elle montre un groupe. |
 | Choisir le groupe au hasard | Sinon, les groupes jouent à tour de rôle. |
-| Durée des frames | Combien de temps chaque frame s'affiche, sauf si la frame a une durée propre (voir "Durées des frames" ci-dessous) ; 33 ms pour une nouvelle scène (environ 30 frames par seconde). Une variante affiche la durée que donne sa vitesse et ne peut pas la modifier. |
+| Durée par défaut des frames | Combien de temps s'affiche une frame qui n'a pas de durée propre (voir "Durées des frames" ci-dessous) ; 33 ms pour une nouvelle scène (environ 30 frames par seconde). C'est aussi le temps qu'attend `Après une durée de frame`. Une variante affiche la durée que donne sa vitesse et ne peut pas la modifier. |
 | Vitesse | Pour une variante uniquement : combien plus vite que sa base elle joue les frames (voir "Variantes" ci-dessous). |
 | Lecture | Une fois, en boucle, ou plusieurs fois. |
 | Aller-retour | À chaque fois, les frames jouent jusqu'à la dernière puis en sens inverse : 1 à 100, 99 à 2, puis de nouveau 1 à 100, de sorte qu'aucune frame ne s'affiche deux fois de suite. La dernière fois se termine sur la première frame ; une scène à plusieurs groupes choisit son groupe chaque fois qu'elle repart de la première frame. Le canevas joue aussi une scène d'arrière-plan de cette façon. Nécessite libserum 2.99.7. |
@@ -130,8 +130,8 @@ aussi tourner plus lentement ou plus vite que sa base : sa `Vitesse` dit combien
 aussi vite que la base, `2x` deux fois plus vite (chaque frame s'affiche pendant la moitié de son
 temps), `0.5x` à la moitié de la vitesse, de `0.1x` à `10x`. Les frames gardent leurs durées les
 unes par rapport aux autres : une frame qui s'affiche trois fois plus longtemps que les autres
-dans la base le fait aussi dans la variante. Sa `Durée des frames` montre celle de la base à
-cette vitesse.
+dans la base le fait aussi dans la variante. Sa `Durée par défaut des frames` montre celle de
+la base à cette vitesse.
 
 Une variante créée avant l'existence des vitesses jouait avec une durée des frames propre ;
 l'ouverture du projet lui donne la vitesse qui conserve cette durée (une base de 40 ms et une
@@ -158,12 +158,12 @@ le projet et le `.cROMc` les conservent.
 Chaque frame d'une scène peut s'afficher pendant une durée propre : une scène qui remplace une
 animation de la ROM peut la jouer avec les durées de l'animation, une pause sur une frame, un
 passage rapide sur d'autres. Une nouvelle frame d'une scène s'affiche pendant la
-`Durée des frames` de la scène ; la `Durée` de la section `Frame` de l'Inspecteur la modifie pour
-les frames sélectionnées (son infobulle indique la durée de la scène). Saisissez-y de nouveau la
-durée de la scène pour qu'une frame suive celle de la scène.
+`Durée par défaut des frames` de la scène ; la `Durée` de la section `Frame` de l'Inspecteur la
+modifie pour les frames sélectionnées (son infobulle indique la durée de la scène). Saisissez-y
+de nouveau la durée de la scène pour qu'une frame suive celle de la scène.
 
-- Une nouvelle `Durée des frames` de la scène va aux frames qui s'affichaient pendant l'ancienne ;
-  les autres gardent la leur.
+- Une nouvelle `Durée par défaut des frames` de la scène va aux frames qui s'affichaient pendant
+  l'ancienne ; les autres gardent la leur.
 - Jouée en aller-retour, une frame s'affiche pendant sa durée dans les deux sens.
 - La dernière frame avant une scène qui suit s'affiche pendant sa propre durée.
 - Une variante joue chaque frame à sa vitesse : à `2x`, une frame de 100 ms s'affiche pendant

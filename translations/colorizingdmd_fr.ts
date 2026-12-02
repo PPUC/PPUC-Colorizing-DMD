@@ -1849,8 +1849,12 @@
         <translation>La durée %1 ms, non prise en charge, est conservée jusqu&apos;à sa modification</translation>
     </message>
     <message>
+        <source>How long the frame shows when scene %1 plays; the scene&apos;s default frame duration is %2 ms</source>
+        <translation>Durée d&apos;affichage de la frame quand la scène %1 joue ; la durée par défaut des frames de la scène est de %2 ms</translation>
+    </message>
+    <message>
         <source>How long the frame shows when scene %1 plays; the scene&apos;s frame duration is %2 ms</source>
-        <translation>Durée d&apos;affichage de la frame quand la scène %1 joue ; la durée des frames de la scène est de %2 ms</translation>
+        <translation type="vanished">Durée d&apos;affichage de la frame quand la scène %1 joue ; la durée des frames de la scène est de %2 ms</translation>
     </message>
     <message>
         <source>Target</source>
@@ -8564,7 +8568,7 @@ Peignez son image uniquement dans les couleurs originales simples (les %3 couleu
     </message>
     <message>
         <source>How long each frame shows, unless the frame has a duration of its own (Frame section). A new duration goes to the frames that showed for the old one</source>
-        <translation>Durée d&apos;affichage de chaque frame, sauf si la frame a sa propre durée (section Frame). Une nouvelle durée va aux frames qui avaient l&apos;ancienne</translation>
+        <translation type="vanished">Durée d&apos;affichage de chaque frame, sauf si la frame a sa propre durée (section Frame). Une nouvelle durée va aux frames qui avaient l&apos;ancienne</translation>
     </message>
     <message>
         <source>x</source>
@@ -8620,7 +8624,15 @@ Peignez son image uniquement dans les couleurs originales simples (les %3 couleu
     </message>
     <message>
         <source>The frame of the game that fires the trigger shows for the frame duration first</source>
-        <translation>La frame du jeu qui déclenche le déclencheur s’affiche d’abord pendant la durée de frame</translation>
+        <translation type="vanished">La frame du jeu qui déclenche le déclencheur s’affiche d’abord pendant la durée de frame</translation>
+    </message>
+    <message>
+        <source>How long a frame shows that has no duration of its own (Frame section). A new duration goes to the frames that showed for the old one. Starting after one frame duration waits this long</source>
+        <translation>Durée d&apos;affichage d&apos;une frame qui n&apos;a pas de durée propre (section Frame). Une nouvelle durée va aux frames qui avaient l&apos;ancienne. Le démarrage après une durée de frame attend ce temps</translation>
+    </message>
+    <message>
+        <source>The frame of the game that fires the trigger shows for the default frame duration first</source>
+        <translation>La frame du jeu qui déclenche le déclencheur s’affiche d’abord pendant la durée par défaut des frames</translation>
     </message>
     <message>
         <source>Immediately</source>
@@ -8723,8 +8735,12 @@ Peignez son image uniquement dans les couleurs originales simples (les %3 couleu
         <translation>Groupes</translation>
     </message>
     <message>
+        <source>Default frame duration</source>
+        <translation>Durée par défaut des frames</translation>
+    </message>
+    <message>
         <source>Frame duration</source>
-        <translation>Durée des frames</translation>
+        <translation type="vanished">Durée des frames</translation>
     </message>
     <message>
         <source>Speed</source>

@@ -55,8 +55,9 @@ SceneSettingsForm::SceneSettingsForm(QWidget* parent)
     m_durationSpinBox->setRange(1, 65535);
     m_durationSpinBox->setSuffix(tr(" ms"));
     m_durationSpinBox->setToolTip(
-        tr("How long each frame shows, unless the frame has a duration of its own (Frame "
-           "section). A new duration goes to the frames that showed for the old one"));
+        tr("How long a frame shows that has no duration of its own (Frame section). A new "
+           "duration goes to the frames that showed for the old one. Starting after one frame "
+           "duration waits this long"));
     m_speedSpinBox = new QDoubleSpinBox(this);
     m_speedSpinBox->setDecimals(2);
     m_speedSpinBox->setRange(document::kMinSceneSpeedPercent / 100.0,
@@ -88,7 +89,9 @@ SceneSettingsForm::SceneSettingsForm(QWidget* parent)
     m_startComboBox = new QComboBox(this);
     m_startComboBox->addItem(tr("After one frame duration"), document::kSceneStartAfterFirstFrame);
     m_startComboBox->setItemData(
-        0, tr("The frame of the game that fires the trigger shows for the frame duration first"),
+        0,
+        tr("The frame of the game that fires the trigger shows for the default frame duration "
+           "first"),
         Qt::ToolTipRole);
     m_startComboBox->addItem(tr("Immediately"), document::kSceneStartImmediately);
     m_startComboBox->setItemData(
@@ -145,7 +148,7 @@ SceneSettingsForm::SceneSettingsForm(QWidget* parent)
     frames->addRow(tr("Frames"), m_framesSpinBox);
     frames->addRow(tr("Groups"), m_groupsSpinBox);
     frames->addRow(QString(), m_randomCheckBox);
-    frames->addRow(tr("Frame duration"), m_durationSpinBox);
+    frames->addRow(tr("Default frame duration"), m_durationSpinBox);
     frames->addRow(tr("Speed"), m_speedSpinBox);
     frames->addRow(tr("Plays"), repeatRow);
     frames->addRow(QString(), m_backAndForthCheckBox);
