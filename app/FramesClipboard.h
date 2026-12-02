@@ -3,10 +3,17 @@
 #include <QByteArray>
 #include <QString>
 
+#include <cstddef>
 #include <optional>
 #include <string>
+#include <vector>
 
+#include "document/ComponentId.h"
 #include "document/ProjectSnapshot.h"
+
+namespace colorizing::document {
+class ProjectDocument;
+}
 
 namespace colorizing::app {
 
@@ -25,5 +32,22 @@ inline const QString kPackageMimeType =
 // damaged.
 [[nodiscard]] std::optional<document::ProjectSnapshot> readPackageFromClipboard(
     std::string& errorMessage);
+
+// The frames copied last in this window (Edit -> Copy Frames, or Copy with several frames
+// selected and no pixels), for Edit -> Paste Frames Onto Selected Frames. They are kept by
+// their component IDs: frames added, moved or deleted since do not change which they are.
+class CopiedFrames {
+public:
+    void remember(const document::ProjectDocument& document,
+                  const std::vector<std::size_t>& frames);
+    void clear();
+    [[nodiscard]] bool isEmpty() const;
+    [[nodiscard]] std::size_t count() const;
+    // The copied frames the document still has, in the order they were copied.
+    [[nodiscard]] std::vector<std::size_t> frames(const document::ProjectDocument& document) const;
+
+private:
+    std::vector<document::ComponentId> m_ids;
+};
 
 }  // namespace colorizing::app

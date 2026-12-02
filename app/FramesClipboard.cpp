@@ -6,7 +6,10 @@
 #include <QMimeData>
 #include <QTemporaryDir>
 
+#include <unordered_map>
+
 #include "AppInfo.h"
+#include "document/ProjectDocument.h"
 #include "project/ProjectFile.h"
 
 namespace colorizing::app {
@@ -73,6 +76,47 @@ std::optional<document::ProjectSnapshot> readPackageFromClipboard(std::string& e
         return std::nullopt;
     }
     return std::move(loaded.snapshot);
+}
+
+void CopiedFrames::remember(const document::ProjectDocument& document,
+                            const std::vector<std::size_t>& frames)
+{
+    m_ids.clear();
+    for (const std::size_t frame : frames) {
+        if (frame < document.frameCount()) {
+            m_ids.push_back(document.frameMeta(frame).id);
+        }
+    }
+}
+
+void CopiedFrames::clear()
+{
+    m_ids.clear();
+}
+
+bool CopiedFrames::isEmpty() const
+{
+    return m_ids.empty();
+}
+
+std::size_t CopiedFrames::count() const
+{
+    return m_ids.size();
+}
+
+std::vector<std::size_t> CopiedFrames::frames(const document::ProjectDocument& document) const
+{
+    std::unordered_map<document::ComponentId, std::size_t, document::ComponentIdHash> indices;
+    for (std::size_t frame = 0; frame < document.frameCount(); ++frame) {
+        indices.emplace(document.frameMeta(frame).id, frame);
+    }
+    std::vector<std::size_t> frames;
+    for (const document::ComponentId& id : m_ids) {
+        if (const auto found = indices.find(id); found != indices.end()) {
+            frames.push_back(found->second);
+        }
+    }
+    return frames;
 }
 
 }  // namespace colorizing::app

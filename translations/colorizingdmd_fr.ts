@@ -2051,6 +2051,39 @@ Utiliser Créer la frame %1.</translation>
         <source>Duplicate</source>
         <translation>Dupliquer</translation>
     </message>
+    <message>
+        <source>Paste Frames Onto Selected Frames</source>
+        <translation>Coller les frames sur les frames sélectionnées</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n copied frame(s) are pasted onto the selected frames in order: frame %1 onto frame %2, and so on. Each selected frame takes the picture of its copied frame and keeps its original, duration and trigger.</source>
+        <translation>
+            <numerusform>%n frame copiée est collée sur les frames sélectionnées : la frame %1 sur la frame %2. La frame sélectionnée prend l&apos;image de sa frame copiée et garde son original, sa durée et son déclencheur.</numerusform>
+            <numerusform>%n frames copiées sont collées sur les frames sélectionnées dans l&apos;ordre : la frame %1 sur la frame %2, et ainsi de suite. Chaque frame sélectionnée prend l&apos;image de sa frame copiée et garde son original, sa durée et son déclencheur.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n copied frame(s) at the end are left out: fewer frames are selected.</source>
+        <translation>
+            <numerusform>%n frame copiée à la fin est laissée de côté : moins de frames sont sélectionnées.</numerusform>
+            <numerusform>%n frames copiées à la fin sont laissées de côté : moins de frames sont sélectionnées.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n selected frame(s) at the end stay as they are: fewer frames were copied.</source>
+        <translation>
+            <numerusform>%n frame sélectionnée à la fin reste telle quelle : moins de frames ont été copiées.</numerusform>
+            <numerusform>%n frames sélectionnées à la fin restent telles quelles : moins de frames ont été copiées.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Which settings of the copied frames do they take?</source>
+        <translation>Quels réglages des frames copiées prennent-elles ?</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Coller</translation>
+    </message>
     <message numerus="yes">
         <source>%1 (changes %n frame(s))</source>
         <translation>
@@ -2089,6 +2122,13 @@ Utiliser Créer la frame %1.</translation>
     <message>
         <source>The comparison mask and the shape mode decide how libserum finds the frames: the targets may be identified differently afterwards.</source>
         <translation>Le masque de comparaison et le mode forme décident comment libserum trouve les frames : les cibles peuvent ensuite être identifiées autrement.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n selected frame(s) are frames of scenes: besides the picture they take only the background, its mask, color rotations and lights.</source>
+        <translation>
+            <numerusform>%n frame sélectionnée est une frame de scène : outre l&apos;image, elle ne prend que l&apos;arrière-plan, son masque, les rotations de couleurs et les lumières.</numerusform>
+            <numerusform>%n frames sélectionnées sont des frames de scènes : outre l&apos;image, elles ne prennent que l&apos;arrière-plan, son masque, les rotations de couleurs et les lumières.</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>%n target(s) are frames of scenes: they take only the background, its mask, color rotations, lights, DOF events and the duration.</source>
@@ -4498,6 +4538,14 @@ Utiliser Créer la frame %1.</translation>
         <translation>Rétablir la modification annulée le plus récemment dans la frame, le plan et le mode affichés</translation>
     </message>
     <message>
+        <source>Paste Frames &amp;Onto Selected Frames...</source>
+        <translation>Coller les frames &amp;sur les frames sélectionnées...</translation>
+    </message>
+    <message>
+        <source>Put the frames copied in this window onto the selected frames in order, such as a scene&apos;s frames: their pictures and the settings you choose</source>
+        <translation>Poser les frames copiées dans cette fenêtre sur les frames sélectionnées dans l&apos;ordre, par exemple les frames d&apos;une scène : leurs images et les réglages choisis</translation>
+    </message>
+    <message>
         <source>Uncolored</source>
         <translation>Non colorisées</translation>
     </message>
@@ -4520,6 +4568,40 @@ Utiliser Créer la frame %1.</translation>
     <message>
         <source>Transparent pixels are painted with the point and shape tools</source>
         <translation>Les pixels transparents se peignent avec les outils point et forme</translation>
+    </message>
+    <message numerus="yes">
+        <source>Copied %n frame(s): Paste puts them onto the selected frames in order, Paste Frames adds them in this or another editor window</source>
+        <translation>
+            <numerusform>%n frame copiée : Coller la pose sur la frame sélectionnée, Coller les frames l&apos;ajoute dans cette fenêtre de l&apos;éditeur ou une autre</numerusform>
+            <numerusform>%n frames copiées : Coller les pose sur les frames sélectionnées dans l&apos;ordre, Coller les frames les ajoute dans cette fenêtre de l&apos;éditeur ou une autre</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No frames copied in this project: select frames and copy them with Copy Frames, or with Copy while no pixels are selected</source>
+        <translation>Aucune frame copiée dans ce projet : sélectionnez des frames et copiez-les avec Copier les frames, ou avec Copier quand aucun pixel n&apos;est sélectionné</translation>
+    </message>
+    <message>
+        <source>Select the frames to paste onto first</source>
+        <translation>Sélectionnez d&apos;abord les frames sur lesquelles coller</translation>
+    </message>
+    <message>
+        <source>The selected frames include copied frames: select other frames to paste onto</source>
+        <translation>Les frames sélectionnées comprennent des frames copiées : sélectionnez d&apos;autres frames sur lesquelles coller</translation>
+    </message>
+    <message>
+        <source>The selected frames are the copied ones: select the frames to paste onto</source>
+        <translation>Les frames sélectionnées sont celles copiées : sélectionnez les frames sur lesquelles coller</translation>
+    </message>
+    <message>
+        <source>The selected frames are already like the copied ones</source>
+        <translation>Les frames sélectionnées sont déjà comme celles copiées</translation>
+    </message>
+    <message numerus="yes">
+        <source>Pasted %n copied frame(s) onto the selected frames</source>
+        <translation>
+            <numerusform>%n frame copiée collée sur les frames sélectionnées</numerusform>
+            <numerusform>%n frames copiées collées sur les frames sélectionnées</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>New project %1 of the package&apos;s %n frame(s), not saved yet</source>
@@ -6138,7 +6220,7 @@ Utiliser Créer la frame %1.</translation>
     </message>
     <message numerus="yes">
         <source>Copied %n frame(s): Paste Frames adds them in this or another editor window</source>
-        <translation>
+        <translation type="vanished">
             <numerusform>%n frame copiée : « Coller les frames » l&apos;ajoute dans cette fenêtre de l&apos;éditeur ou une autre</numerusform>
             <numerusform>%n frames copiées : « Coller les frames » les ajoute dans cette fenêtre de l&apos;éditeur ou une autre</numerusform>
         </translation>
@@ -6440,6 +6522,13 @@ Utiliser Créer la frame %1.</translation>
     <message>
         <source>Picked %1</source>
         <translation>Prise : %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Copied the selected pixels of the current frame; to copy the %n selected frame(s), select no pixels and copy again</source>
+        <translation>
+            <numerusform>Pixels sélectionnés de la frame courante copiés ; pour copier la %n frame sélectionnée, ne sélectionnez aucun pixel et copiez à nouveau</numerusform>
+            <numerusform>Pixels sélectionnés de la frame courante copiés ; pour copier les %n frames sélectionnées, ne sélectionnez aucun pixel et copiez à nouveau</numerusform>
+        </translation>
     </message>
     <message>
         <source>Transparent pixels are painted on the %1 sprite</source>

@@ -26,6 +26,7 @@
 #include "CanvasEditController.h"
 #include "DynamicZoneMode.h"
 #include "EditHelpersController.h"
+#include "FramesClipboard.h"
 #include "PasteModeController.h"
 #include "document/ProjectDocument.h"
 #include "edit/AssetUse.h"
@@ -207,8 +208,13 @@ private:
     // Makes the snapshot the open project, a new one that is not saved yet.
     void startNewProject(document::ProjectSnapshot snapshot);
     // Edit -> Copy Frames and Paste Frames: a package on the clipboard (FramesClipboard.h).
+    // Copy Frames also keeps the frames for Paste Frames Onto Selected Frames.
     void copyFramesToClipboard();
     void pasteFramesFromClipboard();
+    // Edit -> Paste Frames Onto Selected Frames, and Paste after copying frames: the frames
+    // copied last in this window onto the selected frames in order, as one step
+    // (edit::pasteFramesOnto()).
+    void pasteFramesOntoSelected();
     [[nodiscard]] static QString licenseText(const document::ProjectLicense& license);
     void updateWindowTitle();
     // Writes the project's .cROMc through libserum, see runtime::exportCromc().
@@ -931,6 +937,10 @@ private:
     bool m_spriteDependentViewsDirty = false;
     CanvasEditController m_canvasEdit;
     PasteModeController m_pasteMode;
+    // The frames Copy Frames copied last, and whether that was the last copy: then Paste puts
+    // them onto the selected frames instead of floating copied pixels.
+    CopiedFrames m_copiedFrames;
+    bool m_framesCopiedLast = false;
     EditHelpersController m_editHelpers;
     EditMenuActions* m_editMenuActions = nullptr;
     PendingCanvasClick m_pendingCanvasClick = PendingCanvasClick::None;

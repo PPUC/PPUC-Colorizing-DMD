@@ -160,6 +160,25 @@ private:
                                                         document::SceneDefinition scene,
                                                         const std::vector<std::size_t>& like,
                                                         std::size_t* first);
+// Edit -> Paste Frames Onto Selected Frames: the copied frames (sources) put onto existing
+// frames (targets) in order, the first source onto the first target, for as many frames as
+// both lists have; the sources or targets beyond are left out. Each target takes its source's
+// colorized pictures (a source with HD gives the target HD, a target with HD whose source has
+// none loses it) and the parts of its settings given, as Copy Frame Settings copies them: a
+// frame of a scene leaves out what it cannot have, so a scene's frames take the pictures of
+// any frames. The target keeps its original, tags and whatever the parts do not name. A source
+// pasted onto itself is skipped. nullptr when nothing changed. Throws std::invalid_argument
+// for a target that is the source of another frame (it would be overwritten before it is
+// copied), std::out_of_range for a frame that does not exist.
+[[nodiscard]] std::unique_ptr<EditCommand> pasteFramesOnto(
+    document::ProjectDocument& document,
+    const std::vector<std::size_t>& sources,
+    const std::vector<std::size_t>& targets,
+    const std::vector<FrameSettingsPart>& parts);
+// Whether pasteFramesOnto() refuses the frames: a target, other than its own source, is the
+// source of a frame pasted.
+[[nodiscard]] bool pastedFramesOverlap(const std::vector<std::size_t>& sources,
+                                       const std::vector<std::size_t>& targets);
 
 // The pictures (RGB565, the plane's or the sprite's size, row-major) written where write is
 // not 0; an empty write mask writes every pixel. A frame, background or sprite without HD gets

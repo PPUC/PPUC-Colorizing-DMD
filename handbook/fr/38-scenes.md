@@ -26,7 +26,10 @@ projet. Les scènes sont listées par leurs ID.
 
 - `Nouveau` ouvre la fenêtre de scène pour une nouvelle scène et ajoute une frame pour chacune de
   ses frames derrière la dernière frame du projet, groupe par groupe : non colorisée, avec le
-  marqueur comme original, d'une durée égale à la durée par défaut des frames de la scène.
+  marqueur comme original, d'une durée égale à la durée par défaut des frames de la scène. Pour
+  leur donner les images de frames déjà colorisées, comme l'animation que la scène remplace,
+  copiez ces frames et collez-les sur les frames de la scène (voir "Coller des frames sur des
+  frames" dans "Copier et coller").
 - Un double clic sur une scène règle le filtre de frames sur `Frames de la scène ...`, une entrée
   pour cette scène, pour que le bandeau liste ses frames, et affiche sa première frame sur le
   canevas de la frame ; la section `Scène` de l'Inspecteur affiche alors ses réglages. Le `<` de

@@ -64,6 +64,36 @@ window; the clipboard is the same as on the frame canvas:
 - `Paste Where Originals Match`, `Paste Dynamic Mask Only` and the selection tools work on the
   frame canvas only.
 
+## Pasting frames onto frames
+
+With several frames selected in the strip and no pixels selected, `Copy` (`Ctrl/Cmd+C`) copies the
+frames themselves, as `Edit -> Copy Frames` does. `Paste` (`Ctrl/Cmd+V`) then puts them onto the
+selected frames in order, as `Edit -> Paste Frames Onto Selected Frames...` does: the first copied
+frame onto the first selected frame, the second onto the second, and so on. This turns an animation
+you have colored into a scene: select its frames, copy them, list the scene's frames (see
+"Scenes"), select them and paste. With pixels selected, `Copy` copies those as before; the status
+bar then says how to copy the frames.
+
+- Each selected frame takes the picture of its copied frame, on SD and HD: a copied frame with HD
+  gives it HD, one without takes its HD away. It keeps its original (the frames of a scene keep
+  their markers), its duration, tags and trigger.
+- A window lists the settings the copied frames use, grouped as in `Copy Frame Settings...`,
+  without the trigger, the DOF events and the duration. At first the settings of the picture are
+  checked, the comparison mask, the shape mode and the speaker lights are not; your choice is kept
+  for the next time. A frame of a scene takes only what it can have: besides the picture, the
+  background, its mask, color rotations and lights.
+- When the counts differ, as many frames are pasted as both have: the window says how many copied
+  frames are left out, or how many selected frames stay as they are.
+- A selected frame that is another one's copied frame is refused, since it would change before it
+  is copied: select other frames.
+- The paste is one undo step for all frames.
+
+The copied frames are kept by their identity in the project of this window: frames moved or added
+since do not change which they are, deleted ones are left out. `Paste` pastes them until pixels are
+copied again; `Edit -> Paste Frames Onto Selected Frames...` uses them after that too. Opening a
+project forgets them. In another editor window `Paste Frames` adds them behind the last frame (see
+"Packages"); they cannot be pasted onto the frames there.
+
 ## Copy Frame Settings
 
 `Edit -> Copy Frame Settings...` puts settings of the current frame on the other selected frames.

@@ -44,6 +44,19 @@ public:
                         Duplicate duplicate,
                         QWidget* parent = nullptr);
 
+    // Edit -> Paste Frames Onto Selected Frames: which settings of the copied frames the
+    // selected frames take with their pictures (edit::pasteFramesOnto()), of those the copied
+    // frames use, but the trigger, the DOF events and the duration, which belong to the
+    // target. The intro says which frames go onto which and what is left out when the counts
+    // differ. The choices are kept for the next time, apart from the others.
+    struct PasteOnto {
+        std::vector<std::size_t> sources;
+        std::vector<std::size_t> targets;
+    };
+    FrameSettingsDialog(const document::ProjectDocument& document,
+                        const PasteOnto& paste,
+                        QWidget* parent = nullptr);
+
     [[nodiscard]] std::vector<edit::FrameSettingsPart> parts() const;
     // The check box of a part, for tests; nullptr for a part not offered.
     [[nodiscard]] QCheckBox* checkBox(edit::FrameSettingsPart part) const;
@@ -60,11 +73,18 @@ private:
                   const std::optional<std::vector<edit::FrameSettingsPart>>& chosen);
     void addNoteAndButtons(const QString& acceptLabel);
     void updateNote();
+    [[nodiscard]] QString settingsKey() const;
+
+    enum class Kind {
+        CopySettings,
+        Duplicate,
+        PasteOnto,
+    };
 
     std::map<edit::FrameSettingsPart, QCheckBox*> m_checkBoxes;
     QLabel* m_note = nullptr;
     bool m_keepsChoices = true;
-    bool m_duplicate = false;
+    Kind m_kind = Kind::CopySettings;
     std::size_t m_sceneFrames = 0;
 };
 

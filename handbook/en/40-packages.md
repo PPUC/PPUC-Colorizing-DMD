@@ -59,6 +59,8 @@ frames, for example for another author.
 
 `Edit -> Copy Frames` puts the selected frames on the clipboard as a package, and `Edit -> Paste
 Frames` imports them into the project of this or another editor window, with the same question
-and the same rules as `Import Package`. They have no shortcut: `Copy` and `Paste` (`Ctrl+C`,
-`Ctrl+V`) stay the copy and paste of pixels (see "Copy And Paste"). The frames stay on the
-clipboard until something else is copied, so they can be pasted into several projects.
+and the same rules as `Import Package`. `Copy` (`Ctrl/Cmd+C`) with several frames selected and no
+pixels selected copies the frames as `Copy Frames` does; `Paste` (`Ctrl/Cmd+V`) then puts them onto
+the selected frames of the same window instead of adding them (see "Pasting frames onto frames" in
+"Copy And Paste"). The frames stay on the clipboard until something else is copied, so they can be
+pasted into several projects.

@@ -70,6 +70,40 @@ dans la fenêtre de sprite de CDMD ; le presse-papiers est le même que sur le c
 - `Coller où les originaux correspondent`, `Coller le masque dynamique seul` et les outils de
   sélection ne fonctionnent que sur le canevas de la frame.
 
+## Coller des frames sur des frames
+
+Avec plusieurs frames sélectionnées dans le bandeau et aucun pixel sélectionné, `Copier`
+(`Ctrl/Cmd+C`) copie les frames elles-mêmes, comme `Édition -> Copier les frames`. `Coller`
+(`Ctrl/Cmd+V`) les pose alors sur les frames sélectionnées dans l'ordre, comme `Édition -> Coller
+les frames sur les frames sélectionnées...` : la première frame copiée sur la première frame
+sélectionnée, la deuxième sur la deuxième, et ainsi de suite. C'est ainsi qu'une animation déjà
+colorisée devient une scène : sélectionnez ses frames, copiez-les, listez les frames de la scène
+(voir "Scènes"), sélectionnez-les et collez. Avec des pixels sélectionnés, `Copier` copie ces
+pixels comme avant ; la barre d'état indique alors comment copier les frames.
+
+- Chaque frame sélectionnée prend l'image de sa frame copiée, en SD et en HD : une frame copiée
+  avec HD lui donne la HD, une frame sans HD lui retire la sienne. Elle garde son original (les
+  frames d'une scène gardent leurs marqueurs), sa durée, ses étiquettes et son déclencheur.
+- Une fenêtre liste les réglages qu'utilisent les frames copiées, groupés comme dans `Copier les
+  réglages de frame...`, sans le déclencheur, les événements DOF et la durée. Au départ, les
+  réglages de l'image sont cochés, le masque de comparaison, le mode forme et les lumières de
+  haut-parleur ne le sont pas ; votre choix est conservé pour la fois suivante. Une frame de scène
+  ne prend que ce qu'elle peut avoir : outre l'image, l'arrière-plan, son masque, les rotations de
+  couleurs et les lumières.
+- Quand les nombres diffèrent, autant de frames sont collées que les deux listes en ont : la
+  fenêtre indique combien de frames copiées sont laissées de côté, ou combien de frames
+  sélectionnées restent telles quelles.
+- Une frame sélectionnée qui est la frame copiée d'une autre est refusée, puisqu'elle changerait
+  avant d'être copiée : sélectionnez d'autres frames.
+- Le collage est une seule étape d'annulation pour toutes les frames.
+
+Les frames copiées sont retenues par leur identité dans le projet de cette fenêtre : des frames
+déplacées ou ajoutées depuis ne changent pas lesquelles elles sont, celles supprimées sont
+laissées de côté. `Coller` les colle jusqu'à ce que des pixels soient copiés à nouveau ; `Édition
+-> Coller les frames sur les frames sélectionnées...` les utilise aussi après. Ouvrir un projet
+les oublie. Dans une autre fenêtre de l'éditeur, `Coller les frames` les ajoute après la dernière
+frame (voir "Paquets") ; elles ne peuvent pas y être collées sur des frames.
+
 ## Copier les réglages de frame
 
 `Édition -> Copier les réglages de frame...` applique des réglages de la frame courante aux autres

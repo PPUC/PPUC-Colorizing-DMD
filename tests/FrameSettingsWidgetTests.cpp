@@ -144,10 +144,72 @@ void testDuplicateDialog()
     QSettings::setDefaultFormat(QSettings::NativeFormat);
 }
 
+// Edit -> Paste Frames Onto Selected Frames: the settings the copied frames use, but those of
+// the target alone; the intro pairs the frames and says what is left out.
+void testPasteOntoDialog()
+{
+    QTemporaryDir directory;
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, directory.path());
+    QCoreApplication::setOrganizationName(QStringLiteral("PasteFramesOntoDialogTests"));
+
+    document::ProjectSnapshot snapshot =
+        runtime_fixtures::makeFullProject(render::PlaneLayout::Ordinary);
+    snapshot.frames.back().scene = document::SceneFrameRef{51400, 1, 0};
+    document::ProjectDocument document = document::ProjectDocument::fromSnapshot(snapshot);
+    document.setPupTriggerId(2, 1234);
+    const std::size_t sceneFrame = document.frameCount() - 1;
+    const auto introText = [](const app::FrameSettingsDialog& dialog) {
+        QString text;
+        for (QLabel* label : dialog.findChildren<QLabel*>()) {
+            text += label->text() + QChar('\n');
+        }
+        return text;
+    };
+    {
+        app::FrameSettingsDialog dialog(
+            document, app::FrameSettingsDialog::PasteOnto{{2, 1}, {0, sceneFrame, 3}});
+        expect(dialog.windowTitle() == QStringLiteral("Paste Frames Onto Selected Frames") &&
+                   dialog.checkBox(FrameSettingsPart::DynamicZones) &&
+                   dialog.checkBox(FrameSettingsPart::DynamicZones)->isChecked() &&
+                   !dialog.checkBox(FrameSettingsPart::Identification)->isChecked(),
+               "what the copied frames use is offered, the picture's settings chosen");
+        expect(!dialog.checkBox(FrameSettingsPart::Trigger) &&
+                   !dialog.checkBox(FrameSettingsPart::DofEvents) &&
+                   !dialog.checkBox(FrameSettingsPart::Duration),
+               "not the trigger, DOF events or duration of a target");
+        const QString text = introText(dialog);
+        // Without a translation %n leaves the plural as "(s)".
+        expect(text.contains(QStringLiteral("2 copied frame")) &&
+                   text.contains(QStringLiteral("frame 2 onto frame 0")) &&
+                   text.contains(QStringLiteral("1 selected frame(s) at the end stay")) &&
+                   text.contains(QStringLiteral("1 selected frame(s) are frames of scenes")),
+               "the intro pairs the frames, says what stays and names the scene frame: " +
+                   text.toStdString());
+        dialog.checkBox(FrameSettingsPart::DynamicZones)->setChecked(false);
+        dialog.accept();
+    }
+    {
+        app::FrameSettingsDialog dialog(
+            document, app::FrameSettingsDialog::PasteOnto{{2, 1, 4}, {0}});
+        expect(!dialog.checkBox(FrameSettingsPart::DynamicZones)->isChecked(),
+               "the choices are kept for the next paste");
+        expect(introText(dialog).contains(QStringLiteral("2 copied frame(s) at the end are left")),
+               "more copied frames than selected ones are left out");
+        app::FrameSettingsDialog duplicate(document,
+                                           app::FrameSettingsDialog::Duplicate{2, false});
+        expect(duplicate.checkBox(FrameSettingsPart::DynamicZones)->isChecked(),
+               "apart from those of Duplicate Frame");
+    }
+    QCoreApplication::setOrganizationName(QString());
+    QSettings::setDefaultFormat(QSettings::NativeFormat);
+}
+
 }  // namespace
 
 void runFrameSettingsWidgetTests()
 {
     testDialog();
     testDuplicateDialog();
+    testPasteOntoDialog();
 }

@@ -67,6 +67,8 @@ autre auteur.
 `Édition -> Copier les frames` place les frames sélectionnées dans le presse-papiers sous forme de
 paquet, et `Édition -> Coller les frames` les importe dans le projet de cette fenêtre ou d'une
 autre fenêtre de l'éditeur, avec la même question et les mêmes règles que `Importer un paquet`.
-Elles n'ont pas de raccourci : `Copier` et `Coller` (`Ctrl+C`, `Ctrl+V`) restent la copie et le
-collage de pixels (voir "Copier et coller"). Les frames restent dans le presse-papiers jusqu'à ce
+`Copier` (`Ctrl/Cmd+C`) avec plusieurs frames sélectionnées et aucun pixel sélectionné copie les
+frames comme `Copier les frames` ; `Coller` (`Ctrl/Cmd+V`) les pose alors sur les frames
+sélectionnées de la même fenêtre au lieu de les ajouter (voir "Coller des frames sur des frames"
+dans "Copier et coller"). Les frames restent dans le presse-papiers jusqu'à ce
 que quelque chose d'autre soit copié, elles peuvent donc être collées dans plusieurs projets.

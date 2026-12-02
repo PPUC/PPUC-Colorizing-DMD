@@ -6,8 +6,8 @@ key. The `Win32` column is CDMD's, a Windows program.
 
 | Keys | Action | Win32 |
 |---|---|---|
-| `Ctrl/Cmd+C` | Copy the selection | same |
-| `Ctrl/Cmd+V` | Paste | same |
+| `Ctrl/Cmd+C` | Copy the selection; with several frames and no pixels selected, the frames | same |
+| `Ctrl/Cmd+V` | Paste; after copying frames, onto the selected frames in order | same |
 | `Ctrl/Cmd+Shift+V` | Paste where the originals match | `Shift`+click in paste mode |
 | `Ctrl/Cmd+Alt+V` | Paste the dynamic mask only | `Alt`+click in paste mode |
 | `Left`, `Right` (`Shift`: extend the selection) | Previous, next frame of the strip, also on the canvas | same |

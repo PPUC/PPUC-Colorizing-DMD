@@ -730,6 +730,68 @@ std::unique_ptr<EditCommand> addSceneLike(ProjectDocument& document,
     return batch.finish();
 }
 
+bool pastedFramesOverlap(const std::vector<std::size_t>& sources,
+                         const std::vector<std::size_t>& targets)
+{
+    const std::size_t count = std::min(sources.size(), targets.size());
+    const auto pasted = sources.begin() + static_cast<std::ptrdiff_t>(count);
+    for (std::size_t pair = 0; pair < count; ++pair) {
+        if (targets[pair] != sources[pair] &&
+            std::find(sources.begin(), pasted, targets[pair]) != pasted) {
+            return true;
+        }
+    }
+    return false;
+}
+
+std::unique_ptr<EditCommand> pasteFramesOnto(ProjectDocument& document,
+                                             const std::vector<std::size_t>& sources,
+                                             const std::vector<std::size_t>& targets,
+                                             const std::vector<FrameSettingsPart>& parts)
+{
+    for (const std::size_t frame : sources) {
+        checkFrame(document, frame);
+    }
+    for (const std::size_t frame : targets) {
+        checkFrame(document, frame);
+    }
+    if (pastedFramesOverlap(sources, targets)) {
+        throw std::invalid_argument(
+            "a frame that is pasted cannot be pasted onto at the same time");
+    }
+    const std::size_t count = std::min(sources.size(), targets.size());
+
+    EditBatch batch("Paste frames onto frames");
+    try {
+        for (std::size_t pair = 0; pair < count; ++pair) {
+            const std::size_t source = sources[pair];
+            const std::size_t target = targets[pair];
+            if (source == target) {
+                continue;
+            }
+            // The target shows what the source shows: an HD picture the source lacks would
+            // stay the target's old one.
+            if (document.hasHdFrame(target) && !document.hasHdFrame(source)) {
+                batch.add(removeFrameHd(document, target));
+            }
+            // The pictures first: an HD picture gives the target HD, which the settings of
+            // that plane need.
+            for (const Resolution plane : colorizedPlanes(document, source)) {
+                batch.add(setFramePicture(document, target, plane,
+                                          document.colorizedFrame(source, plane).pixels.toVector(),
+                                          {}));
+            }
+            if (!parts.empty()) {
+                batch.add(copyFrameSettings(document, source, {target}, parts).command);
+            }
+        }
+    } catch (...) {
+        batch.cancel(document);
+        throw;
+    }
+    return batch.finish();
+}
+
 std::unique_ptr<EditCommand> setFramePicture(ProjectDocument& document,
                                              std::size_t frameIndex,
                                              Resolution plane,

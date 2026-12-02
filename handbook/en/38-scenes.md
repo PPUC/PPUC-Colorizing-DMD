@@ -24,7 +24,9 @@ scene and how many of its frames are missing in the project. The scenes are list
 
 - `New` opens the scene window for a new scene and adds a frame for each of its frames behind
   the last frame of the project, group by group: uncolorized, with the marker as the original,
-  lasting the scene's default frame duration.
+  lasting the scene's default frame duration. To give them the pictures of frames you have
+  colored, such as the animation the scene replaces, copy those frames and paste them onto the
+  scene's frames (see "Pasting frames onto frames" in "Copy And Paste").
 - A double click on a scene sets the frame filter to `Frames of scene ...`, an entry for that
   scene, so the strip lists its frames, and shows its first frame on the frame canvas; the Inspector's `Scene` section then has its settings. The
   toolbar's `<` goes back to the frame and the timeline before (see "Canvas"), `>` into the

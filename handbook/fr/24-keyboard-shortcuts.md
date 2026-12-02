@@ -7,8 +7,8 @@ Windows.
 
 | Touches | Action | Win32 |
 |---|---|---|
-| `Ctrl/Cmd+C` | Copier la sélection | identique |
-| `Ctrl/Cmd+V` | Coller | identique |
+| `Ctrl/Cmd+C` | Copier la sélection ; avec plusieurs frames et aucun pixel sélectionnés, les frames | identique |
+| `Ctrl/Cmd+V` | Coller ; après une copie de frames, sur les frames sélectionnées dans l'ordre | identique |
 | `Ctrl/Cmd+Shift+V` | Coller là où les originaux correspondent | `Shift`+clic en mode collage |
 | `Ctrl/Cmd+Alt+V` | Coller seulement le masque dynamique | `Alt`+clic en mode collage |
 | `Left`, `Right` (`Shift` : étendre la sélection) | Frame précédente, suivante de la bande, aussi sur le canevas | identique |

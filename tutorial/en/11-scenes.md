@@ -22,6 +22,10 @@ Scenes need a project with 128x32 ROM frames.
    frame.
 3. A double click on the scene lists its frames in the strip. Color them as any frame; HD,
    backgrounds and sprites work there too. `Leave Scene` below the frame filter goes back.
+4. When the scene replaces an animation you have colored already, there is no need to color it
+   again: select the animation's frames with no pixels selected and copy them (`Ctrl/Cmd+C`),
+   list the scene's frames, select as many of them and paste (`Ctrl/Cmd+V`). Each scene frame
+   takes the picture of its copied frame, in order, and keeps its marker.
 
 The Inspector's `Scene` section holds the scene's settings while one of its frames is shown.
 Changes wait for `Apply`.

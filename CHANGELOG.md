@@ -9,6 +9,10 @@ tagged; the changes since the last tag are listed under *Next version*.
   of their own. Its tooltip says what else it decides.
 - `Bounds To All Slots` in the sprite section gives every slot with a sprite in the selected frames
   the bounds of the selected slot, for example for the digits of a score.
+- Frames copied with `Copy` (several frames selected, no pixels) or `Copy Frames` are pasted onto
+  the selected frames in order with `Paste` or `Edit -> Paste Frames Onto Selected Frames...`, as
+  one step: each takes the picture of its copied frame and the settings you choose. This gives a
+  scene's frames the pictures of an animation you have colored.
 - The frame filter has `Uncolored`: the frames still in the original colors, for example to find
   those left over before finishing a project (issue #83).
 - The context menu of the frame list has `Duplicate Frame...` (issue #85).

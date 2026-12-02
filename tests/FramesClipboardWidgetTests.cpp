@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <string>
+#include <vector>
 
 #include <QClipboard>
 #include <QGuiApplication>
@@ -12,6 +13,7 @@
 #include "FramesClipboard.h"
 #include "RuntimeFixtures.h"
 #include "document/ProjectDocument.h"
+#include "edit/FrameMove.h"
 #include "edit/PackageImport.h"
 
 namespace {
@@ -54,9 +56,29 @@ void testRoundTrip()
     QGuiApplication::clipboard()->clear();
 }
 
+// The frames copied for Paste Frames Onto Selected Frames are found again by their IDs.
+void testCopiedFrames()
+{
+    document::ProjectDocument document = document::ProjectDocument::fromSnapshot(
+        runtime_fixtures::makeFullProject(render::PlaneLayout::Ordinary));
+    const document::ComponentId third = document.frameMeta(3).id;
+    app::CopiedFrames copied;
+    expect(copied.isEmpty() && copied.frames(document).empty(), "nothing copied at first");
+    copied.remember(document, {3, 1, 99});
+    expect(copied.count() == 2 && copied.frames(document) == std::vector<std::size_t>{3, 1},
+           "the frames that exist, in the order copied");
+    (void)edit::moveFrames(document, {0}, document.frameCount());
+    expect(document.frameMeta(2).id == third &&
+               copied.frames(document) == std::vector<std::size_t>{2, 0},
+           "the same frames after another frame moved");
+    copied.clear();
+    expect(copied.isEmpty(), "cleared");
+}
+
 }  // namespace
 
 void runFramesClipboardWidgetTests()
 {
     testRoundTrip();
+    testCopiedFrames();
 }

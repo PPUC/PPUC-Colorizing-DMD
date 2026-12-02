@@ -19,6 +19,7 @@
 #include "RuntimeFixtures.h"
 #include "edit/AssetUse.h"
 #include "edit/EditBatch.h"
+#include "edit/FrameSettingsCopy.h"
 #include "edit/SpriteAssignment.h"
 #include "edit/StructureCommand.h"
 #include "legacy/LegacyProjectSerializer.h"
@@ -1213,6 +1214,81 @@ void testAddSceneLike()
            "an ID outside the scenes' range and a variant");
 }
 
+// Edit -> Paste Frames Onto Selected Frames: copied frames put onto a scene's frames and onto
+// frames of the game, in order, as one step.
+void testPasteFramesOnto()
+{
+    using render::Resolution;
+    document::ProjectSnapshot snapshot =
+        runtime_fixtures::makeProject(render::PlaneLayout::Ordinary, 4);
+    runtime_fixtures::addDynamicData(snapshot, 1).maskSd.pixels[3] = 2;
+    runtime_fixtures::addDynamicData(snapshot, 3);
+    document::ProjectDocument document = document::ProjectDocument::fromSnapshot(snapshot);
+    document.setColorizedPixel(0, Resolution::Sd, 5, 2, 0xf800);
+    document.setColorizedPixel(1, Resolution::Sd, 6, 3, 0x07e0);
+    (void)edit::createFrameHd(document, 0, {});
+    document.setColorizedPixel(0, Resolution::Hd, 11, 5, 0x001f);
+    (void)edit::createFrameHd(document, 3, {});
+    (void)edit::addScene(document, makeScene(50700, 3, 1));
+    const std::vector<std::size_t> scene = edit::sceneFrames(document, 50700);
+    expect(scene == std::vector<std::size_t>{4, 5, 6} && !document.hasHdFrame(4),
+           "a scene of three frames, behind the last frame");
+    const document::IndexedFrame marker = document.originalFrame(5);
+    const uint16_t sceneDuration = document.frameDurationMs(5);
+    // What the editor offers: the settings but those that belong to the target alone.
+    std::vector<edit::FrameSettingsPart> parts;
+    for (const edit::FrameSettingsPart part : edit::kFrameSettingsParts) {
+        if (part != edit::FrameSettingsPart::Trigger &&
+            part != edit::FrameSettingsPart::DofEvents &&
+            part != edit::FrameSettingsPart::Duration) {
+            parts.push_back(part);
+        }
+    }
+
+    // Three copied frames onto the scene's three frames, whose originals are its markers.
+    auto command = edit::pasteFramesOnto(document, {0, 1, 2}, scene, parts);
+    expect(command != nullptr, "pasting changes the scene's frames");
+    expect(document.colorizedPixel(4, Resolution::Sd, 5, 2) == 0xf800 &&
+               document.colorizedPixel(5, Resolution::Sd, 6, 3) == 0x07e0 &&
+               document.colorizedFrame(6, Resolution::Sd).pixels ==
+                   document.colorizedFrame(2, Resolution::Sd).pixels,
+           "each scene frame takes the picture of its copied frame, in order");
+    expect(document.hasHdFrame(4) &&
+               document.colorizedPixel(4, Resolution::Hd, 11, 5) == 0x001f &&
+               !document.hasHdFrame(5),
+           "with its HD picture");
+    expect(sameFrame(document.originalFrame(5), marker) && markersMatch(document, 50700) &&
+               !document.hasDynamicPixels(5) && document.frameDurationMs(5) == sceneDuration,
+           "the scene frames keep their markers and duration and take no dynamic zones");
+    command->revert(document);
+    expect(document.colorizedPixel(4, Resolution::Sd, 5, 2) !=
+                   document.colorizedPixel(0, Resolution::Sd, 5, 2) &&
+               !document.hasHdFrame(4),
+           "one undo takes it all back");
+
+    // More targets than copied frames: the targets beyond are left alone.
+    const document::Rgb565Frame untouched = document.colorizedFrame(2, Resolution::Sd);
+    command = edit::pasteFramesOnto(document, {1}, {3, 2}, parts);
+    expect(command && document.colorizedPixel(3, Resolution::Sd, 6, 3) == 0x07e0 &&
+               document.hasDynamicPixels(3) && !document.hasHdFrame(3),
+           "a frame of the game takes the picture and dynamic zones and loses the HD its copy "
+           "has not");
+    expect(document.colorizedFrame(2, Resolution::Sd).pixels == untouched.pixels,
+           "a target without a copied frame stays as it was");
+    command->revert(document);
+    expect(document.hasHdFrame(3) && !document.hasDynamicPixels(3), "undone in one step");
+
+    expect(edit::pasteFramesOnto(document, {0, 1}, {0, 1}, parts) == nullptr,
+           "frames pasted onto themselves change nothing");
+    bool refused = false;
+    try {
+        (void)edit::pasteFramesOnto(document, {0, 1}, {1, 2}, parts);
+    } catch (const std::invalid_argument&) {
+        refused = document.colorizedFrame(2, Resolution::Sd).pixels == untouched.pixels;
+    }
+    expect(refused, "a copied frame is no target of another, the document unchanged");
+}
+
 void runSceneEditTests()
 {
     testAddAndUndo();
@@ -1237,4 +1313,5 @@ void runSceneEditTests()
     testSceneFrameDurations();
     testSceneStartsWithNextFrame();
     testAddSceneLike();
+    testPasteFramesOnto();
 }

@@ -970,6 +970,15 @@ void MainWindow::createActions()
     connect(pasteFramesAction, &QAction::triggered, this, [this]() {
         pasteFramesFromClipboard();
     });
+    QAction* pasteFramesOntoAction =
+        withShortcutId(editMenu->addAction(tr("Paste Frames &Onto Selected Frames...")),
+                       "paste-frames-onto-selected-frames");
+    pasteFramesOntoAction->setToolTip(
+        tr("Put the frames copied in this window onto the selected frames in order, such as "
+           "a scene's frames: their pictures and the settings you choose"));
+    connect(pasteFramesOntoAction, &QAction::triggered, this, [this]() {
+        pasteFramesOntoSelected();
+    });
     // A copy of the current frame right behind it, or of its selected pixels (issue #69).
     m_duplicateFrameAction =
         withShortcutId(editMenu->addAction(tr("Du&plicate Frame...")), "duplicate-frame");
@@ -3244,10 +3253,71 @@ void MainWindow::copyFramesToClipboard()
         QMessageBox::warning(this, tr("Copy Frames"), QString::fromStdString(error));
         return;
     }
+    m_copiedFrames.remember(*m_document, frames);
+    m_framesCopiedLast = true;
     statusBar()->showMessage(
-        tr("Copied %n frame(s): Paste Frames adds them in this or another editor window", "",
-           static_cast<int>(frames.size())),
-        5000);
+        tr("Copied %n frame(s): Paste puts them onto the selected frames in order, Paste "
+           "Frames adds them in this or another editor window",
+           "", static_cast<int>(frames.size())),
+        6000);
+}
+
+void MainWindow::pasteFramesOntoSelected()
+{
+    if (!m_document) {
+        statusBar()->showMessage(tr("No project loaded"), 2500);
+        return;
+    }
+    const std::vector<std::size_t> sources = m_copiedFrames.frames(*m_document);
+    if (sources.empty()) {
+        statusBar()->showMessage(
+            tr("No frames copied in this project: select frames and copy them with Copy Frames, "
+               "or with Copy while no pixels are selected"),
+            5000);
+        return;
+    }
+    const std::vector<std::size_t> targets = selectedFrameIndices();
+    if (targets.empty()) {
+        statusBar()->showMessage(tr("Select the frames to paste onto first"), 4000);
+        return;
+    }
+    if (edit::pastedFramesOverlap(sources, targets)) {
+        statusBar()->showMessage(
+            tr("The selected frames include copied frames: select other frames to paste onto"),
+            5000);
+        return;
+    }
+    if (sources == targets) {
+        statusBar()->showMessage(
+            tr("The selected frames are the copied ones: select the frames to paste onto"), 5000);
+        return;
+    }
+    setPlaybackRunning(false);
+    applyPendingSpriteDependentViews();
+    FrameSettingsDialog dialog(*m_document, FrameSettingsDialog::PasteOnto{sources, targets},
+                               this);
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+    try {
+        std::unique_ptr<edit::EditCommand> command =
+            edit::pasteFramesOnto(*m_document, sources, targets, dialog.parts());
+        if (!command) {
+            statusBar()->showMessage(tr("The selected frames are already like the copied ones"),
+                                     4000);
+            return;
+        }
+        m_droppedStructureSteps =
+            pushToHistory(edit::structureHistoryKey(), std::move(command));
+        refreshAfterEditBatch();
+        updateUndoRedoActions();
+        statusBar()->showMessage(
+            tr("Pasted %n copied frame(s) onto the selected frames", "",
+               static_cast<int>(std::min(sources.size(), targets.size()))),
+            5000);
+    } catch (const std::exception& ex) {
+        statusBar()->showMessage(QString::fromUtf8(ex.what()), 4000);
+    }
 }
 
 void MainWindow::pasteFramesFromClipboard()
@@ -3432,6 +3502,8 @@ void MainWindow::startNewProject(document::ProjectSnapshot snapshot)
     startProjectClock();
     updateRuntimeSceneFile();
     m_pasteMode.clearClipboard();
+    m_copiedFrames.clear();
+    m_framesCopiedLast = false;
     updateUndoRedoActions();
     if (m_saveAction) {
         m_saveAction->setEnabled(true);
@@ -4906,6 +4978,8 @@ bool MainWindow::takeLoadedProject(legacy::LegacyDocumentLoadResult result,
         startProjectClock();
         updateRuntimeSceneFile();
         m_pasteMode.clearClipboard();
+        m_copiedFrames.clear();
+        m_framesCopiedLast = false;
         updateUndoRedoActions();
         if (m_saveAction) {
             m_saveAction->setEnabled(true);
@@ -10730,14 +10804,33 @@ void MainWindow::createSelectionActions(QMenu* editMenu)
             copySpriteToClipboard();
             return;
         }
-        if (canUseFrameCanvasHelpers()) {
-            m_pasteMode.copy(canvasEditContext(), m_canvasEdit.selection());
+        // Several frames selected and no pixels: the frames are copied, for Paste onto other
+        // frames such as a scene's (what authors try first).
+        const edit::PlaneSelection* selection = m_canvasEdit.selection();
+        const std::size_t frames = selectedFrameIndices().size();
+        if ((!selection || selection->isEmpty()) && frames > 1) {
+            copyFramesToClipboard();
+            return;
+        }
+        if (canUseFrameCanvasHelpers() && m_pasteMode.copy(canvasEditContext(), selection)) {
+            m_framesCopiedLast = false;
             updateEditMenuActions();
+            if (frames > 1) {
+                statusBar()->showMessage(
+                    tr("Copied the selected pixels of the current frame; to copy the %n "
+                       "selected frame(s), select no pixels and copy again",
+                       "", static_cast<int>(frames)),
+                    6000);
+            }
         }
     };
     actions.onPaste = [this]() {
         if (isSpriteCanvasActive()) {
             pasteClipboardIntoSprite();
+            return;
+        }
+        if (m_framesCopiedLast && !m_copiedFrames.isEmpty()) {
+            pasteFramesOntoSelected();
             return;
         }
         startPaste(edit::PasteMode::All);
@@ -10952,6 +11045,7 @@ void MainWindow::copySpriteToClipboard()
                                  .arg(buffer.box.width)
                                  .arg(buffer.box.height);
         m_pasteMode.setClipboard(std::move(buffer));
+        m_framesCopiedLast = false;
         updateEditMenuActions();
         statusBar()->showMessage(text, 2500);
     } catch (const std::exception& ex) {

@@ -23,6 +23,11 @@ Les scènes nécessitent un projet avec des frames de ROM en 128x32.
 3. Un double clic sur la scène liste ses frames dans la bande. Colorez-les comme n'importe quelle
    frame ; la HD, les arrière-plans et les sprites y fonctionnent aussi. `Quitter la scène` sous
    le filtre de frames permet de revenir.
+4. Quand la scène remplace une animation déjà colorisée, inutile de la coloriser à nouveau :
+   sélectionnez les frames de l'animation sans aucun pixel sélectionné et copiez-les
+   (`Ctrl/Cmd+C`), listez les frames de la scène, sélectionnez-en autant et collez
+   (`Ctrl/Cmd+V`). Chaque frame de la scène prend l'image de sa frame copiée, dans l'ordre, et
+   garde son marqueur.
 
 La section `Scène` de l'Inspecteur contient les réglages de la scène pendant que l'une de ses
 frames est affichée. Les modifications attendent `Appliquer`.
