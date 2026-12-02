@@ -5,6 +5,8 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+## 3.99.53
+
 - A project without any speaker lights exports its `.cROMc` with ambient lighting on every frame,
   as `Edit -> Ambient Lighting For Frames Without Speaker Lights...` would set it; the project
   itself keeps no lights.
