@@ -130,8 +130,10 @@ fin de la liste viennent les tags du projet, une
 entrée chacun (`Tag : Multiball`) : les frames portant ce tag.
 
 Tant qu'une frame a des lumières de haut-parleur définies par l'éclairage d'ambiance, le filtre
-propose aussi `Éclairage d'ambiance` (ces frames) et `Éclairage d'ambiance obsolète` (celles dont
-les couleurs ont changé depuis, voir "Lumières de haut-parleur").
+propose aussi `Éclairage d'ambiance` (ces frames), `Éclairage d'ambiance obsolète` (celles dont
+les couleurs ont changé depuis) et `Sans éclairage d'ambiance` (les frames qui n'agissent pas sur
+les lumières de haut-parleur, comme celles d'un dump importé plus tard ; voir "Lumières de
+haut-parleur").
 
 ### Signets
 

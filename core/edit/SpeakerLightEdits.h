@@ -80,6 +80,22 @@ private:
 // The frames addAmbientLightingToFramesWithoutLights() would give lights.
 [[nodiscard]] std::vector<std::size_t> framesWithoutLights(
     const document::ProjectDocument& document);
+// Whether the project does nothing with the speaker lights: no effect, no default and no frame
+// that changes a channel.
+[[nodiscard]] bool usesNoSpeakerLights(const document::ProjectDocument& document);
+// For the exported cROMc only, the project unchanged: when the project usesNoSpeakerLights(),
+// every frame of the snapshot (taken from the document, frame for frame) gets the ambient
+// lighting addAmbientLightingToFramesWithoutLights() would give it. Returns the number of
+// frames that got lights; 0 when the project uses speaker lights.
+std::size_t addAmbientLightingForExport(
+    document::ProjectSnapshot& snapshot,
+    const document::ProjectDocument& document,
+    const std::function<document::Rgb565Frame(std::size_t frameIndex)>& colorsOf);
+// The frames that likely miss the ambient lighting: in a project where the ambient lighting
+// set the lights of a frame, the frames that do nothing to the lights (frames of a dump
+// imported later, of a scene made later), without the signing notice. Empty otherwise.
+[[nodiscard]] std::vector<std::size_t> framesMissingAmbientLighting(
+    const document::ProjectDocument& document);
 // The ambient lighting brought up to date: every channel set by it (LightAction::automatic)
 // takes what suggestedAmbientLighting() says for the frame's picture now, colorsOf(frameIndex)
 // -- for frames changed after it was set. Channels the author chose stay. One step; nullptr

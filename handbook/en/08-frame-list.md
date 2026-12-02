@@ -111,8 +111,9 @@ and the frame shown before (see "Scenes and Scaling"). At the end of the list co
 entry each (`Tag: Multiball`): the frames with that tag.
 
 While a frame has speaker lights set by the ambient lighting, the filter also offers `Ambient
-lighting` (those frames) and `Ambient lighting out of date` (those whose colors have changed
-since, see "Speaker Lights").
+lighting` (those frames), `Ambient lighting out of date` (those whose colors have changed
+since) and `Without ambient lighting` (the frames that do nothing to the speaker lights, such as
+those of a dump imported later; see "Speaker Lights").
 
 ### Bookmarks
 

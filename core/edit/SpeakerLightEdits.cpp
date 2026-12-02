@@ -1,7 +1,10 @@
 #include "edit/SpeakerLightEdits.h"
 
 #include <algorithm>
+#include <optional>
 #include <stdexcept>
+
+#include "document/ProjectSnapshot.h"
 
 namespace colorizing::edit {
 
@@ -161,6 +164,51 @@ std::unique_ptr<SpeakerLightsCommand> addAmbientLightingToFramesWithoutLights(
         document.speakerLights(), document.speakerLights(), std::move(frames));
     command->apply(document);
     return command;
+}
+
+bool usesNoSpeakerLights(const document::ProjectDocument& document)
+{
+    return document.speakerLights().empty() &&
+           framesWithoutLights(document).size() == document.frameCount();
+}
+
+std::size_t addAmbientLightingForExport(
+    document::ProjectSnapshot& snapshot,
+    const document::ProjectDocument& document,
+    const std::function<document::Rgb565Frame(std::size_t frameIndex)>& colorsOf)
+{
+    if (!usesNoSpeakerLights(document) || snapshot.frames.size() != document.frameCount()) {
+        return 0;
+    }
+    std::size_t frames = 0;
+    for (std::size_t frameIndex = 0; frameIndex < snapshot.frames.size(); ++frameIndex) {
+        const document::LightActions suggested = suggestedAmbientLighting(colorsOf(frameIndex));
+        document::LightActions& lights = snapshot.frames[frameIndex].lights;
+        lights[0] = suggested[0];
+        lights[1] = suggested[1];
+        if (!document::changesNothing(lights)) {
+            ++frames;
+        }
+    }
+    return frames;
+}
+
+std::vector<std::size_t> framesMissingAmbientLighting(const document::ProjectDocument& document)
+{
+    bool ambient = false;
+    for (std::size_t frameIndex = 0; !ambient && frameIndex < document.frameCount();
+         ++frameIndex) {
+        ambient = hasAutomaticLights(document.frameLights(frameIndex));
+    }
+    if (!ambient) {
+        return {};
+    }
+    std::vector<std::size_t> frames = framesWithoutLights(document);
+    const std::optional<std::size_t> notice = document.signingNoticeFrame();
+    if (notice) {
+        std::erase(frames, *notice);
+    }
+    return frames;
 }
 
 bool hasAutomaticLights(const document::LightActions& actions)

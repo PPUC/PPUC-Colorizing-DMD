@@ -59,6 +59,19 @@ one, is yours: it loses the mark and no update changes it.
 is meant for a project made before speaker lights: frames already set up are left as they are,
 so it can be run again after adding frames.
 
+A project that does nothing with the speaker lights at all (no effect, no default, no frame that
+sets a channel) gets this ambient lighting in the exported `.cROMc` anyway: every frame plays the
+colors of its left and right part on channels 1 and 2. The project itself keeps no lights, so
+the Runtime view and the frame tester show none; the status bar names the frames after the
+export. Set any speaker light, or run the command above, to decide yourself.
+
+In a project with ambient lighting, a frame that does nothing to the lights was most likely
+added after it was set: a dump imported later, the frames of a new scene. The frame list's
+filter `Without ambient lighting` lists them, and `File -> Export .cROMc...` asks about them
+first: `Add Ambient Lighting` sets their channels 1 and 2 from their colors before the export,
+in one undo step; `Export As It Is` leaves them; `Show Them` lists them in the frame list
+instead of exporting. The signing notice is not one of them.
+
 A frame that starts the effect a channel already plays (the frames of an animation that all
 start it, a frame shown again) leaves it running, unless its duration has run out.
 
@@ -66,8 +79,8 @@ start it, a frame shown again) leaves it running, unless its duration has run ou
 
 `File -> Project Settings...` has a `Speaker light` field per channel: what the channel shows
 while no frame has started anything and after an effect with a duration. Without one the
-channel is off. A project without any speaker light setting leaves the lights to the DMD's own
-menu setting.
+channel is off. A project without any speaker light setting exports with the ambient lighting
+(see above).
 
 ## The preview
 

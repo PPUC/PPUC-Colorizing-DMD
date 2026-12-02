@@ -162,6 +162,9 @@ private:
         // Frames in the plain original colors without a dynamic zone,
         // legacy::isFrameColorized() (issue #83).
         Uncolored,
+        // In a project with ambient lighting, the frames that do nothing to the speaker lights,
+        // edit::framesMissingAmbientLighting(). Offered with AmbientLighting.
+        WithoutAmbientLighting,
     };
 
     // The tag of a "Tag: ..." entry of the frame filter.
@@ -220,6 +223,10 @@ private:
     // Writes the project's .cROMc through libserum, see runtime::exportCromc().
     // modifiedForTesting: File -> Export Modified .cROMc for Testing (CromcSigning).
     void exportCromc(bool modifiedForTesting = false);
+    // Before an export: in a project with ambient lighting, frames without speaker lights
+    // (edit::framesMissingAmbientLighting()) are offered the ambient lighting, or listed.
+    // False when the export does not go on.
+    [[nodiscard]] bool remindOfMissingAmbientLighting();
     // The author the exported cROMc names when the license's attribution is empty: the name in
     // Settings -> Projects, or else the GitHub account of the signing certificate; empty
     // without either.

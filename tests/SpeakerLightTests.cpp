@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "RuntimeFixtures.h"
+#include "edit/SigningNotice.h"
 #include "edit/SpeakerLightEdits.h"
 #include "legacy/LegacyProjectFileReader.h"
 #include "legacy/LegacyProjectSerializer.h"
@@ -299,6 +300,70 @@ void testAmbientLightingForAll()
     expect(document::changesNothing(document.frameLights(0)), "undo takes it back in one step");
 }
 
+// A project without speaker lights exports with the ambient lighting, the project keeping
+// none; one that uses them exports as it is.
+void testAmbientLightingForExport()
+{
+    const auto green = [](std::size_t) {
+        document::Rgb565Frame frame = document::makeRgb565Frame(render::Size{128, 32}, 0);
+        for (int y = 0; y < 32; ++y) {
+            frame.pixels[static_cast<std::size_t>(y) * 128] = 0x07e0;
+        }
+        return frame;
+    };
+    document::ProjectDocument plain = document::ProjectDocument::fromSnapshot(
+        runtime_fixtures::makeProject(render::PlaneLayout::Ordinary, 3));
+    expect(edit::usesNoSpeakerLights(plain), "a project without lights uses none");
+    document::ProjectSnapshot snapshot = plain.toSnapshot();
+    expect(edit::addAmbientLightingForExport(snapshot, plain, green) == 3,
+           "every frame of the export gets the ambient lighting");
+    for (const document::ProjectFrameSnapshot& frame : snapshot.frames) {
+        expect(frame.lights[0] == autoColor(0x0000ff00u) &&
+                   frame.lights[1] == autoColor(0x0000ff00u) &&
+                   frame.lights[2].kind == LightActionKind::Unchanged,
+               "channels 1 and 2 from the frame's colors");
+    }
+    expect(edit::framesWithoutLights(plain).size() == 3 && edit::usesNoSpeakerLights(plain),
+           "the project keeps no lights");
+
+    document::ProjectDocument effectOnly = document::ProjectDocument::fromSnapshot(
+        runtime_fixtures::makeProject(render::PlaneLayout::Ordinary, 3));
+    SpeakerLightSettings settings;
+    settings.effects = {makeEffect(1, "Rainbow", 12)};
+    effectOnly.setSpeakerLights(settings);
+    snapshot = effectOnly.toSnapshot();
+    expect(!edit::usesNoSpeakerLights(effectOnly) &&
+               edit::addAmbientLightingForExport(snapshot, effectOnly, green) == 0 &&
+               document::changesNothing(snapshot.frames[0].lights),
+           "a project with an effect exports as it is");
+
+    document::ProjectDocument withLights =
+        document::ProjectDocument::fromSnapshot(makeProjectWithLights());
+    snapshot = withLights.toSnapshot();
+    expect(edit::addAmbientLightingForExport(snapshot, withLights, green) == 0 &&
+               document::changesNothing(snapshot.frames[0].lights),
+           "a project with frame lights exports as it is");
+}
+
+// In a project with ambient lighting, frames without lights (a dump or scene added later) are
+// the ones to remind of; without ambient lighting, frames without lights are the author's way.
+void testFramesMissingAmbientLighting()
+{
+    document::ProjectDocument document =
+        document::ProjectDocument::fromSnapshot(makeProjectWithLights());
+    expect(edit::framesMissingAmbientLighting(document) == std::vector<std::size_t>{0},
+           "frame 2 has ambient lighting, frame 0 none");
+    (void)edit::addSigningNotice(document);
+    expect(document.signingNoticeFrame() &&
+               edit::framesMissingAmbientLighting(document) == std::vector<std::size_t>{0},
+           "the signing notice is not one of them");
+    LightActions lights = document.frameLights(2);
+    lights[1].automatic = false;
+    document.setFrameLights(2, lights);
+    expect(edit::framesMissingAmbientLighting(document).empty(),
+           "without ambient lighting no frame is reminded of");
+}
+
 // Frames edited after the ambient lighting was set: Update Ambient Lighting brings the
 // channels it set up to date and leaves the author's own.
 void testUpdateAmbientLighting()
@@ -406,6 +471,8 @@ void runSpeakerLightTests()
     testModelAndEdits();
     testAmbientLighting();
     testAmbientLightingForAll();
+    testAmbientLightingForExport();
+    testFramesMissingAmbientLighting();
     testUpdateAmbientLighting();
     testPlayer();
     testFiles();

@@ -5,6 +5,13 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- A project without any speaker lights exports its `.cROMc` with ambient lighting on every frame,
+  as `Edit -> Ambient Lighting For Frames Without Speaker Lights...` would set it; the project
+  itself keeps no lights.
+- In a project with ambient lighting, `Export .cROMc...` reminds of frames without speaker lights
+  (a dump or scene added later) and offers to add the ambient lighting to them. The frame filter
+  `Without ambient lighting` lists them.
+
 ## 3.99.52
 
 - A scene's `Frame duration` is now `Default frame duration`: the time of its frames that have none

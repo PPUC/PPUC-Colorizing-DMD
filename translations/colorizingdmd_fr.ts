@@ -4714,6 +4714,13 @@ Utiliser Créer la frame %1.</translation>
         <source>; added the signing notice as the last frame (Edit, Edit Signing Notice)</source>
         <translation>; avis de signature ajouté comme dernière frame (Édition, Modifier l&apos;avis de signature)</translation>
     </message>
+    <message numerus="yes">
+        <source>; with ambient lighting on %n frame(s), the project uses no speaker lights</source>
+        <translation>
+            <numerusform>; avec l&apos;éclairage d&apos;ambiance sur %n frame, le projet n&apos;utilise aucune lumière de haut-parleur</numerusform>
+            <numerusform>; avec l&apos;éclairage d&apos;ambiance sur %n frames, le projet n&apos;utilise aucune lumière de haut-parleur</numerusform>
+        </translation>
+    </message>
     <message>
         <source>; left out what no frame uses: %1 comparison masks, %2 backgrounds, %3 sprites</source>
         <translation>; laissé de côté ce qu’aucune frame n’utilise : %1 masques de comparaison, %2 arrière-plans, %3 sprites</translation>
@@ -4729,6 +4736,25 @@ Utiliser Créer la frame %1.</translation>
     <message>
         <source> and </source>
         <translation> et </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n frame(s) do nothing to the speaker lights, while the ambient lighting sets them for other frames: frames of a dump or a scene added later? Set speaker lights 1 and 2 of these frames to the colors of their left and right part before the export?</source>
+        <translation>
+            <numerusform>%n frame ne fait rien aux lumières de haut-parleur, alors que l&apos;éclairage d&apos;ambiance les règle pour d&apos;autres frames : une frame d&apos;un dump ou d&apos;une scène ajouté plus tard ? Régler les lumières de haut-parleur 1 et 2 de cette frame sur les couleurs de ses parties gauche et droite avant l&apos;export ?</numerusform>
+            <numerusform>%n frames ne font rien aux lumières de haut-parleur, alors que l&apos;éclairage d&apos;ambiance les règle pour d&apos;autres frames : des frames d&apos;un dump ou d&apos;une scène ajouté plus tard ? Régler les lumières de haut-parleur 1 et 2 de ces frames sur les couleurs de leurs parties gauche et droite avant l&apos;export ?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Add Ambient Lighting</source>
+        <translation>Ajouter l&apos;éclairage d&apos;ambiance</translation>
+    </message>
+    <message>
+        <source>Export As It Is</source>
+        <translation>Exporter tel quel</translation>
+    </message>
+    <message>
+        <source>Show Them</source>
+        <translation>Les afficher</translation>
     </message>
     <message>
         <source>No frame selected</source>
@@ -6367,6 +6393,10 @@ Utiliser Créer la frame %1.</translation>
     <message>
         <source>The frame filter hides every frame with a bookmark</source>
         <translation>Le filtre de frames masque toutes les frames ayant un signet</translation>
+    </message>
+    <message>
+        <source>Without ambient lighting</source>
+        <translation>Sans éclairage d&apos;ambiance</translation>
     </message>
     <message>
         <source>Signing notice</source>

@@ -4140,6 +4140,9 @@ void MainWindow::exportCromc(bool modifiedForTesting)
         statusBar()->showMessage(tr("No project loaded"), 2500);
         return;
     }
+    if (!remindOfMissingAmbientLighting()) {
+        return;
+    }
     const QString rom = QString::fromStdString(m_document->romName());
     const QString projectDirectory = projectFolder();
     const QDir proposedDirectory(!projectDirectory.isEmpty() ? projectDirectory
@@ -4191,6 +4194,7 @@ void MainWindow::exportCromc(bool modifiedForTesting)
         QStringLiteral("colorizingdmd_cromc_%1").arg(QCoreApplication::applicationPid()));
     CromcHeaderDialog::Credits credits;
     runtime::CromcExportResult result;
+    std::size_t ambientFrames = 0;
     {
         document::ProjectSnapshot snapshot = m_document->toSnapshot();
         // The cROMc names the author and the contributors (document::colorizationText()), as
@@ -4199,6 +4203,16 @@ void MainWindow::exportCromc(bool modifiedForTesting)
         if (snapshot.license.attribution.empty()) {
             snapshot.license.attribution = credits.author.toStdString();
         }
+        // A project without any speaker lights plays the ambient lighting on the machine, as
+        // Edit -> Ambient Lighting For Frames Without Speaker Lights would set it; the project
+        // keeps no lights.
+        const render::Resolution plane = m_document->geometry().nativePlane();
+        QApplication::setOverrideCursor(Qt::WaitCursor);
+        ambientFrames = edit::addAmbientLightingForExport(
+            snapshot, *m_document, [this, plane](std::size_t frameIndex) {
+                return composeResolvedFrame(*m_document, frameIndex, plane, true);
+            });
+        QApplication::restoreOverrideCursor();
         legacy::LegacyIoProgress progress;
         const std::optional<std::string> failure =
             runProjectTask(this, tr("Exporting .cROMc"), progress, [&]() {
@@ -4248,6 +4262,10 @@ void MainWindow::exportCromc(bool modifiedForTesting)
     if (addedNotice) {
         note += tr("; added the signing notice as the last frame (Edit, Edit Signing Notice)");
     }
+    if (ambientFrames > 0) {
+        note += tr("; with ambient lighting on %n frame(s), the project uses no speaker lights",
+                   "", static_cast<int>(ambientFrames));
+    }
     if (result.dropped.total() > 0) {
         note += tr("; left out what no frame uses: %1 comparison masks, %2 backgrounds, "
                    "%3 sprites")
@@ -4263,6 +4281,54 @@ void MainWindow::exportCromc(bool modifiedForTesting)
                                           tr(" and "))),
                  note),
         8000);
+}
+
+bool MainWindow::remindOfMissingAmbientLighting()
+{
+    const std::vector<std::size_t> missing = edit::framesMissingAmbientLighting(*m_document);
+    if (missing.empty()) {
+        return true;
+    }
+    QMessageBox reminder(
+        QMessageBox::Question, tr("Ambient Lighting"),
+        tr("%n frame(s) do nothing to the speaker lights, while the ambient lighting sets them "
+           "for other frames: frames of a dump or a scene added later? Set speaker lights 1 "
+           "and 2 of these frames to the colors of their left and right part before the export?",
+           "", static_cast<int>(missing.size())),
+        QMessageBox::NoButton, this);
+    QPushButton* add = reminder.addButton(tr("Add Ambient Lighting"), QMessageBox::AcceptRole);
+    QPushButton* asItIs = reminder.addButton(tr("Export As It Is"), QMessageBox::NoRole);
+    QPushButton* show = reminder.addButton(tr("Show Them"), QMessageBox::ActionRole);
+    reminder.addButton(QMessageBox::Cancel);
+    reminder.setDefaultButton(add);
+    reminder.exec();
+    if (reminder.clickedButton() == asItIs) {
+        return true;
+    }
+    if (reminder.clickedButton() == show) {
+        const int index = m_frameFilterComboBox
+                              ? m_frameFilterComboBox->findData(
+                                    static_cast<int>(FrameFilter::WithoutAmbientLighting))
+                              : -1;
+        if (index >= 0) {
+            m_frameFilterComboBox->setCurrentIndex(index);
+        }
+        return false;
+    }
+    if (reminder.clickedButton() != add) {
+        return false;
+    }
+    const render::Resolution plane = m_document->geometry().nativePlane();
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    auto command = edit::addAmbientLightingToFramesWithoutLights(
+        *m_document, [this, plane](std::size_t frameIndex) {
+            return composeResolvedFrame(*m_document, frameIndex, plane, true);
+        });
+    QApplication::restoreOverrideCursor();
+    const int frames = command ? static_cast<int>(command->target().frameIndices.size()) : 0;
+    recordSpeakerLightsEdit(std::move(command),
+                            tr("Ambient lighting for %n frame(s)", "", frames));
+    return true;
 }
 
 void MainWindow::exportCurrentFramePng()
@@ -6163,6 +6229,10 @@ void MainWindow::updateFrameFilterChoices()
           tr("Ambient lighting out of date"),
           m_frameFilterComboBox->count(),
           ambientLighting);
+    offer(FrameFilter::WithoutAmbientLighting,
+          tr("Without ambient lighting"),
+          m_frameFilterComboBox->count(),
+          ambientLighting);
 
     // The scenes, at the end: all scene frames and the others. A scene's own frames: "Using the
     // selected asset" with the scene selected in the left sidebar.
@@ -6701,6 +6771,10 @@ bool MainWindow::frameMatchesFilter(std::size_t frameIndex) const
     }
     if (filter == FrameFilter::AmbientLightingOutOfDate) {
         return ambientLightingOutOfDate(frameIndex);
+    }
+    if (filter == FrameFilter::WithoutAmbientLighting) {
+        return document::changesNothing(m_document->frameLights(frameIndex)) &&
+               m_document->signingNoticeFrame() != frameIndex;
     }
     if (filter == FrameFilter::Background) {
         const std::optional<document::FrameBackgroundData>& backgroundData =
@@ -12866,7 +12940,8 @@ void MainWindow::refreshAfterLightsChanged(const std::vector<std::size_t>& frame
     updateFrameFilterChoices();
     const int filter = m_frameFilterComboBox ? m_frameFilterComboBox->currentData().toInt() : 0;
     if (filter == static_cast<int>(FrameFilter::AmbientLighting) ||
-        filter == static_cast<int>(FrameFilter::AmbientLightingOutOfDate)) {
+        filter == static_cast<int>(FrameFilter::AmbientLightingOutOfDate) ||
+        filter == static_cast<int>(FrameFilter::WithoutAmbientLighting)) {
         refreshFrameList(currentFrameIndex());
         return;
     }

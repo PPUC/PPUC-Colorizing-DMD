@@ -66,6 +66,21 @@ pour chaque frame du projet qui n'agit encore sur aucun canal, en une étape d'a
 est destinée à un projet créé avant les lumières de haut-parleur : les frames déjà configurées
 sont laissées telles quelles, on peut donc la relancer après avoir ajouté des frames.
 
+Un projet qui ne fait rien du tout avec les lumières de haut-parleur (aucun effet, aucune valeur
+par défaut, aucune frame qui règle un canal) reçoit quand même cet éclairage d'ambiance dans le
+`.cROMc` exporté : chaque frame joue les couleurs de sa partie gauche et droite sur les canaux 1
+et 2. Le projet lui-même ne garde aucune lumière, la vue Runtime et le testeur de frames n'en
+montrent donc pas ; la barre d'état nomme les frames après l'export. Réglez une lumière de
+haut-parleur, ou lancez la commande ci-dessus, pour en décider vous-même.
+
+Dans un projet avec éclairage d'ambiance, une frame qui n'agit pas sur les lumières a très
+probablement été ajoutée après : un dump importé plus tard, les frames d'une nouvelle scène. Le
+filtre `Sans éclairage d'ambiance` de la liste des frames les liste, et `Fichier -> Exporter
+.cROMc...` pose d'abord la question : `Ajouter l'éclairage d'ambiance` règle leurs canaux 1 et 2
+d'après leurs couleurs avant l'export, en une étape d'annulation ; `Exporter tel quel` les
+laisse ; `Les afficher` les liste dans la liste des frames au lieu d'exporter. L'avis de
+signature n'en fait pas partie.
+
 Une frame qui démarre l'effet qu'un canal joue déjà (les frames d'une animation qui le démarrent
 toutes, une frame réaffichée) le laisse tourner, sauf si sa durée est écoulée.
 
@@ -73,8 +88,8 @@ toutes, une frame réaffichée) le laisse tourner, sauf si sa durée est écoul�
 
 `Fichier -> Paramètres du projet...` a un champ `Lumière de haut-parleur` par canal : ce que le
 canal affiche tant qu'aucune frame n'a rien démarré et après un effet avec une durée. Sans valeur,
-le canal est éteint. Un projet sans aucun réglage de lumière de haut-parleur laisse les lumières
-au réglage du menu propre du DMD.
+le canal est éteint. Un projet sans aucun réglage de lumière de haut-parleur est exporté avec
+l'éclairage d'ambiance (voir plus haut).
 
 ## L'aperçu
 

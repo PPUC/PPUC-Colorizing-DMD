@@ -4714,6 +4714,13 @@ Use Create %1 Frame.</source>
         <source>; added the signing notice as the last frame (Edit, Edit Signing Notice)</source>
         <translation>; Signaturhinweis als letzten Frame hinzugefügt (Bearbeiten, Signaturhinweis bearbeiten)</translation>
     </message>
+    <message numerus="yes">
+        <source>; with ambient lighting on %n frame(s), the project uses no speaker lights</source>
+        <translation>
+            <numerusform>; mit Umgebungsbeleuchtung auf %n Frame, das Projekt nutzt keine Lautsprecherlichter</numerusform>
+            <numerusform>; mit Umgebungsbeleuchtung auf %n Frames, das Projekt nutzt keine Lautsprecherlichter</numerusform>
+        </translation>
+    </message>
     <message>
         <source>; left out what no frame uses: %1 comparison masks, %2 backgrounds, %3 sprites</source>
         <translation>; ausgelassen, was kein Frame verwendet: %1 Vergleichsmasken, %2 Hintergründe, %3 Sprites</translation>
@@ -4729,6 +4736,25 @@ Use Create %1 Frame.</source>
     <message>
         <source> and </source>
         <translation> und </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n frame(s) do nothing to the speaker lights, while the ambient lighting sets them for other frames: frames of a dump or a scene added later? Set speaker lights 1 and 2 of these frames to the colors of their left and right part before the export?</source>
+        <translation>
+            <numerusform>%n Frame macht nichts mit den Lautsprecherlichtern, während die Umgebungsbeleuchtung sie für andere Frames setzt: ein Frame eines später hinzugefügten Dumps oder einer Szene? Lautsprecherlichter 1 und 2 dieses Frames vor dem Export auf die Farben seines linken und rechten Teils setzen?</numerusform>
+            <numerusform>%n Frames machen nichts mit den Lautsprecherlichtern, während die Umgebungsbeleuchtung sie für andere Frames setzt: Frames eines später hinzugefügten Dumps oder einer Szene? Lautsprecherlichter 1 und 2 dieser Frames vor dem Export auf die Farben ihres linken und rechten Teils setzen?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Add Ambient Lighting</source>
+        <translation>Umgebungsbeleuchtung hinzufügen</translation>
+    </message>
+    <message>
+        <source>Export As It Is</source>
+        <translation>So exportieren</translation>
+    </message>
+    <message>
+        <source>Show Them</source>
+        <translation>Anzeigen</translation>
     </message>
     <message>
         <source>No frame selected</source>
@@ -6367,6 +6393,10 @@ Use Create %1 Frame.</source>
     <message>
         <source>The frame filter hides every frame with a bookmark</source>
         <translation>Der Frame-Filter blendet alle Frames mit Lesezeichen aus</translation>
+    </message>
+    <message>
+        <source>Without ambient lighting</source>
+        <translation>Ohne Umgebungsbeleuchtung</translation>
     </message>
     <message>
         <source>Signing notice</source>
