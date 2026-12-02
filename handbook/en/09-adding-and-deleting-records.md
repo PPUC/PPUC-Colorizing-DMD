@@ -53,7 +53,8 @@ added and a message names the first such pixel.
 
 `Edit -> Duplicate Frame...` (`Ctrl/Cmd+J`) copies the current frame right behind it, in its
 section: the same original, picture, duration and tags, for example to mask it in another way
-or to keep its state while you work on it.
+or to keep its state while you work on it. The context menu of the frame list has it too, for the
+frame clicked.
 
 - A window lists the settings the frame uses, and only those, grouped as in `Copy Frame
   Settings...`: dynamic zones, their colors and shadows, background and background mask,

@@ -9,6 +9,10 @@ tagged; the changes since the last tag are listed under *Next version*.
   of their own. Its tooltip says what else it decides.
 - `Bounds To All Slots` in the sprite section gives every slot with a sprite in the selected frames
   the bounds of the selected slot, for example for the digits of a score.
+- The frame filter has `Uncolored`: the frames still in the original colors, for example to find
+  those left over before finishing a project (issue #83).
+- The context menu of the frame list has `Duplicate Frame...` (issue #85).
+- The name field of the color sets is labelled `Set name` (issue #82).
 
 ## 3.99.51
 

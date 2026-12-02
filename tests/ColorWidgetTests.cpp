@@ -519,6 +519,12 @@ void testColorSetPanel()
     }
     auto* name = panel.findChild<QLineEdit*>();
     expect(store && load && deactivate && name, "panel controls");
+    // Issue #82: the name field is labelled.
+    bool labelled = false;
+    for (QLabel* label : panel.findChildren<QLabel*>()) {
+        labelled |= label->buddy() == name && label->text() == QStringLiteral("Set name");
+    }
+    expect(labelled && !name->placeholderText().isEmpty(), "the name field has a label");
     expect(store->isEnabled() && !load->isEnabled() && !deactivate->isEnabled() &&
                !name->isEnabled(),
            "an inactive set can only be stored");

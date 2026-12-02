@@ -109,7 +109,9 @@ dynamique (les frames marquées `Dyn`), les frames avec des attributions de spri
 une rotation de couleurs (`Avec rotation` : un emplacement de rotation de longueur supérieure à 0
 sur un plan que la frame possède), les frames avec un déclencheur (`Avec déclencheurs` : un
 déclencheur PUP, une scène ou le repli monochrome), les frames avec un signet (`Avec un signet`),
-les frames marquées `inactive` (`Inactives`), dans un
+les frames encore dans les couleurs originales (`Non colorisées` : rien de peint sur le plan de la
+frame originale et pas de zone dynamique sur ce plan, comme un enregistrement juge si une frame est
+colorisée), les frames marquées `inactive` (`Inactives`), dans un
 projet avec des scènes les frames de toutes les scènes (`Frames de scène`) ou les autres
 (`Sans frames de scène` ; voir "Scènes et mise à l'échelle"), ou
 `Utilisant l'élément sélectionné` : les frames qui utilisent ce qui est sélectionné dans la

@@ -93,7 +93,9 @@ frames with an assigned background, frames with a dynamic zone (the frames marke
 with sprite assignments, frames with a color rotation (`With rotation`: a rotation slot of a
 length above 0 on a plane the frame has), frames with a trigger (`With triggers`: a PUP trigger,
 a scene or the monochrome fallback), the frames with a bookmark (`With a bookmark`), the frames
-marked `inactive` (`Inactive`), in a
+still in the original colors (`Uncolored`: nothing painted on the plane of the original frame and
+no dynamic zone there, as a save judges whether a frame is colorized), the frames marked
+`inactive` (`Inactive`), in a
 project with scenes the frames of all scenes (`Scene frames`) or the others (`Without scene
 frames`; see "Scenes and Scaling"), or `Using the selected asset`: the frames that use what is
 selected in the section used last on the left (opened, or clicked in): the comparison mask

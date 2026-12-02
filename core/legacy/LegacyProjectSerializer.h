@@ -47,6 +47,12 @@ using LegacySectionOffsets = std::vector<std::pair<std::string, std::size_t>>;
                                        const document::IndexedFrame* nativeDynamicMask,
                                        const std::vector<uint16_t>& originalColors);
 
+// Whether the frame is colorized by isLegacyFrameActive()'s rule, whatever its duration: the
+// native plane differs from the plain original colors or has a dynamic zone. The frame filter's
+// "Uncolored" lists the frames for which it is false (issue #83).
+[[nodiscard]] bool isFrameColorized(const document::ProjectDocument& document,
+                                    std::size_t frameIndex);
+
 // Whether the runtime shows nothing new for the frame as a save writes it: it is flagged
 // inactive (isLegacyFrameActive(): shorter than kSkipFrameDurationMs and not colorized) and
 // has nothing libserum renders an inactive frame for either, an assigned background or a

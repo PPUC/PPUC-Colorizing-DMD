@@ -97,8 +97,8 @@ the number, the name and the colors of each active set, `(inactive)` for the oth
   were.
 - `Load`, or a double click on an active set (Win32: a click): the edit colors take the set's
   colors, again only as many as the project has.
-- The name field renames the selected active set when it is left or `Enter` is pressed (63
-  characters at most). Inactive sets cannot be renamed, as in the Win32 dialog.
+- The name field (`Set name`) renames the selected active set when it is left or `Enter` is
+  pressed (63 characters at most). Inactive sets cannot be renamed, as in the Win32 dialog.
 - `Deactivate` makes the set inactive and keeps its colors and name; `Store` activates it again.
   The Win32 editor has no way to deactivate a set.
 - All of these are undoable. Sets, names and active flags are saved in the project file.

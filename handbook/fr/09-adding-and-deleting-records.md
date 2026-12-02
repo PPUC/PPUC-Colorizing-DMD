@@ -58,7 +58,8 @@ une autre couleur, rien n'est ajouté et un message nomme le premier pixel conce
 
 `Édition -> Dupliquer la frame...` (`Ctrl/Cmd+J`) copie la frame courante juste après elle, dans
 sa section : le même original, la même image, la même durée et les mêmes tags, par exemple pour
-la masquer autrement ou pour conserver son état pendant que vous travaillez dessus.
+la masquer autrement ou pour conserver son état pendant que vous travaillez dessus. Le menu
+contextuel de la liste des frames la propose aussi, pour la frame cliquée.
 
 - Une fenêtre liste les réglages que la frame utilise, et seulement ceux-là, regroupés comme
   dans `Copier les réglages de frame...` : zones dynamiques, leurs couleurs et ombres,

@@ -754,6 +754,10 @@
         <translation>Name des ausgewählten Farbsets</translation>
     </message>
     <message>
+        <source>Set name</source>
+        <translation>Name des Sets</translation>
+    </message>
+    <message>
         <source>Store</source>
         <translation>Speichern</translation>
     </message>
@@ -4492,6 +4496,14 @@ Use Create %1 Frame.</source>
     <message>
         <source>Redo the edit undone most recently in the frame, plane and mode shown</source>
         <translation>Die zuletzt rückgängig gemachte Änderung des gezeigten Frames, der Ebene und des Modus wiederholen</translation>
+    </message>
+    <message>
+        <source>Uncolored</source>
+        <translation>Nicht koloriert</translation>
+    </message>
+    <message>
+        <source>The frames still in the original colors: nothing painted on the plane of the original frame and no dynamic zone there</source>
+        <translation>Die Frames, die noch in den Originalfarben sind: nichts gemalt auf der Ebene des Original-Frames und dort keine dynamische Zone</translation>
     </message>
     <message>
         <source>Fixed Duration</source>

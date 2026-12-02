@@ -112,9 +112,9 @@ dialogue des jeux de couleurs de Win32) : le numéro, le nom et les couleurs de 
   du jeu restent telles qu'elles étaient.
 - `Charger`, ou un double-clic sur un jeu actif (Win32 : un clic) : les couleurs d'édition
   prennent les couleurs du jeu, là encore seulement autant que le projet en a.
-- Le champ de nom renomme le jeu actif sélectionné quand on le quitte ou qu'on appuie sur `Enter`
-  (63 caractères au plus). Les jeux inactifs ne peuvent pas être renommés, comme dans la boîte de
-  dialogue de Win32.
+- Le champ de nom (`Nom du jeu`) renomme le jeu actif sélectionné quand on le quitte ou qu'on
+  appuie sur `Enter` (63 caractères au plus). Les jeux inactifs ne peuvent pas être renommés, comme
+  dans la boîte de dialogue de Win32.
 - `Désactiver` rend le jeu inactif et conserve ses couleurs et son nom ; `Enregistrer` le réactive.
   L'éditeur Win32 n'offre aucun moyen de désactiver un jeu.
 - Toutes ces actions sont annulables. Les jeux, les noms et les indicateurs d'activité sont

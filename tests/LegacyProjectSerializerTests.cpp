@@ -492,6 +492,29 @@ void testFramesSkippedAtRuntime()
     expect(!skipped(0), "a dynamic zone on the original plane makes the frame active");
 }
 
+// Issue #83: the frame filter's "Uncolored" lists the frames that show the plain original
+// colors and have no dynamic zone, however long they are.
+void testUncoloredFrames()
+{
+    using colorizing::document::ProjectDocument;
+    using colorizing::legacy::isFrameColorized;
+    ProjectSnapshot snapshot = makeSnapshot();
+    const auto colorized = [&](std::size_t frame) {
+        return isFrameColorized(ProjectDocument::fromSnapshot(snapshot), frame);
+    };
+    expect(!colorized(0), "a frame in the original colors is uncolored");
+    expect(colorized(1), "a colorized frame is not");
+    snapshot.frames[0].durationMs = 1000;
+    expect(!colorized(0), "a long frame in the original colors is uncolored as well");
+    snapshot.frames[0].colorizedSd.pixels[77] ^= 0x0101;
+    expect(colorized(0), "one colorized pixel makes the frame colorized");
+    snapshot.frames[0].colorizedSd.pixels[77] ^= 0x0101;
+    snapshot.frames[0].dynamicData = snapshot.frames[1].dynamicData;
+    snapshot.frames[0].dynamicData->maskSd = makeIndexedFrame(kSdFrameSize, 255);
+    snapshot.frames[0].dynamicData->maskSd.pixels[9] = 0;
+    expect(colorized(0), "so does a dynamic zone on the original plane");
+}
+
 // Names of the Win32 editor are in the Windows code page; the editor's own are UTF-8.
 void testLegacyNameEncoding()
 {
@@ -524,6 +547,7 @@ void runLegacyProjectSerializerTests()
     testSerializedProjectRoundTrips();
     testDerivedFieldsAreRecomputed();
     testFramesSkippedAtRuntime();
+    testUncoloredFrames();
     testHeaderRevision();
     test256x64OriginalsRoundTrip();
     testSpriteCountChangeSerializes();

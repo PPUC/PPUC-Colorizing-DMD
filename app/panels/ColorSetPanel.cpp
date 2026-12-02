@@ -59,6 +59,10 @@ ColorSetPanel::ColorSetPanel(QWidget* parent)
     m_nameEdit->setToolTip(tr("Name of the selected color set"));
     m_nameEdit->setMaxLength(static_cast<int>(document::kColorSetNameBytes) - 1);
     m_nameEdit->setEnabled(false);
+    m_nameEdit->setPlaceholderText(tr("Name of the selected color set"));
+    // Named in front, so that the field is found (issue #82).
+    auto* nameLabel = new QLabel(tr("Set name"), this);
+    nameLabel->setBuddy(m_nameEdit);
     m_storeButton = makeButton(
         this,
         tr("Store"),
@@ -75,7 +79,10 @@ ColorSetPanel::ColorSetPanel(QWidget* parent)
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(6, 6, 6, 6);
     layout->addWidget(m_list, 1);
-    layout->addWidget(m_nameEdit);
+    auto* nameRow = new QHBoxLayout();
+    nameRow->addWidget(nameLabel);
+    nameRow->addWidget(m_nameEdit, 1);
+    layout->addLayout(nameRow);
     auto* buttons = new QHBoxLayout();
     buttons->addWidget(m_storeButton);
     buttons->addWidget(m_loadButton);

@@ -1313,6 +1313,13 @@ void MainWindow::createCentralView()
         m_frameFilterComboBox->count() - 1,
         tr("The frames with a trigger: a PUP trigger, a scene or the monochrome fallback"),
         Qt::ToolTipRole);
+    m_frameFilterComboBox->addItem(tr("Uncolored"),
+                                   static_cast<int>(FrameFilter::Uncolored));
+    m_frameFilterComboBox->setItemData(
+        m_frameFilterComboBox->count() - 1,
+        tr("The frames still in the original colors: nothing painted on the plane of the "
+           "original frame and no dynamic zone there"),
+        Qt::ToolTipRole);
     m_frameFilterComboBox->addItem(tr("Inactive"),
                                    static_cast<int>(FrameFilter::Inactive));
     m_frameFilterComboBox->setItemData(m_frameFilterComboBox->count() - 1,
@@ -6608,6 +6615,9 @@ bool MainWindow::frameMatchesFilter(std::size_t frameIndex) const
     }
     if (filter == FrameFilter::Inactive) {
         return legacy::isFrameSkippedAtRuntime(*m_document, frameIndex);
+    }
+    if (filter == FrameFilter::Uncolored) {
+        return !legacy::isFrameColorized(*m_document, frameIndex);
     }
     if (filter == FrameFilter::Triggers) {
         return m_document->hasTrigger(frameIndex);
@@ -12423,6 +12433,8 @@ void MainWindow::showFrameListMenu(const QPoint& position)
     menu.addAction(m_clearFrameMoveMarksAction);
     menu.addAction(m_goToFrameLeftBehindAction);
     menu.addSeparator();
+    // The right click made the frame under the mouse the current one (issue #85).
+    menu.addAction(m_duplicateFrameAction);
     menu.addActions(m_frameList->actions());
     menu.exec(m_frameList->viewport()->mapToGlobal(position));
 }

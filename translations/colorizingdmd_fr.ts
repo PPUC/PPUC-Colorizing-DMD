@@ -754,6 +754,10 @@
         <translation>Nom du jeu de couleurs sélectionné</translation>
     </message>
     <message>
+        <source>Set name</source>
+        <translation>Nom du jeu</translation>
+    </message>
+    <message>
         <source>Store</source>
         <translation>Enregistrer</translation>
     </message>
@@ -4494,6 +4498,14 @@ Utiliser Créer la frame %1.</translation>
         <translation>Rétablir la modification annulée le plus récemment dans la frame, le plan et le mode affichés</translation>
     </message>
     <message>
+        <source>Uncolored</source>
+        <translation>Non colorisées</translation>
+    </message>
+    <message>
+        <source>The frames still in the original colors: nothing painted on the plane of the original frame and no dynamic zone there</source>
+        <translation>Les frames encore dans les couleurs originales : rien de peint sur le plan de la frame originale et pas de zone dynamique sur ce plan</translation>
+    </message>
+    <message>
         <source>Fixed Duration</source>
         <translation>Durée fixe</translation>
     </message>
@@ -6343,7 +6355,7 @@ Utiliser Créer la frame %1.</translation>
     </message>
     <message>
         <source>Gave %1 sprite slot(s) on %2 frame(s) the bounds of slot %3</source>
-        <translation>%1 emplacement(s) de sprite sur %2 frame(s) ont reçu les limites de l'emplacement %3</translation>
+        <translation>%1 emplacement(s) de sprite sur %2 frame(s) ont reçu les limites de l&apos;emplacement %3</translation>
     </message>
     <message>
         <source>Sprite slot %1 drawn %2, %3 from where it is found on %4 frame(s)</source>
@@ -9813,7 +9825,7 @@ Peignez son image uniquement dans les couleurs originales simples (les %3 couleu
     </message>
     <message>
         <source>Give every slot with a sprite in the selected frames the bounds of the selected slot, for example for the digits of a score; the offsets stay</source>
-        <translation>Donner à chaque emplacement contenant un sprite dans les frames sélectionnées les limites de l'emplacement sélectionné, par exemple pour les chiffres d'un score ; les décalages restent</translation>
+        <translation>Donner à chaque emplacement contenant un sprite dans les frames sélectionnées les limites de l&apos;emplacement sélectionné, par exemple pour les chiffres d&apos;un score ; les décalages restent</translation>
     </message>
     <message>
         <source>Move Up</source>

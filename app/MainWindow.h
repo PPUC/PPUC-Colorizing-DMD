@@ -158,6 +158,9 @@ private:
         // The frames of the scene m_sceneTimeline (a double click on a scene); the entry is
         // there while a scene's frames have been listed.
         SceneTimeline,
+        // Frames in the plain original colors without a dynamic zone,
+        // legacy::isFrameColorized() (issue #83).
+        Uncolored,
     };
 
     // The tag of a "Tag: ..." entry of the frame filter.

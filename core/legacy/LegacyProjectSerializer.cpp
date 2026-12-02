@@ -156,12 +156,8 @@ bool isLegacyFrameActive(const document::ProjectFrameSnapshot& frame,
                                originalColors);
 }
 
-bool isFrameSkippedAtRuntime(const document::ProjectDocument& document, std::size_t frameIndex)
+bool isFrameColorized(const document::ProjectDocument& document, std::size_t frameIndex)
 {
-    // Checked first: it is true for nearly every frame and needs no pixel.
-    if (document.frameDurationMs(frameIndex) >= kSkipFrameDurationMs) {
-        return false;
-    }
     const render::Resolution nativePlane = document.geometry().nativePlane();
     const bool extraIsNative = nativePlane == render::Resolution::Hd;
     const std::optional<document::FrameDynamicData>& dynamicData =
@@ -172,13 +168,23 @@ bool isFrameSkippedAtRuntime(const document::ProjectDocument& document, std::siz
             : &document.colorizedFrame(frameIndex, nativePlane);
     const document::IndexedFrame* dynamicMask =
         !dynamicData ? nullptr : extraIsNative ? &dynamicData->maskHd : &dynamicData->maskSd;
-    if (isLegacyFrameActive(document.frameDurationMs(frameIndex),
-                            document.originalFrame(frameIndex),
-                            colorized,
-                            dynamicMask,
-                            legacyOriginalColors(document.colorCount()))) {
+    // A duration of 0 leaves the pixels to decide.
+    return isLegacyFrameActive(0,
+                               document.originalFrame(frameIndex),
+                               colorized,
+                               dynamicMask,
+                               legacyOriginalColors(document.colorCount()));
+}
+
+bool isFrameSkippedAtRuntime(const document::ProjectDocument& document, std::size_t frameIndex)
+{
+    // Checked first: it is true for nearly every frame and needs no pixel.
+    if (document.frameDurationMs(frameIndex) >= kSkipFrameDurationMs ||
+        isFrameColorized(document, frameIndex)) {
         return false;
     }
+    const std::optional<document::FrameDynamicData>& dynamicData =
+        document.dynamicData(frameIndex);
     // libserum's FrameHasRenderableContent(): an inactive frame is still rendered if it has a
     // background or a dynamic zone, on the original plane or, for a frame with extra-plane
     // content, on the extra plane.
