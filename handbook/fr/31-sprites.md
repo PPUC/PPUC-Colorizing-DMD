@@ -26,8 +26,8 @@ L'Inspecteur a deux sections de sprites, chacune affichée sur son propre caneva
   et `Utilisés par la frame courante` dans la barre latérale gauche les montre aussi), le sélecteur
   d'emplacement, `Attribuer`, `Capturer`, `Retirer`, `Monter`, `Descendre`,
   `Copier vers les frames sélectionnées`, `Sél. capture`, `Effacer sél.`, `Voir limites`,
-  `Contour des sprites`, `Frame source`, les limites de l'emplacement (`X min` à `Y max`) et
-  `Éditer sprite`.
+  `Contour des sprites`, `Frame source`, les limites de l'emplacement (`X min` à `Y max`),
+  `Limites à tous les emplacements` et `Éditer sprite`.
 - `Sprite`, dans l'éditeur de sprites : le sprite lui-même. Le sprite sélectionné, son nom,
   `Voir zones dét.` et les zones de détection, `Mode forme` et les jeux dynamiques,
   `Créer le sprite HD` et `Retirer le sprite HD`, `Appliquer sprite`, `Frame source`, et
@@ -268,6 +268,12 @@ Les contrôles :
   désactivés tant que l'emplacement de la frame courante est vide. Un minimum ne peut pas être porté
   au-dessus de son maximum et un maximum ne peut pas être abaissé sous son minimum ; la valeur
   modifiée s'arrête à l'autre.
+- `Limites à tous les emplacements` donne à chaque emplacement qui contient un sprite, dans toutes
+  les frames sélectionnées, les limites de l'emplacement sélectionné de la frame courante, par
+  exemple pour les chiffres d'un score, qui sont tous cherchés au même endroit : réglez les limites
+  d'un emplacement et appuyez dessus. Les décalages restent, et les emplacements vides n'en
+  reçoivent pas. Le changement de chaque frame est une étape d'annulation à part, comme avec
+  `Attribuer` ; la barre d'état compte les emplacements et les frames qui ont changé.
 - `Décalage X` et `Décalage Y` déplacent le sprite que l'emplacement trouve : il est toujours
   cherché dans le rectangle englobant, mais dessiné autant de pixels plus à droite (négatif : à
   gauche) et plus bas (négatif : plus haut) que là où il est trouvé, à partir de libserum 2.99.11.

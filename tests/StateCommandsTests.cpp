@@ -332,9 +332,43 @@ void testAddSpritesToFrames()
            "with bounds it has not yet, it does");
 }
 
+// The bounds of one slot for every slot with a sprite of the selected frames: the digits of a
+// score all looked for in one place. Offsets and empty slots stay; one command per frame.
+void testBoundsOfAllSlots()
+{
+    ProjectDocument document = makeDocument();
+    FrameSpriteReference offset{1, 0, 0, 3, 3};
+    offset.offsetX = 4;
+    document.setFrameSpriteReference(0, 1, offset);
+    document.setFrameSpriteReference(1, 0, FrameSpriteReference{1, 5, 5, 8, 8});
+    const std::vector<FrameSpriteReference> frame0 = document.frameSpriteReferences(0);
+    const std::vector<FrameSpriteReference> frame1 = document.frameSpriteReferences(1);
+    const std::vector<FrameSpriteReference> frame2 = document.frameSpriteReferences(2);
+
+    edit::SlotBoundsSet set =
+        edit::setBoundsOfAllSlots(document, {0, 1, 2}, FrameSpriteReference{0, 5, 5, 8, 8});
+    const auto& slots0 = document.frameSpriteReferences(0);
+    expect(set.slots == 2 && set.commands.size() == 1,
+           "the two slots of frame 0 change; frame 1 has the bounds, frame 2 no sprite");
+    expect(slots0[0].spriteId == 0 && slots0[0].minX == 5 && slots0[0].maxY == 8 &&
+               slots0[1].spriteId == 1 && slots0[1].minY == 5 && slots0[1].maxX == 8 &&
+               slots0[1].offsetX == 4,
+           "every slot with a sprite has the bounds, its sprite and offset stay");
+    expect(slots0[2].spriteId == colorizing::document::kNoSpriteId &&
+               sameSlots(document.frameSpriteReferences(2), frame2),
+           "an empty slot gets none");
+    for (auto command = set.commands.rbegin(); command != set.commands.rend(); ++command) {
+        (*command)->revert(document);
+    }
+    expect(sameSlots(document.frameSpriteReferences(0), frame0) &&
+               sameSlots(document.frameSpriteReferences(1), frame1),
+           "undone, the slots are as before");
+}
+
 void runStateCommandsTests()
 {
     testAddSpritesToFrames();
+    testBoundsOfAllSlots();
     testCaptureIsOneStep();
     testDetectionAreaKeepsPixelHistories();
     testSlotsKeepGaps();

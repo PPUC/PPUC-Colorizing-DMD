@@ -113,6 +113,8 @@ public:
     std::function<void(int step)> onMoveRequested;
     // Copy Frame Settings with the sprite slots chosen (issue #48).
     std::function<void()> onCopySlotsRequested;
+    // The selected slot's bounds for every slot with a sprite of the selected frames.
+    std::function<void()> onBoundsToAllSlotsRequested;
     std::function<void(bool checked)> onCaptureSelectionToggled;
     std::function<void()> onClearCaptureSelectionRequested;
     std::function<void(bool checked)> onBoundsOverlayToggled;
@@ -166,6 +168,7 @@ private:
     QToolButton* m_captureButton = nullptr;
     QToolButton* m_removeButton = nullptr;
     QToolButton* m_copySlotsButton = nullptr;
+    QToolButton* m_boundsToAllSlotsButton = nullptr;
     QToolButton* m_moveUpButton = nullptr;
     QToolButton* m_moveDownButton = nullptr;
     QToolButton* m_captureSelectionButton = nullptr;

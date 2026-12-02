@@ -41,4 +41,16 @@ struct SpritesAdded {
     const std::vector<std::size_t>& sprites,
     const std::optional<document::FrameSpriteReference>& bounds = std::nullopt);
 
+// The bounds (minX to maxY of `bounds`) for every slot with a sprite of the frames, for example
+// for the digits of a score that all are looked for in the same place. The offsets stay; frames
+// of scenes and empty slots are left out. One command per frame that changed, applied already.
+struct SlotBoundsSet {
+    // Slots that got the bounds, in all frames.
+    std::size_t slots = 0;
+    std::vector<std::unique_ptr<EditCommand>> commands;
+};
+[[nodiscard]] SlotBoundsSet setBoundsOfAllSlots(document::ProjectDocument& document,
+                                                const std::vector<std::size_t>& frames,
+                                                const document::FrameSpriteReference& bounds);
+
 }  // namespace colorizing::edit

@@ -24,7 +24,7 @@ The Inspector has two sprite sections, each shown on its own canvas:
   sidebar shows them too), the slot selector, `Assign`, `Capture`, `Remove`,
   `Move Up`, `Move Down`, `Copy to Selected Frames`,
   `Select Capture`, `Clear Sel`, `Show Bounds`, `Outline Sprites`, `Source Frame`, the slot's
-  bounds (`Min X` to `Max Y`) and `Edit Sprite`.
+  bounds (`Min X` to `Max Y`), `Bounds To All Slots` and `Edit Sprite`.
 - `Sprite`, in the sprite editor: the sprite itself. The selected sprite, its name,
   `Show Det Areas` and the detection areas, `Shape mode` and the dynamic sets, `Create HD Sprite`
   and `Remove HD Sprite`, `Apply Sprite`, `Source Frame`, and `Back to Frame`, which leaves the
@@ -231,6 +231,11 @@ The controls:
   frames in which that slot has a sprite. They are disabled while the slot of the current frame is
   empty. A minimum cannot be raised above its maximum and a maximum cannot be lowered below its
   minimum; the edited value stops at the other one.
+- `Bounds To All Slots` gives every slot that holds a sprite, in all selected frames, the bounds of
+  the current frame's selected slot, for example for the digits of a score, which are all looked
+  for in the same place: set up the bounds of one slot and press it. The offsets stay, and empty
+  slots get none. Each frame's change is an undo step of its own, as with `Assign`; the status bar
+  counts the slots and frames that changed.
 - `Offset X` and `Offset Y` move the sprite the slot finds: it is still looked for in the bounding
   box, but drawn that many pixels to the right (negative: to the left) and lower (negative:
   higher) than where it is found, from libserum 2.99.11. One set of digit sprites can so show

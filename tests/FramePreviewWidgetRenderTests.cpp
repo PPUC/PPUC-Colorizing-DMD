@@ -2935,6 +2935,37 @@ void testCopySlotsButton()
     expect(button->isEnabled() && requests == 1, "with a frame a click asks for the copy");
 }
 
+// Bounds To All Slots asks for the selected slot's bounds on every slot; there are none to
+// give while the selected slot is empty.
+void testBoundsToAllSlotsButton()
+{
+    colorizing::document::ProjectDocument document = makeSpritePanelDocument();
+    colorizing::app::SpritePanelState state;
+    state.document = &document;
+    state.frameIndex = 0;
+    colorizing::app::SpritePanel panel;
+    int requests = 0;
+    panel.onBoundsToAllSlotsRequested = [&requests]() { ++requests; };
+    QToolButton* button = nullptr;
+    for (QToolButton* candidate : panel.findChildren<QToolButton*>()) {
+        if (candidate->text() == QStringLiteral("Bounds To All Slots")) {
+            button = candidate;
+        }
+    }
+    expect(button != nullptr, "the sprite section has Bounds To All Slots");
+    if (!button) {
+        return;
+    }
+    panel.refresh(state);
+    panel.setSelectedSlotIndex(1);
+    panel.refresh(state);
+    expect(!button->isEnabled(), "an empty slot has no bounds to give");
+    panel.setSelectedSlotIndex(0);
+    panel.refresh(state);
+    button->click();
+    expect(button->isEnabled() && requests == 1, "a slot with a sprite gives its bounds");
+}
+
 // Issue #44: the sprite's dynamic set shows a color per original shade, 4 in a 4-color project.
 void testSpriteDynamicColorCount()
 {
@@ -4806,6 +4837,7 @@ int main(int argc, char* argv[])
     testTransparentPaintButton();
     testSpriteDynamicColorCount();
     testCopySlotsButton();
+    testBoundsToAllSlotsButton();
     testSpriteEditorHdKeepsSdFootprint();
     testColorRotationPreviewTransform();
     testColorRotationPanel();

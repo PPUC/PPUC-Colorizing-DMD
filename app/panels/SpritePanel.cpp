@@ -77,6 +77,12 @@ SpritePanel::SpritePanel(QWidget* parent)
         tr("Give the other selected frames the sprite slots of the current frame, with their "
            "bounds and offsets: Copy Frame Settings with the sprites chosen"));
     m_copySlotsButton->setEnabled(false);
+    m_boundsToAllSlotsButton = new QToolButton(this);
+    m_boundsToAllSlotsButton->setText(tr("Bounds To All Slots"));
+    m_boundsToAllSlotsButton->setToolTip(
+        tr("Give every slot with a sprite in the selected frames the bounds of the selected "
+           "slot, for example for the digits of a score; the offsets stay"));
+    m_boundsToAllSlotsButton->setEnabled(false);
     // The slot order is the drawing order: a later slot is drawn over an earlier one.
     m_moveUpButton = new QToolButton(this);
     m_moveUpButton->setText(tr("Move Up"));
@@ -294,6 +300,10 @@ SpritePanel::SpritePanel(QWidget* parent)
     boundsGrid->addWidget(new QLabel(tr("Offset Y"), m_framePage), 2, 2);
     boundsGrid->addWidget(m_offsetYSpinBox, 2, 3);
     frameLayout->addLayout(boundsGrid);
+    auto* boundsButtonLayout = new QHBoxLayout();
+    boundsButtonLayout->addWidget(m_boundsToAllSlotsButton);
+    boundsButtonLayout->addStretch(1);
+    frameLayout->addLayout(boundsButtonLayout);
     frameLayout->addWidget(m_spriteCanvasButton);
     frameLayout->addStretch(1);
 
@@ -418,7 +428,7 @@ SpritePanel::SpritePanel(QWidget* parent)
                                 m_minXSpinBox,
                                 m_minYSpinBox, m_maxXSpinBox, m_maxYSpinBox,
                                 m_offsetXSpinBox, m_offsetYSpinBox,
-                                m_spriteCanvasButton},
+                                m_boundsToAllSlotsButton, m_spriteCanvasButton},
           std::vector<QWidget*>{m_nameLineEdit, m_detectionAreasButton,
                                 m_detectionAreaComboBox, m_clearDetectionAreaButton,
                                 m_detectionAreaXSpinBox, m_detectionAreaYSpinBox,
@@ -482,6 +492,11 @@ SpritePanel::SpritePanel(QWidget* parent)
     connect(m_copySlotsButton, &QToolButton::clicked, this, [this]() {
         if (onCopySlotsRequested) {
             onCopySlotsRequested();
+        }
+    });
+    connect(m_boundsToAllSlotsButton, &QToolButton::clicked, this, [this]() {
+        if (onBoundsToAllSlotsRequested) {
+            onBoundsToAllSlotsRequested();
         }
     });
     connect(m_removeButton, &QToolButton::clicked, this, [this]() {
@@ -778,6 +793,7 @@ void SpritePanel::refresh(const SpritePanelState& state)
     }
     m_removeButton->setEnabled(slotHasSprite);
     m_copySlotsButton->setEnabled(document && frameIndex);
+    m_boundsToAllSlotsButton->setEnabled(slotHasSprite);
     // A neighbour that holds a sprite to change places with.
     const auto usedSlot = [&](std::size_t slot) {
         const std::vector<document::FrameSpriteReference>& references =

@@ -7,6 +7,8 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 - A scene's `Frame duration` is now `Default frame duration`: the time of its frames that have none
   of their own. Its tooltip says what else it decides.
+- `Bounds To All Slots` in the sprite section gives every slot with a sprite in the selected frames
+  the bounds of the selected slot, for example for the digits of a score.
 
 ## 3.99.51
 

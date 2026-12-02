@@ -452,6 +452,9 @@ private:
     // The bounds of the Min/Max fields, or drawn ones (a rectangle on the original frame while
     // Show Bounds is on), for the selected slot of all selected frames that have a sprite in it.
     void setCurrentSpriteSlotBounds(std::optional<SpriteSlotBounds> drawn = std::nullopt);
+    // The sprite section's Bounds To All Slots: the selected slot's bounds for every slot with a
+    // sprite of the selected frames, an undo step per frame.
+    void setBoundsOfAllSpriteSlots();
     // The Sprite section's offset for the selected slot of every selected frame with a sprite
     // in it.
     void setCurrentSpriteSlotOffset();

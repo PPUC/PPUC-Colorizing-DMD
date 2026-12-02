@@ -6338,6 +6338,14 @@ Use Create %1 Frame.</source>
         <translation>ohne Sprite zum Tauschen</translation>
     </message>
     <message>
+        <source>Every sprite slot has these bounds already</source>
+        <translation>Jeder Sprite-Slot hat diese Grenzen schon</translation>
+    </message>
+    <message>
+        <source>Gave %1 sprite slot(s) on %2 frame(s) the bounds of slot %3</source>
+        <translation>%1 Sprite-Slot(s) auf %2 Frame(s) haben die Grenzen von Slot %3 erhalten</translation>
+    </message>
+    <message>
         <source>Sprite slot %1 drawn %2, %3 from where it is found on %4 frame(s)</source>
         <translation>Sprite-Slot %1 um %2, %3 versetzt gezeichnet auf %4 Frame(s)</translation>
     </message>
@@ -9798,6 +9806,14 @@ Malen Sie sein Bild nur in den schlichten Originalfarben (den %3 Farben eines un
     <message>
         <source>Give the other selected frames the sprite slots of the current frame, with their bounds and offsets: Copy Frame Settings with the sprites chosen</source>
         <translation>Den anderen ausgewählten Frames die Sprite-Slots des aktuellen Frames geben, mit ihren Grenzen und Versätzen: Frame-Einstellungen kopieren mit den Sprites ausgewählt</translation>
+    </message>
+    <message>
+        <source>Bounds To All Slots</source>
+        <translation>Grenzen auf alle Slots</translation>
+    </message>
+    <message>
+        <source>Give every slot with a sprite in the selected frames the bounds of the selected slot, for example for the digits of a score; the offsets stay</source>
+        <translation>Jedem Slot mit einem Sprite in den ausgewählten Frames die Grenzen des ausgewählten Slots geben, zum Beispiel für die Ziffern eines Punktestands; die Versätze bleiben</translation>
     </message>
     <message>
         <source>Move Up</source>

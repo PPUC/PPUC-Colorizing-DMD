@@ -1645,6 +1645,7 @@ void MainWindow::createCentralView()
     m_spritePanel->onCopySlotsRequested = [this]() {
         copyFrameSettings(std::vector<edit::FrameSettingsPart>{edit::FrameSettingsPart::Sprites});
     };
+    m_spritePanel->onBoundsToAllSlotsRequested = [this]() { setBoundsOfAllSpriteSlots(); };
     m_spritePanel->onAssignRequested = [this]() {
         assignSelectedSpriteToCurrentSlot();
     };
@@ -8494,6 +8495,51 @@ void MainWindow::setCurrentSpriteSlotBounds(std::optional<SpriteSlotBounds> draw
                 .arg(static_cast<int>(*slotIndex))
                 .arg(changed),
             1500);
+    } catch (const std::exception& ex) {
+        updateSpriteControls();
+        statusBar()->showMessage(QString::fromUtf8(ex.what()), 4000);
+    }
+}
+
+void MainWindow::setBoundsOfAllSpriteSlots()
+{
+    const std::optional<std::size_t> slotIndex =
+        m_spritePanel ? m_spritePanel->selectedSlotIndex() : std::nullopt;
+    const std::optional<std::size_t> frameIndex = currentFrameIndex();
+    if (!m_document || !slotIndex || !frameIndex) {
+        return;
+    }
+    const std::vector<document::FrameSpriteReference>& references =
+        m_document->frameSpriteReferences(*frameIndex);
+    if (*slotIndex >= references.size() ||
+        references[*slotIndex].spriteId == document::kNoSpriteId) {
+        return;
+    }
+    const document::FrameSpriteReference bounds = references[*slotIndex];
+    try {
+        edit::SlotBoundsSet set =
+            edit::setBoundsOfAllSlots(*m_document, selectedFrameIndices(), bounds);
+        if (set.commands.empty()) {
+            statusBar()->showMessage(tr("Every sprite slot has these bounds already"), 3000);
+            return;
+        }
+        const std::size_t frameCount = set.commands.size();
+        // An undo step in the history of each frame that changed, as Assign makes.
+        for (std::unique_ptr<edit::EditCommand>& command : set.commands) {
+            const std::size_t frame = command->target().index;
+            pushEdit(std::move(command));
+            updateFrameListItem(frame);
+        }
+        if (m_preview) {
+            m_preview->update();
+        }
+        updateSpriteControls();
+        updateProjectHeaderStatus();
+        statusBar()->showMessage(tr("Gave %1 sprite slot(s) on %2 frame(s) the bounds of slot %3")
+                                     .arg(static_cast<qulonglong>(set.slots))
+                                     .arg(static_cast<qulonglong>(frameCount))
+                                     .arg(static_cast<int>(*slotIndex)),
+                                 3000);
     } catch (const std::exception& ex) {
         updateSpriteControls();
         statusBar()->showMessage(QString::fromUtf8(ex.what()), 4000);

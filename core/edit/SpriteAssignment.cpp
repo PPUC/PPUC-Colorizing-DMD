@@ -109,4 +109,37 @@ std::size_t framesPassingSpriteWarning(const document::ProjectDocument& document
     return passing;
 }
 
+SlotBoundsSet setBoundsOfAllSlots(document::ProjectDocument& document,
+                                  const std::vector<std::size_t>& frames,
+                                  const document::FrameSpriteReference& bounds)
+{
+    SlotBoundsSet result;
+    for (const std::size_t frame : frames) {
+        if (document.sceneFrame(frame)) {
+            continue;
+        }
+        const std::vector<document::FrameSpriteReference> before =
+            document.frameSpriteReferences(frame);
+        for (std::size_t slot = 0; slot < before.size(); ++slot) {
+            document::FrameSpriteReference reference = before[slot];
+            // Bounds belong to an assigned sprite; an empty slot keeps none.
+            if (reference.spriteId == document::kNoSpriteId ||
+                (reference.minX == bounds.minX && reference.minY == bounds.minY &&
+                 reference.maxX == bounds.maxX && reference.maxY == bounds.maxY)) {
+                continue;
+            }
+            reference.minX = bounds.minX;
+            reference.minY = bounds.minY;
+            reference.maxX = bounds.maxX;
+            reference.maxY = bounds.maxY;
+            document.setFrameSpriteReference(frame, slot, reference);
+            ++result.slots;
+        }
+        if (auto command = frameSpriteSlotsCommand(document, frame, before)) {
+            result.commands.push_back(std::move(command));
+        }
+    }
+    return result;
+}
+
 }  // namespace colorizing::edit
