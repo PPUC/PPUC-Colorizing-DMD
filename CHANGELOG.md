@@ -5,6 +5,8 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+## 3.99.54
+
 - The PPUC Colorization License no longer speaks of commercial use: its one choice,
   `Real pinball machines: PPUC/DMD only`, says on which displays it may be used on a real
   pinball machine. A project that had `Commercial use with a PPUC/DMD` chosen for it gets this
