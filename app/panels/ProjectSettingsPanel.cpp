@@ -51,16 +51,14 @@ ProjectSettingsPanel::ProjectSettingsPanel(QWidget* parent)
     m_commercialCheckBox->setToolTip(tr("CC BY-ND instead of CC BY-NC-ND"));
     m_ppucCommercialCheckBox = new QCheckBox(tr("Commercial use with a PPUC/DMD"), this);
     m_ppucCommercialCheckBox->setToolTip(
-        tr("Commercial use on a real pinball machine only with a PPUC/DMD, one of the devices "
-           "listed at ppuc.org or ppucdmd.org; not with devices that are not listed there, for "
-           "example "
-           "PIN2DMD or PIN2DMD MMI. With Creative Commons this is an additional permission "
-           "(CC+)."));
+        tr("An additional permission (CC+): commercial use on a real pinball machine only with "
+           "a PPUC/DMD, one of the devices listed at ppuc.org or ppucdmd.org; not with devices "
+           "that are not listed there, for example PIN2DMD or PIN2DMD MMI."));
     m_ppucOnlyCheckBox = new QCheckBox(tr("Real pinball machines: PPUC/DMD only"), this);
     m_ppucOnlyCheckBox->setToolTip(
-        tr("On a real pinball machine only with a PPUC/DMD, also when not used commercially; "
-           "not with devices that are not listed at ppuc.org or ppucdmd.org, for example "
-           "PIN2DMD or PIN2DMD MMI. Virtual pinball is not affected."));
+        tr("On a real pinball machine only with a PPUC/DMD; not with devices that are not "
+           "listed at ppuc.org or ppucdmd.org, for example PIN2DMD or PIN2DMD MMI. Virtual "
+           "pinball is not affected."));
     for (QCheckBox* box : {m_commercialCheckBox, m_ppucCommercialCheckBox, m_ppucOnlyCheckBox}) {
         connect(box, &QCheckBox::toggled, this, [this](bool) { updateLicenseLabel(); });
     }
@@ -176,8 +174,11 @@ void ProjectSettingsPanel::setProject(const document::ProjectDocument* document)
         0, m_licenseComboBox->findData(creativeCommons ? kCreativeCommonsChoice
                                                        : static_cast<int>(license.kind))));
     m_commercialCheckBox->setChecked(license.kind == document::LicenseKind::CcByNd);
-    m_ppucCommercialCheckBox->setChecked(license.commercialWithPpucDmd);
-    m_ppucOnlyCheckBox->setChecked(license.realMachinesOnlyPpucDmd);
+    const bool ppuc = license.kind == document::LicenseKind::PpucColorization;
+    m_ppucCommercialCheckBox->setChecked(license.commercialWithPpucDmd && !ppuc);
+    // An earlier PPUC license's commercial choice restricted real machines as well.
+    m_ppucOnlyCheckBox->setChecked(license.realMachinesOnlyPpucDmd ||
+                                   (license.commercialWithPpucDmd && ppuc));
     m_filling = false;
     m_licenseTextEdit->setPlainText(QString::fromStdString(license.customText));
     m_attributionEdit->setText(QString::fromStdString(license.attribution));
@@ -230,9 +231,7 @@ document::ProjectLicense ProjectSettingsPanel::license() const
     }
     // Only where the license has the choice.
     license.commercialWithPpucDmd =
-        m_ppucCommercialCheckBox->isChecked() &&
-        (license.kind == document::LicenseKind::CcByNcNd ||
-         license.kind == document::LicenseKind::PpucColorization);
+        m_ppucCommercialCheckBox->isChecked() && license.kind == document::LicenseKind::CcByNcNd;
     license.realMachinesOnlyPpucDmd = m_ppucOnlyCheckBox->isChecked() &&
                                       license.kind == document::LicenseKind::PpucColorization;
     license.customText = m_licenseTextEdit->toPlainText().toStdString();
@@ -249,9 +248,9 @@ void ProjectSettingsPanel::updateLicenseLabel()
     const bool creativeCommons = m_licenseComboBox->currentData().toInt() == kCreativeCommonsChoice;
     const bool ppuc = kind == document::LicenseKind::PpucColorization;
     m_commercialCheckBox->setVisible(creativeCommons);
-    m_ppucCommercialCheckBox->setVisible(creativeCommons || ppuc);
+    m_ppucCommercialCheckBox->setVisible(creativeCommons);
     m_ppucCommercialCheckBox->setEnabled(m_licenseComboBox->isEnabled() &&
-                                         (ppuc || !m_commercialCheckBox->isChecked()));
+                                         !m_commercialCheckBox->isChecked());
     m_ppucOnlyCheckBox->setVisible(ppuc);
     const QString deed = QString::fromStdString(document::licenseDeedUrl(kind));
     QString text;
@@ -281,10 +280,6 @@ void ProjectSettingsPanel::updateLicenseLabel()
         break;
     case document::LicenseKind::PpucColorization:
         text = tr("Anyone may use and share it unchanged, naming you. Nobody may change it.");
-        text += QLatin1Char(' ') +
-                (chosen.commercialWithPpucDmd
-                     ? tr("Commercial use only on a real pinball machine with a PPUC/DMD.")
-                     : tr("No commercial use."));
         if (chosen.realMachinesOnlyPpucDmd) {
             text += QLatin1Char(' ') + tr("On real pinball machines only with a PPUC/DMD.");
         }
@@ -303,7 +298,7 @@ void ProjectSettingsPanel::updateLicenseLabel()
         text += QStringLiteral(" <a href=\"%1\">%2</a>").arg(deed, tr("The license"));
     }
     // What a PPUC/DMD is, wherever the terms name it.
-    if (chosen.commercialWithPpucDmd || chosen.realMachinesOnlyPpucDmd || ppuc) {
+    if (chosen.commercialWithPpucDmd || chosen.realMachinesOnlyPpucDmd) {
         text += QStringLiteral("<br>") +
                 tr("PPUC/DMD: the devices listed at %1 or %2. Devices not listed there, for "
                    "example PIN2DMD or PIN2DMD MMI, are not.")

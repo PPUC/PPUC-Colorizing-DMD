@@ -108,21 +108,26 @@ la corriger est invité à y travailler avec vous dans la communauté Serum.
 | --- | --- |
 | Tous droits réservés | la jouer, mais pas la partager sans votre permission |
 | Creative Commons, sans modification | la partager inchangée, en vous nommant : CC BY-NC-ND 4.0, ou CC BY-ND 4.0 avec `Autoriser l’utilisation commerciale` |
-| Licence de colorisation PPUC | l'utiliser et la partager inchangée, en vous nommant, comme l'indiquent les choix ci-dessous |
+| Licence de colorisation PPUC | l'utiliser et la partager inchangée, en vous nommant ; sur de vrais flippers comme l'indique le choix ci-dessous |
 | Personnalisée | ce que dit votre propre texte, écrit dans le champ qui apparaît |
 
 Les choix sous le champ :
 
 - `Autoriser l’utilisation commerciale` (Creative Commons) : CC BY-ND 4.0 au lieu de
   CC BY-NC-ND 4.0.
-- `Utilisation commerciale avec un PPUC/DMD` (CC BY-NC-ND et la licence PPUC) : utilisation
-  commerciale sur un vrai flipper uniquement avec un PPUC/DMD, l'un des appareils listés sur
+- `Utilisation commerciale avec un PPUC/DMD` (CC BY-NC-ND) : utilisation commerciale sur un
+  vrai flipper uniquement avec un PPUC/DMD, l'un des appareils listés sur
   [ppuc.org](https://ppuc.org) ou [ppucdmd.org](https://ppucdmd.org) ; pas avec un appareil qui
-  n'y est pas listé, par exemple PIN2DMD ou PIN2DMD MMI. Avec Creative Commons, c'est une permission supplémentaire ("CC+") : une
-  licence Creative Commons ne peut elle-même rien interdire de plus.
+  n'y est pas listé, par exemple PIN2DMD ou PIN2DMD MMI. C'est une permission supplémentaire
+  ("CC+") : une licence Creative Commons ne peut elle-même rien interdire de plus.
 - `Vrais flippers : PPUC/DMD uniquement` (licence PPUC) : sur un vrai flipper, la colorisation
-  ne peut être utilisée qu'avec un PPUC/DMD, même sans usage commercial. Le flipper virtuel n'est
-  pas concerné. C'est pour cela que la licence PPUC existe : Creative Commons ne peut pas le dire.
+  ne peut être utilisée qu'avec un PPUC/DMD. Le flipper virtuel n'est pas concerné. C'est pour
+  cela que la licence PPUC existe : Creative Commons ne peut pas le dire. La licence PPUC ne
+  parle pas d'usage commercial. Avec ce choix, la licence est "PPUC Colorization License 1.0,
+  PPUC/DMD only", sans lui "PPUC Colorization License 1.0" ; le chapitre
+  [Licence de colorisation PPUC](44-ppuc-colorization-license.md) en donne le texte complet. Un
+  projet dont la licence PPUC avait `Utilisation commerciale avec un PPUC/DMD` montre ce choix à
+  la place.
 
 Le texte sous les choix indique ce que la licence permet, et ce qu'est un PPUC/DMD.
 

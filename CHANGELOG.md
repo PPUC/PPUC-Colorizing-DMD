@@ -5,6 +5,14 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- The PPUC Colorization License no longer speaks of commercial use: its one choice,
+  `Real pinball machines: PPUC/DMD only`, says on which displays it may be used on a real
+  pinball machine. A project that had `Commercial use with a PPUC/DMD` chosen for it gets this
+  choice instead, and the `.cROMc` terms no longer name the PPUC/DMD twice. With the choice,
+  the `.cROMc` names the license "PPUC Colorization License 1.0, PPUC/DMD only".
+- The handbook has the full text of the PPUC Colorization License, in both versions, in a
+  chapter of its own.
+
 ## 3.99.53
 
 - A project without any speaker lights exports its `.cROMc` with ambient lighting on every frame,

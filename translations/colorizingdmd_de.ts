@@ -7859,11 +7859,19 @@ Malen Sie sein Bild nur in den schlichten Originalfarben (den %3 Farben eines un
     </message>
     <message>
         <source>Commercial use on a real pinball machine only with a PPUC/DMD, one of the devices listed at ppuc.org or ppucdmd.org; not with devices that are not listed there, for example PIN2DMD or PIN2DMD MMI. With Creative Commons this is an additional permission (CC+).</source>
-        <translation>Kommerzielle Nutzung an einem echten Flipper nur mit einem PPUC/DMD, einem der auf ppuc.org oder ppucdmd.org aufgeführten Geräte; nicht mit Geräten, die dort nicht aufgeführt sind, etwa PIN2DMD oder PIN2DMD MMI. Bei Creative Commons ist das eine zusätzliche Erlaubnis (CC+).</translation>
+        <translation type="vanished">Kommerzielle Nutzung an einem echten Flipper nur mit einem PPUC/DMD, einem der auf ppuc.org oder ppucdmd.org aufgeführten Geräte; nicht mit Geräten, die dort nicht aufgeführt sind, etwa PIN2DMD oder PIN2DMD MMI. Bei Creative Commons ist das eine zusätzliche Erlaubnis (CC+).</translation>
     </message>
     <message>
         <source>On a real pinball machine only with a PPUC/DMD, also when not used commercially; not with devices that are not listed at ppuc.org or ppucdmd.org, for example PIN2DMD or PIN2DMD MMI. Virtual pinball is not affected.</source>
-        <translation>An einem echten Flipper nur mit einem PPUC/DMD, auch wenn nicht kommerziell genutzt; nicht mit Geräten, die nicht auf ppuc.org oder ppucdmd.org aufgeführt sind, etwa PIN2DMD oder PIN2DMD MMI. Virtueller Flipper ist nicht betroffen.</translation>
+        <translation type="vanished">An einem echten Flipper nur mit einem PPUC/DMD, auch wenn nicht kommerziell genutzt; nicht mit Geräten, die nicht auf ppuc.org oder ppucdmd.org aufgeführt sind, etwa PIN2DMD oder PIN2DMD MMI. Virtueller Flipper ist nicht betroffen.</translation>
+    </message>
+    <message>
+        <source>An additional permission (CC+): commercial use on a real pinball machine only with a PPUC/DMD, one of the devices listed at ppuc.org or ppucdmd.org; not with devices that are not listed there, for example PIN2DMD or PIN2DMD MMI.</source>
+        <translation>Eine zusätzliche Erlaubnis (CC+): kommerzielle Nutzung an einem echten Flipper nur mit einem PPUC/DMD, einem der auf ppuc.org oder ppucdmd.org aufgeführten Geräte; nicht mit Geräten, die dort nicht aufgeführt sind, etwa PIN2DMD oder PIN2DMD MMI.</translation>
+    </message>
+    <message>
+        <source>On a real pinball machine only with a PPUC/DMD; not with devices that are not listed at ppuc.org or ppucdmd.org, for example PIN2DMD or PIN2DMD MMI. Virtual pinball is not affected.</source>
+        <translation>An einem echten Flipper nur mit einem PPUC/DMD; nicht mit Geräten, die nicht auf ppuc.org oder ppucdmd.org aufgeführt sind, etwa PIN2DMD oder PIN2DMD MMI. Virtueller Flipper ist nicht betroffen.</translation>
     </message>
     <message>
         <source>For example an e-mail address or a Discord name</source>
@@ -7939,7 +7947,7 @@ Malen Sie sein Bild nur in den schlichten Originalfarben (den %3 Farben eines un
     </message>
     <message>
         <source>Commercial use only on a real pinball machine with a PPUC/DMD.</source>
-        <translation>Kommerzielle Nutzung nur an einem echten Flipper mit einem PPUC/DMD.</translation>
+        <translation type="vanished">Kommerzielle Nutzung nur an einem echten Flipper mit einem PPUC/DMD.</translation>
     </message>
     <message>
         <source>On real pinball machines only with a PPUC/DMD.</source>
@@ -7971,7 +7979,7 @@ Malen Sie sein Bild nur in den schlichten Originalfarben (den %3 Farben eines un
     </message>
     <message>
         <source>No commercial use.</source>
-        <translation>Keine kommerzielle Nutzung.</translation>
+        <translation type="vanished">Keine kommerzielle Nutzung.</translation>
     </message>
     <message>
         <source>On real pinball machines only with a PPUC DMD.</source>

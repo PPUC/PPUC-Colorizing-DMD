@@ -300,8 +300,22 @@ void testLicenseChoices()
     panel.contactEdit()->setText(QStringLiteral(" kraken@example.org "));
     expect(panel.license().contact == "kraken@example.org", "the contact, trimmed");
     expect(ppuc.kind == document::LicenseKind::PpucColorization &&
-               ppuc.commercialWithPpucDmd && ppuc.realMachinesOnlyPpucDmd,
-           "the PPUC license with both choices");
+               !ppuc.commercialWithPpucDmd && ppuc.realMachinesOnlyPpucDmd &&
+               !panel.ppucCommercialCheckBox()->isVisibleTo(&panel),
+           "the PPUC license has the real machine choice only, not the commercial one");
+    expect(panel.licenseLabel()->text().count(QStringLiteral("with a PPUC/DMD")) == 1 &&
+               !panel.licenseLabel()->text().contains(QStringLiteral("ommercial")),
+           "its label names the PPUC/DMD once and not commercial use: " +
+               panel.licenseLabel()->text().toStdString());
+
+    // An earlier PPUC license's commercial choice shows as the real machine choice.
+    document::ProjectLicense earlier;
+    earlier.kind = document::LicenseKind::PpucColorization;
+    earlier.commercialWithPpucDmd = true;
+    document.setLicense(earlier);
+    panel.setProject(&document);
+    expect(panel.license().realMachinesOnlyPpucDmd && !panel.license().commercialWithPpucDmd,
+           "an earlier commercial choice becomes the real machine choice");
 
     document::ProjectLicense old;
     old.kind = document::LicenseKind::CcBySa;

@@ -194,11 +194,10 @@ void testTermsAndText()
     const std::string text = document::colorizationText("afm_113b", ppuc);
     expect(text.rfind("Serum colorization\nROM: afm_113b\nAuthor: Kraken\n"
                       "Contact: kraken@example.org\n"
-                      "License: PPUC Colorization License 1.0\n",
+                      "License: PPUC Colorization License 1.0, PPUC/DMD only\n",
                       0) == 0,
            "the text starts with its fields: " + text);
-    expect(contains(text, "Commercial use is not allowed.") &&
-               contains(text, "On a real pinball machine the colorization may be used only "
+    expect(contains(text, "On a real pinball machine the colorization may be used only "
                               "with a PPUC/DMD") &&
                contains(text, "Link: https://example.org/colorization"),
            "the PPUC license's choices");
@@ -212,6 +211,34 @@ void testTermsAndText()
     expect(contains(document::colorizationText("afm_113b", ProjectLicense{}),
                     "Author: not named\n"),
            "a text without an author says so");
+    // The PPUC license speaks of real pinball machines, not of commercial use. An earlier
+    // project's commercial choice restricts real machines, named once.
+    ProjectLicense earlier = ppuc;
+    earlier.realMachinesOnlyPpucDmd = false;
+    earlier.commercialWithPpucDmd = true;
+    for (const ProjectLicense& license : {ppuc, earlier}) {
+        std::string ppucTerms;
+        for (const std::string& term : document::licenseTerms(license)) {
+            ppucTerms += term + "\n";
+        }
+        expect(!contains(ppucTerms, "ommercial") &&
+               ppucTerms.find("PIN2DMD MMI") == ppucTerms.rfind("PIN2DMD MMI") &&
+               contains(ppucTerms, "On a real pinball machine the colorization may be used "
+                                   "only with a PPUC/DMD"),
+               "the PPUC license without commercial use: " + ppucTerms);
+    }
+    expect(document::licenseName(earlier) == "PPUC Colorization License 1.0, PPUC/DMD only",
+           "an earlier commercial choice names the PPUC/DMD only variant");
+    earlier.commercialWithPpucDmd = false;
+    expect(document::licenseName(earlier) == "PPUC Colorization License 1.0" &&
+               contains(document::colorizationText("afm_113b", earlier),
+                        "License: PPUC Colorization License 1.0\n"),
+           "without the option the license's plain name");
+    std::string free;
+    for (const std::string& term : document::licenseTerms(earlier)) {
+        free += term + "\n";
+    }
+    expect(!contains(free, "PPUC/DMD"), "without the choice no device is named: " + free);
     expect(!contains(document::colorizationText("afm_113b", ProjectLicense{}), "Contributors") &&
                contains(document::colorizationText("afm_113b", ppuc, {"A", "B"}),
                         "Contact: kraken@example.org\nContributors: A, B\n"),

@@ -24,8 +24,8 @@ enum class LicenseKind : uint8_t {
     // offers (the kinds above that allow changes are kept for the projects that have them).
     CcByNd = 8,
     CcByNcNd = 9,
-    // The PPUC Colorization License 1.0: the editor's own terms, put together from the
-    // project's choices (ProjectLicense::commercialWithPpucDmd, realMachinesOnlyPpucDmd).
+    // The PPUC Colorization License 1.0: the editor's own terms, with the project's choice
+    // (ProjectLicense::realMachinesOnlyPpucDmd).
     PpucColorization = 10,
 };
 
@@ -47,12 +47,13 @@ struct ProjectLicense {
     // How to reach the author, for example an e-mail address, a Discord name or a link; may be
     // empty. The cROMc names it (colorizationText()).
     std::string contact;
-    // With CcByNcNd (as an additional permission, "CC+") and PpucColorization: commercial use
-    // is allowed on a real pinball machine with a PPUC/DMD (the devices listed at ppuc.org or
-    // ppucdmd.org), with no other display.
+    // With CcByNcNd, as an additional permission ("CC+"): commercial use is allowed on a real
+    // pinball machine with a PPUC/DMD (the devices listed at ppuc.org or ppucdmd.org), with no
+    // other display. Projects with PpucColorization made before the license stopped speaking
+    // of commercial use may have it too; it means realMachinesOnlyPpucDmd there.
     bool commercialWithPpucDmd = false;
     // With PpucColorization: on a real pinball machine the colorization may be used with a
-    // PPUC/DMD only, also when not commercially.
+    // PPUC/DMD only.
     bool realMachinesOnlyPpucDmd = false;
 
     // Whether anything is set: a project without it writes no license.
@@ -69,6 +70,12 @@ struct ProjectLicense {
 // The license's usual short name ("CC BY-SA 4.0"); empty for Unspecified and Custom, which
 // have none. Not translated: these are the names the licenses go by.
 [[nodiscard]] std::string licenseShortName(LicenseKind kind);
+// The name of the license as chosen: licenseShortName(), and for the PPUC license with its
+// option the variant's name ("PPUC Colorization License 1.0, PPUC/DMD only"). Not translated.
+[[nodiscard]] std::string licenseName(const ProjectLicense& license);
+// Whether the PPUC license restricts real pinball machines to a PPUC/DMD: its option, or the
+// commercial choice of a project made before the license stopped speaking of commercial use.
+[[nodiscard]] bool ppucDmdOnly(const ProjectLicense& license);
 // The address of a Creative Commons license's deed, or of PPUC; empty for the other kinds.
 [[nodiscard]] std::string licenseDeedUrl(LicenseKind kind);
 

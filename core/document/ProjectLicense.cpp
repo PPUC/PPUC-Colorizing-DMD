@@ -30,6 +30,21 @@ std::string licenseShortName(LicenseKind kind)
     return {};
 }
 
+bool ppucDmdOnly(const ProjectLicense& license)
+{
+    return license.kind == LicenseKind::PpucColorization &&
+           (license.realMachinesOnlyPpucDmd || license.commercialWithPpucDmd);
+}
+
+std::string licenseName(const ProjectLicense& license)
+{
+    std::string name = licenseShortName(license.kind);
+    if (ppucDmdOnly(license)) {
+        name += ", PPUC/DMD only";
+    }
+    return name;
+}
+
 std::string licenseDeedUrl(LicenseKind kind)
 {
     switch (kind) {
@@ -118,18 +133,12 @@ std::vector<std::string> licenseTerms(const ProjectLicense& license)
         terms.push_back("You may use and share the unchanged colorization, naming the "
                         "author.");
         terms.push_back("You may not change it, and not share changed versions.");
-        if (license.commercialWithPpucDmd) {
-            terms.push_back(std::string("Commercial use is allowed only on a real pinball "
-                                        "machine with ") +
-                            kPpucDmd + ". It is not allowed with " + kOtherDisplays + ".");
-        } else {
-            terms.push_back("Commercial use is not allowed.");
-        }
-        if (license.realMachinesOnlyPpucDmd) {
+        // The license speaks of use on a real pinball machine, not of commercial use.
+        if (ppucDmdOnly(license)) {
             terms.push_back(std::string("On a real pinball machine the colorization may be "
                                         "used only with ") +
-                            kPpucDmd + ", also when not used commercially. It may not be "
-                            "used there with " + kOtherDisplays + ".");
+                            kPpucDmd + ". It may not be used there with " + kOtherDisplays +
+                            ".");
         }
         break;
     case LicenseKind::Cc0:
@@ -162,7 +171,7 @@ std::string colorizationText(const std::string& romName,
         }
         text += "Contributors: " + names + "\n";
     }
-    const std::string name = licenseShortName(license.kind);
+    const std::string name = licenseName(license);
     text += "License: " +
             (!name.empty() ? name
              : license.kind == LicenseKind::Custom ? std::string("the author's own terms")

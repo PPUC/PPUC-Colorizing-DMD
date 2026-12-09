@@ -47,10 +47,10 @@ behaviour reference; what changed when, and why, is in the git history (commit m
   `document::colorizationText()`) readable in its header.
 - **Licenses.** The editor offers no license that allows changes: Creative Commons BY-ND or
   BY-NC-ND (with an optional CC+ permission for commercial use with a PPUC/DMD) and the PPUC
-  Colorization License (commercial use only with a PPUC/DMD, optionally real machines only
-  with a PPUC/DMD; PPUC/DMD means the devices listed at ppuc.org or ppucdmd.org). Its wording
-  (`document::licenseTerms()`) is the editor's own and has not
-  been checked by a lawyer.
+  Colorization License (no word on commercial use, optionally real machines only with a
+  PPUC/DMD; PPUC/DMD means the devices listed at ppuc.org or ppucdmd.org). Its wording
+  (`document::licenseTerms()`, the full text in `handbook/en/44-ppuc-colorization-license.md`,
+  also for ppuc.org; versions `PPUC-CL-1.0` and `PPUC-CL-1.0-PDO`) is the editor's own and has not been checked by a lawyer.
 - **Signed colorizations.** The export signs the cROMc with the author's Ed25519 key
   (`app/Signing.h`, Settings -> Signing; on by default, `ColorizationSettings::signCromc` turns
   it off per project); libserum checks it offline against its built-in root key and shows a

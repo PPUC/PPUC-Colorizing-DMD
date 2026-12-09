@@ -3188,7 +3188,7 @@ QString MainWindow::licenseText(const document::ProjectLicense& license)
         text = tr("its own terms: %1").arg(QString::fromStdString(license.customText));
         break;
     default:
-        text = QString::fromStdString(document::licenseShortName(license.kind));
+        text = QString::fromStdString(document::licenseName(license));
         break;
     }
     if (!license.attribution.empty()) {

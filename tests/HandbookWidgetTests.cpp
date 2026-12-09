@@ -1,5 +1,6 @@
 // Help -> Handbook and Help -> Tutorial: the chapters built in, and their search.
 
+#include <algorithm>
 #include <cstdlib>
 #include <iostream>
 #include <string>
@@ -7,6 +8,7 @@
 #include <QDir>
 
 #include "HandbookWindow.h"
+#include "document/ProjectLicense.h"
 
 namespace {
 
@@ -48,6 +50,19 @@ void runHandbookWidgetTests()
                french.front().title == QStringLiteral("Fichiers de projet") &&
                !french.front().text.isEmpty(),
            "French shows the French chapters");
+
+    // The license chapter names both versions as the cROMc names them.
+    const auto license = std::find_if(english.begin(), english.end(), [](const auto& chapter) {
+        return chapter.title == QStringLiteral("PPUC Colorization License");
+    });
+    document::ProjectLicense ppuc;
+    ppuc.kind = document::LicenseKind::PpucColorization;
+    const QString plain = QString::fromStdString(document::licenseName(ppuc));
+    ppuc.realMachinesOnlyPpucDmd = true;
+    const QString only = QString::fromStdString(document::licenseName(ppuc));
+    expect(license != english.end() && license->markdown.contains(plain + QStringLiteral(" |")) &&
+               license->markdown.contains(only + QStringLiteral(" |")),
+           "the license chapter names both versions");
 
     app::HandbookWindow window;
     expect(window.chapters().size() == english.size() &&

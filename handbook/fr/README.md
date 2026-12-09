@@ -47,3 +47,4 @@ française du manuel anglais de handbook/en/, qui fait référence.
 - [Travailler en équipe](41-working-as-a-team.md)
 - [Événements DOF](42-dof-events.md)
 - [Signature](43-signing.md)
+- [Licence de colorisation PPUC](44-ppuc-colorization-license.md)

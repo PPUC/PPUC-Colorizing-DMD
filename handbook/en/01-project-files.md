@@ -100,20 +100,24 @@ with you in the Serum community.
 | --- | --- |
 | All rights reserved | play it, but not share it without your permission |
 | Creative Commons, no changes | share it unchanged, naming you: CC BY-NC-ND 4.0, or CC BY-ND 4.0 with `Allow commercial use` |
-| PPUC Colorization License | use and share it unchanged, naming you, as the choices below say |
+| PPUC Colorization License | use and share it unchanged, naming you; on real pinball machines as the choice below says |
 | Custom | what your own text says, written in the box that appears |
 
 The choices below the box:
 
 - `Allow commercial use` (Creative Commons): CC BY-ND 4.0 instead of CC BY-NC-ND 4.0.
-- `Commercial use with a PPUC/DMD` (CC BY-NC-ND and the PPUC license): commercial use on a real
-  pinball machine only with a PPUC/DMD, one of the devices listed at
-  [ppuc.org](https://ppuc.org) or [ppucdmd.org](https://ppucdmd.org); not with a device that is
-  not listed there, for example PIN2DMD or PIN2DMD MMI. With Creative Commons it is an additional permission ("CC+"): a Creative
-  Commons license itself cannot forbid anything more.
+- `Commercial use with a PPUC/DMD` (CC BY-NC-ND): commercial use on a real pinball machine only
+  with a PPUC/DMD, one of the devices listed at [ppuc.org](https://ppuc.org) or
+  [ppucdmd.org](https://ppucdmd.org); not with a device that is not listed there, for example
+  PIN2DMD or PIN2DMD MMI. It is an additional permission ("CC+"): a Creative Commons license
+  itself cannot forbid anything more.
 - `Real pinball machines: PPUC/DMD only` (PPUC license): on a real pinball machine the
-  colorization may be used with a PPUC/DMD only, also when not commercially. Virtual pinball
-  is not affected. This is why the PPUC license exists: Creative Commons cannot say it.
+  colorization may be used with a PPUC/DMD only. Virtual pinball is not affected. This is why
+  the PPUC license exists: Creative Commons cannot say it. The PPUC license does not speak of
+  commercial use. With this choice the license is "PPUC Colorization License 1.0, PPUC/DMD
+  only", without it "PPUC Colorization License 1.0"; the chapter
+  [PPUC Colorization License](44-ppuc-colorization-license.md) has its full text. A project
+  whose PPUC license had `Commercial use with a PPUC/DMD` chosen shows this choice instead.
 
 The text below the choices says what the license allows, and what a PPUC/DMD is.
 
