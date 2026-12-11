@@ -109,6 +109,7 @@ private:
     QCheckBox* m_colorsCheckBox = nullptr;
     QSpinBox* m_colorsSpinBox = nullptr;
     QCheckBox* m_masksCheckBox = nullptr;
+    QCheckBox* m_luminanceLevelsCheckBox = nullptr;
     QPushButton* m_analyzeButton = nullptr;
     QPushButton* m_stopButton = nullptr;
     QProgressBar* m_progressBar = nullptr;

@@ -96,6 +96,18 @@ de `stargat5`, c'est à ce retard que la luminosité est la plus uniforme dans c
 d'une frame. Une frame sans frame de luminance aussi tôt reçoit la première. Là où les heures
 des deux dumps reculent, un nouvel enregistrement commence dans les deux.
 
+Un dump de luminance a jusqu'à 256 luminosités, mais un écran n'en tient que quelques-unes :
+un pixel est allumé dans une part fixe des sous-frames, et toute autre valeur est une valeur
+qu'il traverse en s'allumant ou en s'éteignant. Un écran Gottlieb System 3 en tient six :
+éteint, 1/8, 1/3, 3/8, 2/3 et plein (trouvées dans l'enregistrement de `stargat5` comme les
+seules valeurs qu'un pixel garde 60 ms et plus ; ses images fixes utilisent éteint, 1/8, 3/8 et
+plein). Le dump a 4 nuances pour elles : 1/3, 3/8 et 2/3 sont toutes la nuance 2. Les écrans à
+quatre nuances régulières (WPC, Data East) tiennent éteint, 1/3, 2/3 et plein, qui font partie
+des six. `Réduire les images de luminance aux 6 luminosités de l'écran`, activée par défaut,
+donne à chaque pixel la plus proche des six, si bien que les images ont 6 gris ; désactivée,
+elles gardent les valeurs du dump de luminance. Un écran avec plus de luminosités (16 nuances)
+s'importe mieux avec l'option désactivée.
+
 Le filtre et la suppression des frames répétées ne regardent que le dump, comme sans dump de
 luminance : les mêmes frames sont conservées, et une frame qui apparaît plusieurs fois reçoit
 l'image de l'occurrence conservée.
@@ -105,7 +117,8 @@ l'image de l'occurrence conservée.
 Une fois le fichier choisi, la boîte de dialogue le lit immédiatement et affiche
 
 - ce qu'elle a trouvé : la taille des frames, 4 ou 16 couleurs et le nombre de frames, et
-  `images du dump de luminance` si un tel dump est lu avec lui ;
+  `images du dump de luminance en N gris` si un tel dump est lu avec lui : N est le nombre de
+  luminosités différentes dans les images des frames conservées ;
 - ce qui serait fait : `N lues, a doublons, b trop courtes, c avec trop de couleurs, e pour le
   projet`.
 
@@ -152,6 +165,8 @@ Rien n'est modifié avant d'appuyer sur `Créer le projet`.
 - `Dump de luminance` : le dump de luminance lu avec le dump, voir ci-dessus. Son `Choisir...`
   prend un fichier, `Aucun` lit le dump sans dump de luminance. L'un comme l'autre relit le
   dump.
+- `Réduire les images de luminance aux 6 luminosités de l'écran` : voir ci-dessus. Seulement
+  avec un dump de luminance.
 
 Le filtre est appliqué dans cet ordre, comme dans l'éditeur Win32 : durée, nuances,
 répétition. Une frame comptée comme trop courte n'est pas comptée pour ses nuances.

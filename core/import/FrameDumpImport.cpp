@@ -222,6 +222,7 @@ DumpImportResult importFrameDump(std::istream& stream,
     // The recording the frame taken is of: one more after each timecode that goes back.
     uint32_t recording = 0;
     bool luminanceFailed = false;
+    std::array<bool, 256> luminanceUsed{};
     const auto luminanceError = [&]() {
         DumpImportResult error = failed(std::move(result), track->reader().error().message,
                                         track->reader().error().line);
@@ -301,7 +302,14 @@ DumpImportResult importFrameDump(std::istream& stream,
         seen.emplace(hash, result.frames.size());
         result.frames.push_back(ImportedFrame{std::move(frame.pixels), durationMs, {}});
         if (track) {
-            result.frames.back().luminance = track->shown().pixels.toVector();
+            std::vector<uint8_t>& stored = result.frames.back().luminance;
+            stored = track->shown().pixels.toVector();
+            for (uint8_t& brightness : stored) {
+                if (options.quantizeLuminance) {
+                    brightness = nearestLuminanceLevel(brightness);
+                }
+                luminanceUsed[brightness] = true;
+            }
         }
         ++result.counts.framesKept;
     };
@@ -396,6 +404,8 @@ DumpImportResult importFrameDump(std::istream& stream,
         return luminanceError();
     }
     result.hasLuminance = track.has_value();
+    result.luminanceLevelCount = static_cast<uint32_t>(
+        std::count(luminanceUsed.begin(), luminanceUsed.end(), true));
 
     result.colorCount = (usedShades & 0xfff0u) != 0 ? 16 : 4;
     if (project && result.colorCount > project->colorCount()) {

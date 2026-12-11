@@ -87,6 +87,17 @@ within each shade of a frame is most even at this delay. A frame without a lumin
 that early gets the first one. Where the times of both dumps go back, a new recording starts
 in both.
 
+A luminance dump has up to 256 brightnesses, but a display holds only a few: a pixel is lit
+in a fixed share of the sub-frames, and every other value is one it passes while it lights up
+or fades. A Gottlieb System 3 display holds six: off, 1/8, 1/3, 3/8, 2/3 and full (found in the
+`stargat5` recording as the only values a pixel keeps for 60 ms and longer; its still pictures
+use off, 1/8, 3/8 and full). The dump has 4 shades for them: 1/3, 3/8 and 2/3 are all shade 2.
+The displays with four even shades (WPC, Data East) hold off, 1/3, 2/3 and full, which are
+among the six. `Reduce the luminance pictures to the 6 brightnesses of the display`, on by
+default, gives each pixel the nearest of the six, so that the pictures have 6 grays; off, they
+keep the values of the luminance dump. A display with more brightnesses (16 shades) is better
+imported with the option off.
+
 The filter and the removal of repeated frames look at the dump only, as without a luminance
 dump: the same frames are kept, and a frame that occurs several times gets the picture of the
 occurrence that is kept.
@@ -96,7 +107,8 @@ occurrence that is kept.
 After the file was chosen, the dialog reads it at once and shows
 
 - what it found: the frame size, 4 or 16 colors and the number of frames, and `pictures from
-  the luminance dump` if one is read with it;
+  the luminance dump in N grays` if one is read with it: N is the number of different
+  brightnesses in the pictures of the frames that are kept;
 - what would be done: `N read, a duplicates, b too short, c with too many colors, e for the
   project`.
 
@@ -138,6 +150,8 @@ Nothing is changed before `Create Project` is pressed.
 - `Choose...` takes another file.
 - `Luminance dump`: the luminance dump read with the dump, see above. Its `Choose...` takes a
   file, `None` reads the dump without one. Either reads the dump again.
+- `Reduce the luminance pictures to the 6 brightnesses of the display`: see above. Only with
+  a luminance dump.
 
 The filter is applied in this order, as in the Win32 editor: duration, shades, repetition. A
 frame counted as too short is not counted for its shades.

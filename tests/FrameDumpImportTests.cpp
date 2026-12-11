@@ -1392,9 +1392,17 @@ std::string luminanceText(const std::vector<LuminanceFrame>& frames)
     return text;
 }
 
+// The options with the luminance as the dump has it.
+DumpImportOptions rawLuminance()
+{
+    DumpImportOptions options;
+    options.quantizeLuminance = false;
+    return options;
+}
+
 DumpImportResult importWithLuminance(const std::string& text,
                                      const std::string& luminance,
-                                     const DumpImportOptions& options = {},
+                                     const DumpImportOptions& options = rawLuminance(),
                                      const ProjectDocument* project = nullptr)
 {
     std::istringstream stream(text, std::ios::binary);
@@ -1473,6 +1481,9 @@ void testLuminanceDump()
         expect(result.hasLuminance && result.frames.size() == 3 &&
                    result.counts.framesRead == 4 && result.counts.duplicates == 1,
                "the luminance dump does not change which frames are kept");
+        // 40, 50 and 70, and the first pixels 4, 5 and 7.
+        expectEqual(result.luminanceLevelCount, uint32_t{6},
+                    "the different brightnesses of the frames kept");
         expectCountsAddUp(result, "with luminance");
         const uint8_t expectedLevels[] = {40, 50, 70};
         const uint8_t expectedSeeds[] = {4, 5, 7};
@@ -1511,7 +1522,8 @@ void testLuminanceDump()
         ProjectDocument project = projectOf({frames[1]});
         const document::Rgb565Frame pictureBefore = project.colorizedFrame(0, Resolution::Sd);
         DumpImportResult result =
-            importWithLuminance(dumpText(frames), luminanceText(luminance), {}, &project);
+            importWithLuminance(dumpText(frames), luminanceText(luminance), rawLuminance(),
+                                &project);
         expect(result.ok && result.counts.identicalInProject == 1 && result.frames.size() == 2,
                "two frames to add: " + result.error.text());
         std::vector<document::FrameRecord> records =
@@ -1574,7 +1586,7 @@ void testLuminanceDump()
     {
         // The filters see the frames of the dump only; a frame that is left out does not
         // shift the luminance frames of those after it.
-        DumpImportOptions options;
+        DumpImportOptions options = rawLuminance();
         options.dropShortFrames = true;
         options.shortFrameLimitMs = 15;
         DumpImportResult result = importWithLuminance(
@@ -1583,6 +1595,45 @@ void testLuminanceDump()
         expect(result.ok && result.counts.tooShort == 1 && result.frames.size() == 2 &&
                    result.frames[0].luminance[1] == 11 && result.frames[1].luminance[1] == 33,
                "a filtered frame keeps the luminance frames in step");
+    }
+    {
+        // The six brightnesses of the display, and every value reduced to the nearest.
+        expect(importing::nearestLuminanceLevel(0) == 0 &&
+                   importing::nearestLuminanceLevel(15) == 0 &&
+                   importing::nearestLuminanceLevel(17) == 32 &&
+                   importing::nearestLuminanceLevel(58) == 32 &&
+                   importing::nearestLuminanceLevel(59) == 85 &&
+                   importing::nearestLuminanceLevel(90) == 85 &&
+                   importing::nearestLuminanceLevel(91) == 96 &&
+                   importing::nearestLuminanceLevel(133) == 96 &&
+                   importing::nearestLuminanceLevel(134) == 170 &&
+                   importing::nearestLuminanceLevel(212) == 170 &&
+                   importing::nearestLuminanceLevel(213) == 255 &&
+                   importing::nearestLuminanceLevel(255) == 255,
+               "the nearest brightness of the display");
+        for (uint8_t level : importing::kLuminanceLevels) {
+            expect(importing::nearestLuminanceLevel(level) == level, "a level stays");
+        }
+        const std::string dump = dumpText({textFrame(100, 1), textFrame(200, 2)});
+        const std::string fading = luminanceText({{120, 140, 3}, {220, 100, 250}});
+        DumpImportResult reduced = importWithLuminance(dump, fading, DumpImportOptions{});
+        expect(reduced.ok && reduced.frames.size() == 2 &&
+                   reduced.frames[0].luminance[0] == 0 && reduced.frames[0].luminance[1] == 170 &&
+                   reduced.frames[1].luminance[0] == 255 && reduced.frames[1].luminance[1] == 96,
+               "the luminance is reduced to the brightnesses of the display by default");
+        expectEqual(reduced.luminanceLevelCount, uint32_t{4}, "the brightnesses after that");
+        const ProjectDocument project =
+            ProjectDocument::fromSnapshot(makeProjectSnapshot("levels", std::move(reduced)));
+        expect(project.colorizedFrame(0, Resolution::Sd).pixels[1] ==
+                       importing::grayRgb565(170) &&
+                   project.colorizedFrame(1, Resolution::Sd).pixels[0] == 0xffff,
+               "the pictures have the reduced brightnesses");
+        const DumpImportResult raw = importWithLuminance(dump, fading);
+        expect(raw.ok && raw.frames[0].luminance[1] == 140 && raw.frames[1].luminance[0] == 250 &&
+                   raw.luminanceLevelCount == 4,
+               "with the option off the luminance stays as it is");
+        expectEqual(importText(dump).luminanceLevelCount, uint32_t{0},
+                    "no brightnesses without a luminance dump");
     }
     {
         // What is refused.
@@ -1638,7 +1689,7 @@ void testLuminanceDump()
         uint64_t total = 0;
         uint64_t lastBytes = 0;
         const DumpImportResult result = importing::importFrameDumpFile(
-            zipPath, {}, nullptr,
+            zipPath, rawLuminance(), nullptr,
             [&lastBytes](uint64_t bytes) {
                 lastBytes = bytes;
                 return true;
@@ -1669,7 +1720,7 @@ void testLuminanceDump()
                 "the compressed luminance dump beside the compressed dump");
     {
         const DumpImportResult result = importing::importFrameDumpFile(
-            (directory / "pack.txt.gz").string(), {}, nullptr, {}, nullptr,
+            (directory / "pack.txt.gz").string(), rawLuminance(), nullptr, {}, nullptr,
             (directory / "pack.lum.txt.gz").string());
         expect(result.ok && result.hasLuminance && result.frames[2].luminance[1] == 70,
                "compressed dumps import with luminance: " + result.error.text());

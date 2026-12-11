@@ -927,8 +927,8 @@
         <translation>, %1 frames</translation>
     </message>
     <message>
-        <source>, pictures from the luminance dump</source>
-        <translation>, images du dump de luminance</translation>
+        <source>, pictures from the luminance dump in %1 grays</source>
+        <translation>, images du dump de luminance en %1 gris</translation>
     </message>
     <message>
         <source>. The dump ends inside the frame at line %1; that frame is left out</source>
@@ -1045,6 +1045,14 @@
     <message>
         <source>On: a frame is left out if the runtime would identify it as a frame of the project. Off: only if a frame of the project has exactly the same original</source>
         <translation>Activé : une frame est ignorée si le runtime l&apos;identifierait comme une frame du projet. Désactivé : seulement si une frame du projet a exactement la même frame d&apos;origine</translation>
+    </message>
+    <message>
+        <source>Reduce the luminance pictures to the 6 brightnesses of the display</source>
+        <translation>Réduire les images de luminance aux 6 luminosités de l&apos;écran</translation>
+    </message>
+    <message>
+        <source>A Gottlieb display holds six brightnesses: off, 1/8, 1/3, 3/8, 2/3 and full (the displays with four shades hold off, 1/3, 2/3 and full). A luminance dump also has every value a pixel passes while it lights up or fades. On: each pixel gets the nearest of the six. Off: the pictures keep up to 256 grays</source>
+        <translation>Un écran Gottlieb tient six luminosités : éteint, 1/8, 1/3, 3/8, 2/3 et plein (les écrans à quatre nuances tiennent éteint, 1/3, 2/3 et plein). Un dump de luminance contient aussi chaque valeur qu&apos;un pixel traverse en s&apos;allumant ou en s&apos;éteignant. Activée : chaque pixel reçoit la plus proche des six. Désactivée : les images gardent jusqu&apos;à 256 gris</translation>
     </message>
     <message>
         <source>Read Dump Again</source>

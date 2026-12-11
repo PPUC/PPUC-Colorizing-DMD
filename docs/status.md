@@ -586,6 +586,16 @@ within each shade of a frame: 480 at 0 ms, 113 at 20, 57 at 26, 53 at 27 and 28,
 (WPC by the numbers: 25 ms); only `stargat5` was measured. The zip with both dumps imports in
 1.7 s (551 MB uncompressed).
 
+**Luminance levels**: the 256 values of a luminance dump are the filter's output; a pixel
+holds only its duty cycles. Per-pixel plateaus (within 4 of 255) in `stargat5`, by time held:
+off 77 %, full 13 %, and of the rest 1/8 54 %, 3/8 42 %, 2/3 3.6 %, 1/3 0.4 % (150 ms and
+longer; 400 ms and longer only 1/8 and 3/8). `kLuminanceLevels` = 0, 32, 85, 96, 170, 255;
+`DumpImportOptions::quantizeLuminance` (on by default) gives each pixel the nearest. Every
+kept `stargat5` frame then has 2 to 6 grays (5170 of 9675 all six: a value in passing lands
+on the level between). The set is that of one Gottlieb 4C_B game; WPC and Data East levels
+(1/3, 2/3) are in it, the 5-shade Gottlieb games (`smb`), SAM and Spike are not measured and
+need the option off. Open: levels found from the dump itself instead of a fixed set.
+
 **Reader** (`core/import/FrameDumpReader`): streaming over a 64 KB buffer, one frame in memory;
 `smb3.txt` in 0.22 s at 1.7 MB peak. Strict: any other line is an error with its line (and
 column); frames of mixed sizes are an error; a dump that ends inside its last frame drops that

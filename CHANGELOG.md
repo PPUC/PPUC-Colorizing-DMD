@@ -9,6 +9,9 @@ tagged; the changes since the last tag are listed under *Next version*.
   libdmdutil records it) with the dump: each frame gets as its picture, in grays, the
   brightness the display showed for it. The luminance dump is proposed when it lies
   beside the dump or in the same zip. A zip that holds both dumps could not be read before.
+  The pictures are reduced to the six brightnesses a Gottlieb display holds (off, 1/8, 1/3,
+  3/8, 2/3, full) unless the new option of the dialog is turned off, and the dialog says how
+  many grays they have.
 
 ## 3.99.54
 

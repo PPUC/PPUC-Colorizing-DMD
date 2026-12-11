@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -23,6 +24,26 @@ constexpr uint32_t kMaxFrameDurationMs = 4000;
 // How much later than a frame of a dump the luminance frame of the same picture is, see
 // importFrameDump().
 constexpr uint32_t kLuminanceDelayMs = 27;
+
+// The brightnesses a Gottlieb System 3 display holds, as a luminance dump has them: off, a
+// pixel lit in 1 of 8, 1 of 3, 3 of 8 and 2 of 3 sub-frames, and always lit. Found in a
+// recording of stargat5 as the only values a pixel keeps for 60 ms and longer; every other
+// value of a luminance dump is one a pixel passes while it lights up or fades. The displays
+// with 4 even shades (WPC, Data East) hold off, 1/3, 2/3 and full, which are among them.
+constexpr std::array<uint8_t, 6> kLuminanceLevels{0, 32, 85, 96, 170, 255};
+// The level nearest to a brightness.
+[[nodiscard]] constexpr uint8_t nearestLuminanceLevel(uint8_t brightness)
+{
+    uint8_t nearest = kLuminanceLevels[0];
+    for (uint8_t level : kLuminanceLevels) {
+        const int distance = level > brightness ? level - brightness : brightness - level;
+        const int best = nearest > brightness ? nearest - brightness : brightness - nearest;
+        if (distance < best) {
+            nearest = level;
+        }
+    }
+    return nearest;
+}
 
 constexpr uint32_t kMinShortFrameLimitMs = 5;
 constexpr uint32_t kMaxShortFrameLimitMs = 3000;
@@ -51,6 +72,10 @@ struct DumpImportOptions {
     // changes from one to the next. Not a filter of the Win32 editor.
     bool dropTransitionalFrames = false;
     uint32_t transitionalLimitMs = 20;
+    // Only with a luminance dump: give each pixel of a luminance picture the nearest of
+    // kLuminanceLevels, so that the pictures have the grays the display holds and not the
+    // up to 256 it passes between them. Not a filter of the Win32 editor.
+    bool quantizeLuminance = true;
 };
 
 // The limits brought into their ranges.
@@ -104,6 +129,9 @@ struct DumpImportResult {
     std::optional<std::size_t> truncatedFrameLine;
     // A luminance dump was read along: every frame kept has its luminance.
     bool hasLuminance = false;
+    // The different brightnesses in the luminance of the frames kept, as they are stored
+    // (after quantizeLuminance).
+    uint32_t luminanceLevelCount = 0;
     // The frames that were kept, in the order of the dump.
     std::vector<ImportedFrame> frames;
 };
@@ -168,7 +196,8 @@ using DumpProgress = std::function<bool(uint64_t bytesRead)>;
 // luminance, if given, is the luminance dump of the same recording (FrameDumpReader.h), of
 // frames of the same size. It is read along with the dump, and every frame that is kept gets
 // the luminance frame on display kLuminanceDelayMs after it: the last one with a timecode of
-// at most the frame's plus that delay.
+// at most the frame's plus that delay, reduced to kLuminanceLevels unless the options say
+// otherwise.
 //
 // The delay comes from how PinMAME makes the two pictures of the display's sub-frames (it
 // has one bit per pixel and makes shades by lighting a pixel in some sub-frames). The frame

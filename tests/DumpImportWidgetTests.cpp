@@ -565,6 +565,7 @@ void testDumpImportDialogLuminance()
     QTemporaryDir directory;
     expect(directory.isValid(), "a temporary directory");
     const std::string dump = frameText(1000, pattern(1)) + frameText(1040, pattern(2));
+    // 0x40 and 0x80 are no brightnesses of the display: the nearest are 0x55 and 0x60.
     const std::string luminance = luminanceFrameText(1000, 0x20) +
                                   luminanceFrameText(1020, 0x40) +
                                   luminanceFrameText(1040, 0x80);
@@ -590,15 +591,36 @@ void testDumpImportDialogLuminance()
     dialog.waitForAnalysis();
     expect(dialog.result() && dialog.result()->hasLuminance &&
                dialog.result()->frames.size() == 2 &&
-               dialog.result()->frames[0].luminance.at(0) == 0x40 &&
-               dialog.result()->frames[1].luminance.at(0) == 0x80,
-           "the frames come with their luminance: " + dialog.acceptProblem().toStdString());
+               dialog.result()->frames[0].luminance.at(0) == 0x55 &&
+               dialog.result()->frames[1].luminance.at(0) == 0x60,
+           "the frames come with their luminance, reduced to the brightnesses of the "
+           "display: " + dialog.acceptProblem().toStdString());
     expect(colorizing::app::dumpFormatText(*dialog.result())
-               .contains(QLatin1String("pictures from the luminance dump")),
-           "the dialog says where the pictures come from");
+               .contains(QLatin1String("pictures from the luminance dump in 2 grays")),
+           "the dialog says where the pictures come from and how many grays they have");
+
+    auto* levelsCheck = byTip<QCheckBox>(
+        dialog,
+        "A Gottlieb display holds six brightnesses: off, 1/8, 1/3, 3/8, 2/3 and full (the "
+        "displays with four shades hold off, 1/3, 2/3 and full). A luminance dump also "
+        "has every value a pixel passes while it lights up or fades. On: each pixel gets "
+        "the nearest of the six. Off: the pictures keep up to 256 grays");
+    expect(levelsCheck->isChecked() && levelsCheck->isEnabled() &&
+               dialog.options().quantizeLuminance,
+           "the reduction is on with a luminance dump");
+    levelsCheck->setChecked(false);
+    expect(!dialog.result() && !dialog.options().quantizeLuminance,
+           "changing the reduction makes the result stale");
+    dialog.startAnalysis();
+    dialog.waitForAnalysis();
+    expect(dialog.result() && dialog.result()->frames[0].luminance.at(0) == 0x40 &&
+               dialog.result()->frames[1].luminance.at(0) == 0x80,
+           "with the reduction off the luminance stays as it is");
+    levelsCheck->setChecked(true);
 
     noneButton->click();
-    expect(dialog.luminancePath().isEmpty() && dialog.isAnalysisRunning(),
+    expect(dialog.luminancePath().isEmpty() && dialog.isAnalysisRunning() &&
+               !levelsCheck->isEnabled(),
            "taking the luminance dump away reads the dump again");
     dialog.waitForAnalysis();
     expect(dialog.result() && !dialog.result()->hasLuminance &&
@@ -633,13 +655,13 @@ void testDumpImportDialogLuminance()
     addDialog.waitForAnalysis();
     expect(addDialog.luminancePath() == luminancePath && addDialog.result() &&
                addDialog.result()->frames.size() == 1 &&
-               addDialog.result()->frames[0].luminance.at(0) == 0x80,
+               addDialog.result()->frames[0].luminance.at(0) == 0x60,
            "the frame to add comes with its luminance");
     colorizing::importing::DumpImportResult taken = addDialog.takeResult();
     const std::vector<document::FrameRecord> records =
         colorizing::importing::makeProjectFrames(project, std::move(taken));
     expect(records.size() == 1 &&
-               records[0].colorizedSd.pixels[0] == colorizing::importing::grayRgb565(0x80),
+               records[0].colorizedSd.pixels[0] == colorizing::importing::grayRgb565(0x60),
            "its picture is the luminance frame");
 }
 

@@ -53,7 +53,8 @@ QString dumpFormatText(const importing::DumpImportResult& result)
                 .arg(number(result.counts.framesRead));
     if (result.hasLuminance) {
         text += QCoreApplication::translate("DumpImportDialog",
-                                            ", pictures from the luminance dump");
+                                            ", pictures from the luminance dump in %1 grays")
+                    .arg(result.luminanceLevelCount);
     }
     if (result.truncatedFrameLine) {
         text += QCoreApplication::translate(
@@ -167,6 +168,14 @@ DumpImportDialog::DumpImportDialog(Mode mode,
     m_masksCheckBox->setToolTip(
         tr("On: a frame is left out if the runtime would identify it as a frame of the project. "
            "Off: only if a frame of the project has exactly the same original"));
+    m_luminanceLevelsCheckBox =
+        new QCheckBox(tr("Reduce the luminance pictures to the 6 brightnesses of the display"),
+                      this);
+    m_luminanceLevelsCheckBox->setToolTip(
+        tr("A Gottlieb display holds six brightnesses: off, 1/8, 1/3, 3/8, 2/3 and full (the "
+           "displays with four shades hold off, 1/3, 2/3 and full). A luminance dump also "
+           "has every value a pixel passes while it lights up or fades. On: each pixel gets "
+           "the nearest of the six. Off: the pictures keep up to 256 grays"));
     m_masksCheckBox->setVisible(addsFrames);
     m_masksCheckBox->setChecked(addsFrames);
     m_romNameEdit->setVisible(!addsFrames);
@@ -225,6 +234,7 @@ DumpImportDialog::DumpImportDialog(Mode mode,
     colorsLayout->addStretch(1);
     layout->addLayout(colorsLayout);
     layout->addWidget(m_masksCheckBox);
+    layout->addWidget(m_luminanceLevelsCheckBox);
     auto* progressLayout = new QHBoxLayout();
     progressLayout->addWidget(m_analyzeButton);
     progressLayout->addWidget(m_progressBar, 1);
@@ -256,7 +266,8 @@ DumpImportDialog::DumpImportDialog(Mode mode,
     connect(m_stopButton, &QPushButton::clicked, this, [this]() { stopAnalysis(); });
     connect(m_romNameEdit, &QLineEdit::textChanged, this, [this]() { updateControls(); });
     for (QCheckBox* checkBox :
-         {m_transitionalCheckBox, m_shortFramesCheckBox, m_colorsCheckBox, m_masksCheckBox}) {
+         {m_transitionalCheckBox, m_shortFramesCheckBox, m_colorsCheckBox, m_masksCheckBox,
+          m_luminanceLevelsCheckBox}) {
         connect(checkBox, &QCheckBox::toggled, this, [this]() { markStale(); });
     }
     for (QSpinBox* spinBox : {m_transitionalSpinBox, m_shortFramesSpinBox, m_colorsSpinBox}) {
@@ -330,6 +341,7 @@ void DumpImportDialog::setOptions(const importing::DumpImportOptions& requested)
     m_colorsCheckBox->setChecked(shown.dropColorfulFrames);
     m_colorsSpinBox->setValue(static_cast<int>(shown.colorLimit));
     m_masksCheckBox->setChecked(m_mode == Mode::AddFrames && shown.useMasksAndShapeModes);
+    m_luminanceLevelsCheckBox->setChecked(shown.quantizeLuminance);
     markStale();
 }
 
@@ -343,6 +355,7 @@ importing::DumpImportOptions DumpImportDialog::options() const
     current.dropColorfulFrames = m_colorsCheckBox->isChecked();
     current.colorLimit = static_cast<uint32_t>(m_colorsSpinBox->value());
     current.useMasksAndShapeModes = m_mode == Mode::AddFrames && m_masksCheckBox->isChecked();
+    current.quantizeLuminance = m_luminanceLevelsCheckBox->isChecked();
     return current;
 }
 
@@ -510,6 +523,7 @@ void DumpImportDialog::updateControls()
     m_analyzeButton->setEnabled(!running && !dumpPath().isEmpty());
     m_stopButton->setEnabled(running);
     m_noLuminanceButton->setEnabled(!luminancePath().isEmpty());
+    m_luminanceLevelsCheckBox->setEnabled(!running && !luminancePath().isEmpty());
     for (QWidget* option : {static_cast<QWidget*>(m_transitionalCheckBox),
                             static_cast<QWidget*>(m_shortFramesCheckBox),
                             static_cast<QWidget*>(m_colorsCheckBox),
