@@ -5,6 +5,11 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- `New Project From Dump` and `Add Frames From Dump` read a luminance dump (`.lum.txt`, as
+  libdmdutil records it) with the dump: each frame gets as its picture, in grays, the
+  brightness the display showed for it. The luminance dump is proposed when it lies
+  beside the dump or in the same zip. A zip that holds both dumps could not be read before.
+
 ## 3.99.54
 
 - The PPUC Colorization License no longer speaks of commercial use: its one choice,

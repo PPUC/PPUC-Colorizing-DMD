@@ -927,6 +927,10 @@
         <translation>, %1 frames</translation>
     </message>
     <message>
+        <source>, pictures from the luminance dump</source>
+        <translation>, images du dump de luminance</translation>
+    </message>
+    <message>
         <source>. The dump ends inside the frame at line %1; that frame is left out</source>
         <translation>. Le dump se termine au milieu de la frame de la ligne %1 ; cette frame est ignorée</translation>
     </message>
@@ -969,6 +973,26 @@
     <message>
         <source>Choose another frame dump file</source>
         <translation>Choisir un autre fichier de dump de frames</translation>
+    </message>
+    <message>
+        <source>None: the frames are not colorized</source>
+        <translation>Aucun : les frames ne sont pas colorisées</translation>
+    </message>
+    <message>
+        <source>Luminance dump of the same recording (.lum.txt), or the zip file that holds both dumps: each frame gets as its picture, in grays, the brightness the display showed for it</source>
+        <translation>Dump de luminance du même enregistrement (.lum.txt), ou le fichier zip qui contient les deux dumps : chaque frame reçoit comme image, en gris, la luminosité que l&apos;écran a montrée pour elle</translation>
+    </message>
+    <message>
+        <source>Choose the luminance dump file</source>
+        <translation>Choisir le fichier de dump de luminance</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Aucun</translation>
+    </message>
+    <message>
+        <source>Read the dump without a luminance dump</source>
+        <translation>Lire le dump sans dump de luminance</translation>
     </message>
     <message>
         <source>ROM name of the new project, as the runtime looks the colorization up</source>
@@ -1051,12 +1075,20 @@
         <translation>Dump</translation>
     </message>
     <message>
+        <source>Luminance dump</source>
+        <translation>Dump de luminance</translation>
+    </message>
+    <message>
         <source>ROM name</source>
         <translation>Nom de ROM</translation>
     </message>
     <message>
         <source>Choose Frame Dump</source>
         <translation>Choisir un dump de frames</translation>
+    </message>
+    <message>
+        <source>Choose Luminance Dump</source>
+        <translation>Choisir un dump de luminance</translation>
     </message>
     <message>
         <source>Frame dumps (*.txt *.gz *.zip);;All files (*)</source>

@@ -903,6 +903,11 @@ public:
     // not the size of the ROM frame or has a shade the project has no color for.
     [[nodiscard]] FrameRecord makeUncolorizedFrame(IndexedFrame original,
                                                    uint32_t durationMs) const;
+    // The same frame with picture as its picture on the native plane, see
+    // makeFrameSnapshotWithPicture(). Throws also for a picture of another size.
+    [[nodiscard]] FrameRecord makeFrameWithPicture(IndexedFrame original,
+                                                   Rgb565Frame picture,
+                                                   uint32_t durationMs) const;
 
     // A sprite without any pixel, as the Win32 editor creates it. In a project that renders
     // its extra plane only it has that plane's data, which the runtime needs.

@@ -1361,6 +1361,340 @@ void testCompressedDumps()
     std::filesystem::remove_all(directory);
 }
 
+// A luminance frame: every pixel has the brightness level, but the first, which has seed.
+struct LuminanceFrame {
+    uint32_t timecode = 0;
+    uint8_t level = 0;
+    uint8_t seed = 0;
+    Size size{128, 32};
+};
+
+std::string luminanceText(const std::vector<LuminanceFrame>& frames)
+{
+    static const char digits[] = "0123456789abcdef";
+    std::string text;
+    for (const LuminanceFrame& frame : frames) {
+        text += "0x";
+        for (int shift = 28; shift >= 0; shift -= 4) {
+            text += digits[(frame.timecode >> shift) & 0xf];
+        }
+        text += "\r\n";
+        for (int y = 0; y < frame.size.height; ++y) {
+            for (int x = 0; x < frame.size.width; ++x) {
+                const uint8_t value = x == 0 && y == 0 ? frame.seed : frame.level;
+                text += digits[value >> 4];
+                text += digits[value & 0xf];
+            }
+            text += "\r\n";
+        }
+        text += "\r\n";
+    }
+    return text;
+}
+
+DumpImportResult importWithLuminance(const std::string& text,
+                                     const std::string& luminance,
+                                     const DumpImportOptions& options = {},
+                                     const ProjectDocument* project = nullptr)
+{
+    std::istringstream stream(text, std::ios::binary);
+    std::istringstream luminanceStream(luminance, std::ios::binary);
+    return importFrameDump(stream, options, project, {}, &luminanceStream);
+}
+
+// The luminance dump: its reader, which of its frames a frame of the dump gets, and the
+// pictures of the frames of a new project and of frames added to one.
+void testLuminanceDump()
+{
+    // The reader: two digits per pixel, in either case.
+    {
+        std::istringstream stream(luminanceText({{4, 0xa7, 0x01}, {9, 0xff, 0x00}}),
+                                  std::ios::binary);
+        FrameDumpReader reader(stream, importing::DumpPixelFormat::Luminance);
+        DumpFrame frame;
+        expect(reader.next(frame) == FrameDumpReader::Status::Frame && frame.timecode == 4 &&
+                   reader.dumpFrameSize() == Size{128, 32} &&
+                   frame.pixels.pixels.size() == 128u * 32u && frame.pixels.pixels[0] == 0x01 &&
+                   frame.pixels.pixels[1] == 0xa7 && frame.pixels.pixels[128 * 32 - 1] == 0xa7,
+               "a luminance frame has a brightness for every pixel");
+        expect(reader.next(frame) == FrameDumpReader::Status::Frame && frame.timecode == 9 &&
+                   frame.pixels.pixels[0] == 0x00 && frame.pixels.pixels[5] == 0xff &&
+                   reader.next(frame) == FrameDumpReader::Status::End,
+               "the second luminance frame and the end");
+    }
+    {
+        // 128x16 is padded as in the dump.
+        std::istringstream stream(luminanceText({{4, 0x80, 0x80, Size{128, 16}}}),
+                                  std::ios::binary);
+        FrameDumpReader reader(stream, importing::DumpPixelFormat::Luminance);
+        DumpFrame frame;
+        expect(reader.next(frame) == FrameDumpReader::Status::Frame &&
+                   reader.storedFrameSize() == Size{128, 32} && frame.pixels.pixels[0] == 0 &&
+                   frame.pixels.pixels[8 * 128] == 0x80 && frame.pixels.pixels[24 * 128] == 0,
+               "a 128x16 luminance frame is padded");
+    }
+    {
+        // Each dump read as the other is refused with a hint.
+        std::istringstream asDump(luminanceText({{4, 1, 1}, {9, 2, 2}}), std::ios::binary);
+        FrameDumpReader dumpReader(asDump);
+        DumpFrame frame;
+        expect(dumpReader.next(frame) == FrameDumpReader::Status::Error &&
+                   dumpReader.error().message.find("luminance dump") != std::string::npos,
+               "a luminance dump is no dump: " + dumpReader.error().text());
+        std::istringstream asLuminance(dumpText({textFrame(1, 1)}), std::ios::binary);
+        FrameDumpReader luminanceReader(asLuminance, importing::DumpPixelFormat::Luminance);
+        expect(luminanceReader.next(frame) == FrameDumpReader::Status::Error &&
+                   luminanceReader.error().message.find("two digits") != std::string::npos,
+               "a dump is no luminance dump: " + luminanceReader.error().text());
+    }
+    expectEqual(importing::grayRgb565(0), uint16_t{0}, "black");
+    expectEqual(importing::grayRgb565(255), uint16_t{0xffff}, "white");
+    expectEqual(importing::grayRgb565(0x84), uint16_t{(16 << 11) | (33 << 5) | 16}, "a gray");
+
+    // Frames at 100, 110, 150 (a repeat of the first) and 160. The luminance dump changes
+    // more often and with timecodes of its own; each frame gets the luminance frame on
+    // display 27 ms after it.
+    const std::vector<TextFrame> frames{textFrame(100, 1), textFrame(110, 2), textFrame(150, 1),
+                                        textFrame(160, 3)};
+    const std::vector<LuminanceFrame> luminance{
+        {100, 10, 1}, {104, 20, 2}, {109, 30, 3},
+        {110, 40, 4},                               // on display at 127: frame 0
+        {130, 50, 5},                               // at 137: frame 1
+        {150, 60, 6},                               // at 177, for the repeat that is dropped
+        {165, 70, 7},                               // at 187: the last frame
+        {189, 80, 8}, {190, 90, 9}};
+    {
+        const DumpImportResult plain = importText(dumpText(frames));
+        expect(plain.ok && !plain.hasLuminance && plain.frames.size() == 3 &&
+                   plain.frames[0].luminance.empty(),
+               "without a luminance dump the frames have no luminance");
+        DumpImportResult result = importWithLuminance(dumpText(frames), luminanceText(luminance));
+        expect(result.ok, "the dumps import: " + result.error.text());
+        expect(result.hasLuminance && result.frames.size() == 3 &&
+                   result.counts.framesRead == 4 && result.counts.duplicates == 1,
+               "the luminance dump does not change which frames are kept");
+        expectCountsAddUp(result, "with luminance");
+        const uint8_t expectedLevels[] = {40, 50, 70};
+        const uint8_t expectedSeeds[] = {4, 5, 7};
+        for (std::size_t index = 0; index < 3; ++index) {
+            const std::vector<uint8_t>& pixels = result.frames[index].luminance;
+            expect(pixels.size() == 128u * 32u && pixels[0] == expectedSeeds[index] &&
+                       pixels[1] == expectedLevels[index] && pixels.back() == expectedLevels[index],
+                   "frame " + std::to_string(index) + " gets the luminance frame on display "
+                   "27 ms after it, not " + std::to_string(pixels.empty() ? -1 : pixels[1]));
+            expect(result.frames[index].original.pixels == indexed(frames[index == 2 ? 3 : index])
+                                                               .pixels,
+                   "frame " + std::to_string(index) + " keeps its original");
+        }
+
+        // A new project: the luminance frames are the pictures, in grays.
+        const ProjectDocument project =
+            ProjectDocument::fromSnapshot(makeProjectSnapshot("lum", std::move(result)));
+        expectEqual(project.frameCount(), std::size_t{3}, "frames of the new project");
+        for (std::size_t index = 0; index < 3; ++index) {
+            const document::Rgb565Frame& picture =
+                project.colorizedFrame(index, Resolution::Sd);
+            expect(picture.size == Size{128, 32} &&
+                       picture.pixels[0] == importing::grayRgb565(expectedSeeds[index]) &&
+                       picture.pixels[1] == importing::grayRgb565(expectedLevels[index]) &&
+                       picture.pixels[128 * 32 - 1] ==
+                           importing::grayRgb565(expectedLevels[index]),
+                   "the picture of frame " + std::to_string(index) + " is its luminance");
+            expect(project.originalFrame(index).pixels ==
+                       indexed(frames[index == 2 ? 3 : index]).pixels,
+                   "the original of frame " + std::to_string(index));
+        }
+    }
+    {
+        // Frames added to a project: the frame the project has is dropped, the others come
+        // with their pictures; the frames of the project stay as they are.
+        ProjectDocument project = projectOf({frames[1]});
+        const document::Rgb565Frame pictureBefore = project.colorizedFrame(0, Resolution::Sd);
+        DumpImportResult result =
+            importWithLuminance(dumpText(frames), luminanceText(luminance), {}, &project);
+        expect(result.ok && result.counts.identicalInProject == 1 && result.frames.size() == 2,
+               "two frames to add: " + result.error.text());
+        std::vector<document::FrameRecord> records =
+            makeProjectFrames(project, std::move(result));
+        const std::unique_ptr<edit::StructureCommand> command =
+            edit::addFrames(project, std::move(records));
+        expect(command != nullptr, "a command adds the frames");
+        expectEqual(project.frameCount(), std::size_t{3}, "frames after adding");
+        expect(project.colorizedFrame(0, Resolution::Sd).pixels == pictureBefore.pixels,
+               "the frame of the project keeps its picture");
+        expect(project.colorizedFrame(1, Resolution::Sd).pixels[1] == importing::grayRgb565(40) &&
+                   project.colorizedFrame(2, Resolution::Sd).pixels[1] ==
+                       importing::grayRgb565(70),
+               "the added frames have their luminance pictures");
+    }
+    {
+        // A 256x64 project: the picture is on the 256x64 plane, every second pixel of it on
+        // the unused 128x32 plane.
+        const Size size{256, 64};
+        DumpImportResult result = importWithLuminance(
+            dumpText({textFrame(10, 1, size, 16)}), luminanceText({{10, 200, 100, size}}));
+        expect(result.ok, "256x64 imports: " + result.error.text());
+        const ProjectDocument project =
+            ProjectDocument::fromSnapshot(makeProjectSnapshot("hd", std::move(result)));
+        const document::Rgb565Frame& picture = project.colorizedFrame(0, Resolution::Hd);
+        expect(picture.size == size && picture.pixels[0] == importing::grayRgb565(100) &&
+                   picture.pixels[1] == importing::grayRgb565(200),
+               "the picture of a 256x64 frame is its luminance");
+    }
+    {
+        // A luminance frame exactly 27 ms after the frame is the one, a later one is not.
+        DumpImportResult result = importWithLuminance(
+            dumpText({textFrame(100, 1)}),
+            luminanceText({{99, 4, 0}, {127, 5, 0}, {128, 6, 0}}));
+        expect(result.ok && result.frames.size() == 1 && result.frames[0].luminance[1] == 5,
+               "the delay is " + std::to_string(importing::kLuminanceDelayMs) + " ms");
+    }
+    {
+        // The luminance dump starts too late for the first frames: they get its first frame.
+        DumpImportResult result = importWithLuminance(
+            dumpText({textFrame(10, 1), textFrame(20, 2), textFrame(100, 3)}),
+            luminanceText({{50, 11, 0}, {120, 22, 0}}));
+        expect(result.ok && result.frames.size() == 3 && result.frames[0].luminance[1] == 11 &&
+                   result.frames[1].luminance[1] == 11 && result.frames[2].luminance[1] == 22,
+               "frames before the first luminance frame get that one");
+    }
+    {
+        // Timecodes that go back in both dumps: a second recording. Its frames get the
+        // luminance frames of the second recording, whatever their timecodes.
+        DumpImportResult result = importWithLuminance(
+            dumpText({textFrame(5000, 1), textFrame(5040, 2), textFrame(10, 3),
+                      textFrame(50, 4)}),
+            luminanceText({{5000, 11, 0}, {5045, 22, 0}, {5200, 33, 0}, {12, 44, 0},
+                           {40, 55, 0}, {52, 66, 0}}));
+        expect(result.ok && result.frames.size() == 4, "two recordings import");
+        expect(result.frames[0].luminance[1] == 11 && result.frames[1].luminance[1] == 22 &&
+                   result.frames[2].luminance[1] == 44 && result.frames[3].luminance[1] == 66,
+               "each recording gets its own luminance frames");
+    }
+    {
+        // The filters see the frames of the dump only; a frame that is left out does not
+        // shift the luminance frames of those after it.
+        DumpImportOptions options;
+        options.dropShortFrames = true;
+        options.shortFrameLimitMs = 15;
+        DumpImportResult result = importWithLuminance(
+            dumpText({textFrame(100, 1), textFrame(140, 2), textFrame(145, 3)}),
+            luminanceText({{100, 11, 0}, {141, 22, 0}, {146, 33, 0}}), options);
+        expect(result.ok && result.counts.tooShort == 1 && result.frames.size() == 2 &&
+                   result.frames[0].luminance[1] == 11 && result.frames[1].luminance[1] == 33,
+               "a filtered frame keeps the luminance frames in step");
+    }
+    {
+        // What is refused.
+        DumpImportResult other = importWithLuminance(
+            dumpText({textFrame(10, 1)}), luminanceText({{10, 1, 1, Size{192, 64}}}));
+        expect(!other.ok && other.error.message.find("192x64") != std::string::npos &&
+                   other.error.message.find("128x32") != std::string::npos,
+               "a luminance dump of another size is refused: " + other.error.text());
+        DumpImportResult none = importWithLuminance(dumpText({textFrame(10, 1)}), "\r\n");
+        expect(!none.ok && none.error.inLuminanceDump &&
+                   none.error.text().rfind("luminance dump: ", 0) == 0,
+               "an empty luminance dump is refused: " + none.error.text());
+        std::string broken = luminanceText({{10, 1, 1}, {20, 2, 2}, {30, 3, 3}});
+        // The first digit of the second frame's first row: line 36.
+        broken[2 * (12 + 32 * 258 + 2) - (12 + 32 * 258 + 2) + 12] = 'Z';
+        DumpImportResult bad = importWithLuminance(
+            dumpText({textFrame(10, 1), textFrame(25, 2), textFrame(35, 3)}), broken);
+        expect(!bad.ok && bad.error.inLuminanceDump && bad.error.line == 36 &&
+                   bad.error.text().rfind("luminance dump, line 36: ", 0) == 0 &&
+                   bad.frames.empty(),
+               "an error in the luminance dump names it and its line: " + bad.error.text());
+    }
+
+    // Files: a zip with both dumps, and a luminance dump beside the dump.
+    const std::filesystem::path directory =
+        std::filesystem::temp_directory_path() /
+        ("colorizing_qt_v2_lum_" +
+         std::to_string(std::chrono::system_clock::now().time_since_epoch().count()));
+    std::filesystem::create_directories(directory);
+    const auto write = [](const std::filesystem::path& path, const std::string& bytes) {
+        std::ofstream(path, std::ios::binary).write(bytes.data(),
+                                                    static_cast<std::streamsize>(bytes.size()));
+    };
+    const std::string text = dumpText(frames);
+    const std::string luminanceBytes = luminanceText(luminance);
+    // The luminance dump comes first, as in the zip libdmdutil's dumps are sent in.
+    const std::string zipPath = (directory / "both.zip").string();
+    mz_zip_archive zip{};
+    expect(mz_zip_writer_init_file(&zip, zipPath.c_str(), 0) &&
+               mz_zip_writer_add_mem(&zip, "rom-abc.lum.txt", luminanceBytes.data(),
+                                     luminanceBytes.size(), MZ_DEFAULT_COMPRESSION) &&
+               mz_zip_writer_add_mem(&zip, "rom-abc.txt", text.data(), text.size(),
+                                     MZ_DEFAULT_COMPRESSION) &&
+               mz_zip_writer_finalize_archive(&zip) && mz_zip_writer_end(&zip),
+           "the zip with both dumps is written");
+    expect(importing::openDumpFile(zipPath).entryName == "rom-abc.txt" &&
+               importing::openDumpFile(zipPath, importing::DumpFileKind::Luminance).entryName ==
+                   "rom-abc.lum.txt",
+           "of a zip with both dumps each is found");
+    expectEqual(importing::luminanceDumpFor(zipPath), zipPath,
+                "the zip is its own luminance dump");
+    {
+        uint64_t total = 0;
+        uint64_t lastBytes = 0;
+        const DumpImportResult result = importing::importFrameDumpFile(
+            zipPath, {}, nullptr,
+            [&lastBytes](uint64_t bytes) {
+                lastBytes = bytes;
+                return true;
+            },
+            &total, zipPath);
+        expect(result.ok && result.hasLuminance && result.frames.size() == 3 &&
+                   result.frames[1].luminance[1] == 50,
+               "the zip imports with its luminance dump: " + result.error.text());
+        expect(total == text.size() + luminanceBytes.size() && lastBytes <= total &&
+                   lastBytes > text.size(),
+               "the progress counts both dumps");
+        const DumpImportResult plain = importing::importFrameDumpFile(zipPath, {}, nullptr);
+        expect(plain.ok && !plain.hasLuminance && plain.frames.size() == 3,
+               "the zip imports without its luminance dump too");
+    }
+    write(directory / "game.txt", text);
+    expectEqual(importing::luminanceDumpFor((directory / "game.txt").string()), std::string(),
+                "no luminance dump beside the dump");
+    write(directory / "game.lum.txt", luminanceBytes);
+    expectEqual(importing::luminanceDumpFor((directory / "game.txt").string()),
+                (directory / "game.lum.txt").string(), "the luminance dump beside the dump");
+    expectEqual(importing::luminanceDumpFor((directory / "game.lum.txt").string()),
+                std::string(), "a luminance dump has none of its own");
+    write(directory / "pack.txt.gz", gzipOf(text));
+    write(directory / "pack.lum.txt.gz", gzipOf(luminanceBytes));
+    expectEqual(importing::luminanceDumpFor((directory / "pack.txt.gz").string()),
+                (directory / "pack.lum.txt.gz").string(),
+                "the compressed luminance dump beside the compressed dump");
+    {
+        const DumpImportResult result = importing::importFrameDumpFile(
+            (directory / "pack.txt.gz").string(), {}, nullptr, {}, nullptr,
+            (directory / "pack.lum.txt.gz").string());
+        expect(result.ok && result.hasLuminance && result.frames[2].luminance[1] == 70,
+               "compressed dumps import with luminance: " + result.error.text());
+        const DumpImportResult missing = importing::importFrameDumpFile(
+            (directory / "game.txt").string(), {}, nullptr, {}, nullptr,
+            (directory / "absent.lum.txt").string());
+        expect(!missing.ok && missing.error.message.find("luminance dump") != std::string::npos,
+               "a luminance dump that is not there is refused");
+        // A zip without a luminance dump is none.
+        const std::string plainZip = (directory / "plain.zip").string();
+        mz_zip_archive plainArchive{};
+        expect(mz_zip_writer_init_file(&plainArchive, plainZip.c_str(), 0) &&
+                   mz_zip_writer_add_mem(&plainArchive, "rom.txt", text.data(), text.size(),
+                                         MZ_DEFAULT_COMPRESSION) &&
+                   mz_zip_writer_finalize_archive(&plainArchive) &&
+                   mz_zip_writer_end(&plainArchive),
+               "a zip with the dump only is written");
+        expectEqual(importing::luminanceDumpFor(plainZip), std::string(),
+                    "a zip without a luminance dump has none");
+        expect(!importing::openDumpFile(plainZip, importing::DumpFileKind::Luminance).ok(),
+               "a zip without a luminance dump opens as none");
+    }
+    std::filesystem::remove_all(directory);
+}
+
 void runFrameDumpImportTests()
 {
     testReaderSizes();
@@ -1374,6 +1708,7 @@ void runFrameDumpImportTests()
     testAgainstProject();
     testCancelAndFiles();
     testCompressedDumps();
+    testLuminanceDump();
     testNames();
     testNewProject(Size{128, 32}, 4);
     testNewProject(Size{128, 32}, 16);

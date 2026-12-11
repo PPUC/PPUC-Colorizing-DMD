@@ -30,10 +30,14 @@ The dump has to fit the project:
 Otherwise the dialog says why and offers nothing to add. (The Win32 editor does not check and
 damages the project.)
 
+A luminance dump can be read with the dump here too (`Luminance dump`, see "Creating A Project
+From A Dump"): the frames that are added get its pictures, the frames of the project are not
+touched.
+
 The new frames are appended behind the last frame, in the order of the dump, uncolorized like
-the frames of a new project. Sections and sprite source frames stay where they are. Adding is
-one step for `Undo`, which removes exactly the added frames again; see "Undo And Redo". The
-added frames are selected afterwards.
+the frames of a new project or with their pictures of the luminance dump. Sections and sprite
+source frames stay where they are. Adding is one step for `Undo`, which removes exactly the
+added frames again; see "Undo And Redo". The added frames are selected afterwards.
 
 The document must not change while the dialog is open, which is why the dialog is modal;
 playback is stopped when it opens.

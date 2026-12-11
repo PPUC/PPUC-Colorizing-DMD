@@ -309,14 +309,32 @@ ProjectFrameSnapshot makeUncolorizedFrameSnapshot(const render::ProjectGeometry&
     if (!original.isValid() || !hasSize(original.size, romSize)) {
         throw std::invalid_argument("the original has not the size of the ROM frame");
     }
-    const Size sdSize = geometry.planeSize(Resolution::Sd);
-    const Size hdSize = geometry.planeSize(Resolution::Hd);
     const std::vector<uint16_t> colors = plainOriginalColors(colorCount);
     Rgb565Frame plain = makeRgb565Frame(romSize);
     for (std::size_t index = 0; index < original.pixels.size(); ++index) {
         const uint8_t shade = original.pixels[index];
         plain.pixels[index] = shade < colors.size() ? colors[shade] : uint16_t{0};
     }
+    return makeFrameSnapshotWithPicture(geometry, colorCount, std::move(original),
+                                        std::move(plain), durationMs);
+}
+
+ProjectFrameSnapshot makeFrameSnapshotWithPicture(const render::ProjectGeometry& geometry,
+                                                  uint32_t colorCount,
+                                                  IndexedFrame original,
+                                                  Rgb565Frame plain,
+                                                  uint32_t durationMs)
+{
+    const Size romSize = geometry.romFrameSize();
+    if (!original.isValid() || !hasSize(original.size, romSize)) {
+        throw std::invalid_argument("the original has not the size of the ROM frame");
+    }
+    if (!hasSize(plain.size, romSize) ||
+        plain.pixels.size() != original.pixels.size()) {
+        throw std::invalid_argument("the picture has not the size of the ROM frame");
+    }
+    const Size sdSize = geometry.planeSize(Resolution::Sd);
+    const Size hdSize = geometry.planeSize(Resolution::Hd);
 
     ProjectFrameSnapshot frame;
     if (geometry.nativePlane() == Resolution::Hd) {

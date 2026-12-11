@@ -20,6 +20,10 @@ namespace colorizing::importing {
 constexpr uint32_t kDefaultFrameDurationMs = 30;
 constexpr uint32_t kMaxFrameDurationMs = 4000;
 
+// How much later than a frame of a dump the luminance frame of the same picture is, see
+// importFrameDump().
+constexpr uint32_t kLuminanceDelayMs = 27;
+
 constexpr uint32_t kMinShortFrameLimitMs = 5;
 constexpr uint32_t kMaxShortFrameLimitMs = 3000;
 constexpr uint32_t kMinTransitionalLimitMs = 5;
@@ -81,6 +85,9 @@ struct DumpImportCounts {
 struct ImportedFrame {
     document::IndexedFrame original;
     uint32_t durationMs = 0;
+    // The brightness of each pixel, 0 to 255, when the dump was read with a luminance dump;
+    // empty otherwise.
+    std::vector<uint8_t> luminance;
 };
 
 struct DumpImportResult {
@@ -95,6 +102,8 @@ struct DumpImportResult {
     uint32_t colorCount = 4;
     DumpImportCounts counts;
     std::optional<std::size_t> truncatedFrameLine;
+    // A luminance dump was read along: every frame kept has its luminance.
+    bool hasLuminance = false;
     // The frames that were kept, in the order of the dump.
     std::vector<ImportedFrame> frames;
 };
@@ -155,17 +164,49 @@ using DumpProgress = std::function<bool(uint64_t bytesRead)>;
 // With a project the dump has to have the size of its original frames, and a dump with 16
 // shades cannot go into a project with 4. A dump with 4 into a project with 16 is taken as
 // it is: the shades 0 to 3 are valid there.
+//
+// luminance, if given, is the luminance dump of the same recording (FrameDumpReader.h), of
+// frames of the same size. It is read along with the dump, and every frame that is kept gets
+// the luminance frame on display kLuminanceDelayMs after it: the last one with a timecode of
+// at most the frame's plus that delay.
+//
+// The delay comes from how PinMAME makes the two pictures of the display's sub-frames (it
+// has one bit per pixel and makes shades by lighting a pixel in some sub-frames). The frame
+// of the dump counts the last few sub-frames (core_dmd_compute_identify(): 6, 8 or 12 on a
+// Gottlieb System 3 at 376 Hz, 3 on WPC at 122 Hz). The luminance frame is a low-pass filter
+// at 15 Hz over more of them, heaviest in its middle (core_dmd_compute_pwm(): 26 sub-frames
+// on Gottlieb, 9 on WPC), so it is complete already and shows a picture about 33 ms after
+// its sub-frames, the frame of the dump about 9 ms after: 24 to 27 ms apart on every
+// hardware. Measured on a recording of stargat5: the brightness is most even within each
+// shade of the frame at 27 ms (variance 53, against 480 at 0 ms and 190 at 40 ms).
+//
+// A frame without a luminance frame that early gets the first one. Where the timecodes of
+// both dumps go back, a new recording starts in both. The progress counts the bytes of both
+// dumps.
 [[nodiscard]] DumpImportResult importFrameDump(std::istream& stream,
                                                const DumpImportOptions& options,
                                                const document::ProjectDocument* project,
-                                               const DumpProgress& progress = {});
+                                               const DumpProgress& progress = {},
+                                               std::istream* luminance = nullptr);
 // totalBytes, if given, is set to the size of the dump before reading starts (uncompressed:
-// the file may be a .gz or .zip, see DumpFile.h).
+// the file may be a .gz or .zip, see DumpFile.h), with that of the luminance dump.
+// luminancePath, if not empty, is the luminance dump; it may be the zip of the dump itself.
 [[nodiscard]] DumpImportResult importFrameDumpFile(const std::string& path,
                                                    const DumpImportOptions& options,
                                                    const document::ProjectDocument* project,
                                                    const DumpProgress& progress = {},
-                                                   uint64_t* totalBytes = nullptr);
+                                                   uint64_t* totalBytes = nullptr,
+                                                   const std::string& luminancePath = {});
+
+// The gray of a brightness as a color of a picture.
+[[nodiscard]] constexpr uint16_t grayRgb565(uint8_t brightness)
+{
+    return static_cast<uint16_t>(((brightness >> 3) << 11) | ((brightness >> 2) << 5) |
+                                 (brightness >> 3));
+}
+// The picture of a luminance frame: each pixel the gray of its brightness.
+[[nodiscard]] document::Rgb565Frame luminancePicture(render::Size size,
+                                                     const std::vector<uint8_t>& luminance);
 
 // The layout a project of that stored frame size gets; nothing for another size.
 [[nodiscard]] std::optional<render::ProjectGeometry> geometryForDump(render::Size storedSize);
@@ -178,15 +219,16 @@ constexpr std::size_t kMaxRomNameLength = 63;
 [[nodiscard]] std::string romNameProblem(const std::string& name);
 
 // A new project of the dump's frames: every frame uncolorized (the picture is the original
-// in the plain original colors), without masks, sprites and backgrounds, cROM revision 20,
-// the cRP as a freshly started Win32 editor leaves it after "New project". Throws
+// in the plain original colors, or luminancePicture() of its luminance), without masks,
+// sprites and backgrounds, cROM revision 20, the cRP as a freshly started Win32 editor leaves
+// it after "New project". Throws
 // std::invalid_argument for a name romNameProblem() objects to, a frame size without a
 // layout or no frames. Takes the frames out of the result.
 [[nodiscard]] document::ProjectSnapshot makeProjectSnapshot(const std::string& romName,
                                                             DumpImportResult&& dump);
 
-// The kept frames as frames of the project, for edit::addFrames(). Takes them out of the
-// result.
+// The kept frames as frames of the project, for edit::addFrames(), uncolorized or with
+// luminancePicture() of their luminance as their picture. Takes them out of the result.
 [[nodiscard]] std::vector<document::FrameRecord> makeProjectFrames(
     const document::ProjectDocument& project,
     DumpImportResult&& dump);

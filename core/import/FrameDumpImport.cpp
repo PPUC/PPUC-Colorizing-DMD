@@ -40,6 +40,69 @@ DumpImportResult failed(DumpImportResult result, std::string message, std::size_
     return result;
 }
 
+// The luminance dump read along with the dump: which of its frames is on display at a time
+// of the dump.
+class LuminanceTrack {
+public:
+    explicit LuminanceTrack(std::istream& stream)
+        : m_reader(stream, DumpPixelFormat::Luminance)
+    {
+    }
+
+    // Reads the first frame. False for a dump with an error (error()) or without a frame.
+    [[nodiscard]] bool start() { return readNext() && m_hasNext; }
+
+    // Makes the frame on display just before the time end of the recording numbered
+    // recording the shown one. The times asked for may go back within a recording: the
+    // frame shown stays. False for an error in the dump.
+    [[nodiscard]] bool advanceTo(uint32_t recording, uint64_t end)
+    {
+        while (m_hasNext && (m_nextRecording < recording ||
+                             (m_nextRecording == recording && m_next.timecode < end))) {
+            std::swap(m_shown, m_next);
+            m_hasShown = true;
+            if (!readNext()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // The frame shown; the first frame of the dump before any is.
+    [[nodiscard]] const document::IndexedFrame& shown() const
+    {
+        return m_hasShown ? m_shown.pixels : m_next.pixels;
+    }
+
+    [[nodiscard]] const FrameDumpReader& reader() const { return m_reader; }
+
+private:
+    // False for an error; at the end of the dump there is no next frame.
+    [[nodiscard]] bool readNext()
+    {
+        const FrameDumpReader::Status status = m_reader.next(m_next);
+        m_hasNext = status == FrameDumpReader::Status::Frame;
+        if (m_hasNext) {
+            // A timecode that goes back starts a new recording.
+            if (m_hasRead && m_next.timecode < m_lastTimecode) {
+                ++m_nextRecording;
+            }
+            m_lastTimecode = m_next.timecode;
+            m_hasRead = true;
+        }
+        return status != FrameDumpReader::Status::Error;
+    }
+
+    FrameDumpReader m_reader;
+    DumpFrame m_shown;
+    DumpFrame m_next;
+    bool m_hasShown = false;
+    bool m_hasNext = false;
+    bool m_hasRead = false;
+    uint32_t m_lastTimecode = 0;
+    uint32_t m_nextRecording = 0;
+};
+
 }  // namespace
 
 DumpImportOptions clampedOptions(DumpImportOptions options)
@@ -146,11 +209,28 @@ ProjectFrameMatcher::Match ProjectFrameMatcher::match(const document::IndexedFra
 DumpImportResult importFrameDump(std::istream& stream,
                                  const DumpImportOptions& requestedOptions,
                                  const document::ProjectDocument* project,
-                                 const DumpProgress& progress)
+                                 const DumpProgress& progress,
+                                 std::istream* luminance)
 {
     const DumpImportOptions options = clampedOptions(requestedOptions);
     DumpImportResult result;
     FrameDumpReader reader(stream);
+    std::optional<LuminanceTrack> track;
+    if (luminance) {
+        track.emplace(*luminance);
+    }
+    // The recording the frame taken is of: one more after each timecode that goes back.
+    uint32_t recording = 0;
+    bool luminanceFailed = false;
+    const auto luminanceError = [&]() {
+        DumpImportResult error = failed(std::move(result), track->reader().error().message,
+                                        track->reader().error().line);
+        error.error.inLuminanceDump = true;
+        return error;
+    };
+    const auto bytesRead = [&]() {
+        return reader.bytesRead() + (track ? track->reader().bytesRead() : 0);
+    };
     std::optional<ProjectFrameMatcher> matcher;
     // Hash of every frame that passed the filters -> its place in result.frames, or kNotKept
     // for one the project has already.
@@ -162,6 +242,16 @@ DumpImportResult importFrameDump(std::istream& stream,
                           const DumpFrame* next) {
         const std::optional<uint32_t> nextTimecode =
             next ? std::optional<uint32_t>(next->timecode) : std::nullopt;
+        if (track) {
+            if (!track->advanceTo(recording,
+                                  uint64_t{frame.timecode} + kLuminanceDelayMs + 1)) {
+                luminanceFailed = true;
+                return;
+            }
+            if (nextTimecode && *nextTimecode < frame.timecode) {
+                ++recording;
+            }
+        }
         uint32_t durationMs = kDefaultFrameDurationMs;
         bool measured = false;
         if (nextTimecode && *nextTimecode >= frame.timecode &&
@@ -209,7 +299,10 @@ DumpImportResult importFrameDump(std::istream& stream,
             }
         }
         seen.emplace(hash, result.frames.size());
-        result.frames.push_back(ImportedFrame{std::move(frame.pixels), durationMs});
+        result.frames.push_back(ImportedFrame{std::move(frame.pixels), durationMs, {}});
+        if (track) {
+            result.frames.back().luminance = track->shown().pixels.toVector();
+        }
         ++result.counts.framesKept;
     };
 
@@ -246,6 +339,24 @@ DumpImportResult importFrameDump(std::istream& stream,
                 }
                 matcher.emplace(*project, options.useMasksAndShapeModes);
             }
+            if (track) {
+                if (!track->start()) {
+                    if (!track->reader().error().message.empty()) {
+                        return luminanceError();
+                    }
+                    DumpImportResult error =
+                        failed(std::move(result), "The file holds no frame.");
+                    error.error.inLuminanceDump = true;
+                    return error;
+                }
+                if (track->reader().dumpFrameSize() != result.dumpFrameSize) {
+                    return failed(std::move(result),
+                                  "The luminance dump has " +
+                                      sizeText(track->reader().dumpFrameSize()) +
+                                      " frames, the dump has " + sizeText(result.dumpFrameSize) +
+                                      ". They are not of the same recording.");
+                }
+            }
         }
         ++result.counts.framesRead;
         usedShades = static_cast<uint16_t>(usedShades | current.usedShades);
@@ -255,6 +366,9 @@ DumpImportResult importFrameDump(std::istream& stream,
                 pendingPixels = pending.pixels;
             }
             take(pending, hasBefore ? &before : nullptr, &current);
+            if (luminanceFailed) {
+                return luminanceError();
+            }
             if (options.dropTransitionalFrames) {
                 before = std::move(pendingPixels);
                 hasBefore = true;
@@ -263,7 +377,7 @@ DumpImportResult importFrameDump(std::istream& stream,
         std::swap(pending, current);
         hasPending = true;
         if (progress && result.counts.framesRead % kProgressFrameInterval == 0 &&
-            !progress(reader.bytesRead())) {
+            !progress(bytesRead())) {
             result = failed(std::move(result), "cancelled");
             result.cancelled = true;
             return result;
@@ -278,6 +392,10 @@ DumpImportResult importFrameDump(std::istream& stream,
                       result.truncatedFrameLine.value_or(0));
     }
     take(pending, hasBefore ? &before : nullptr, nullptr);
+    if (luminanceFailed) {
+        return luminanceError();
+    }
+    result.hasLuminance = track.has_value();
 
     result.colorCount = (usedShades & 0xfff0u) != 0 ? 16 : 4;
     if (project && result.colorCount > project->colorCount()) {
@@ -287,7 +405,7 @@ DumpImportResult importFrameDump(std::istream& stream,
                           " original colors. A dump with 16 shades cannot be added to it.");
     }
     if (progress) {
-        (void)progress(reader.bytesRead());
+        (void)progress(bytesRead());
     }
     result.ok = true;
     return result;
@@ -297,17 +415,37 @@ DumpImportResult importFrameDumpFile(const std::string& path,
                                      const DumpImportOptions& options,
                                      const document::ProjectDocument* project,
                                      const DumpProgress& progress,
-                                     uint64_t* totalBytes)
+                                     uint64_t* totalBytes,
+                                     const std::string& luminancePath)
 {
     // A .gz or .zip dump is decompressed while it is read.
     DumpFile file = openDumpFile(path);
     if (!file.ok()) {
         return failed({}, "The file cannot be read (" + file.error + "): " + path);
     }
-    if (totalBytes) {
-        *totalBytes = file.sizeBytes;
+    DumpFile luminanceFile;
+    if (!luminancePath.empty()) {
+        luminanceFile = openDumpFile(luminancePath, DumpFileKind::Luminance);
+        if (!luminanceFile.ok()) {
+            return failed({}, "The luminance dump cannot be read (" + luminanceFile.error +
+                                  "): " + luminancePath);
+        }
     }
-    return importFrameDump(*file.stream, options, project, progress);
+    if (totalBytes) {
+        *totalBytes = file.sizeBytes + luminanceFile.sizeBytes;
+    }
+    return importFrameDump(*file.stream, options, project, progress,
+                           luminanceFile.stream.get());
+}
+
+document::Rgb565Frame luminancePicture(render::Size size, const std::vector<uint8_t>& luminance)
+{
+    document::Rgb565Frame picture;
+    picture.size = size;
+    std::vector<uint16_t> pixels(luminance.size());
+    std::transform(luminance.begin(), luminance.end(), pixels.begin(), grayRgb565);
+    picture.pixels = std::move(pixels);
+    return picture;
 }
 
 std::optional<render::ProjectGeometry> geometryForDump(render::Size storedSize)
@@ -374,8 +512,15 @@ document::ProjectSnapshot makeProjectSnapshot(const std::string& romName, DumpIm
     snapshot.geometry = *geometry;
     snapshot.frames.reserve(dump.frames.size());
     for (ImportedFrame& frame : dump.frames) {
-        snapshot.frames.push_back(document::makeUncolorizedFrameSnapshot(
-            *geometry, dump.colorCount, std::move(frame.original), frame.durationMs));
+        snapshot.frames.push_back(
+            frame.luminance.empty()
+                ? document::makeUncolorizedFrameSnapshot(*geometry, dump.colorCount,
+                                                         std::move(frame.original),
+                                                         frame.durationMs)
+                : document::makeFrameSnapshotWithPicture(
+                      *geometry, dump.colorCount, std::move(frame.original),
+                      luminancePicture(dump.storedFrameSize, frame.luminance),
+                      frame.durationMs));
     }
     dump.frames.clear();
 
@@ -398,7 +543,13 @@ std::vector<document::FrameRecord> makeProjectFrames(const document::ProjectDocu
     std::vector<document::FrameRecord> frames;
     frames.reserve(dump.frames.size());
     for (ImportedFrame& frame : dump.frames) {
-        frames.push_back(project.makeUncolorizedFrame(std::move(frame.original), frame.durationMs));
+        frames.push_back(frame.luminance.empty()
+                             ? project.makeUncolorizedFrame(std::move(frame.original),
+                                                            frame.durationMs)
+                             : project.makeFrameWithPicture(
+                                   std::move(frame.original),
+                                   luminancePicture(dump.storedFrameSize, frame.luminance),
+                                   frame.durationMs));
     }
     dump.frames.clear();
     return frames;

@@ -571,6 +571,21 @@ What remains:
 32 lines of 128 hex digits, a blank line, CRLF throughout. `smb3.txt` uses the shades 0, 3, 7,
 B, F, has 2 time steps backwards and 21 gaps over 4000 ms.
 
+**Luminance dump** (`.lum.txt` of libdmdutil's `DumpDMDLum`, upstream `vpinball/libdmdutil`
+master; checked on `stargat5-oln6385z`, 128x32): two digits per pixel, written by a thread of
+its own that drops repeats of its own, so its frames are not those of the dump one by one
+(16633 to 57928, 13085 timecodes in common, 9 timecodes twice in the luminance dump). Each
+luminance frame is complete: PinMAME (`core_dmd_compute_pwm`) low-pass filters the display's
+one-bit sub-frames (Gottlieb System 3: 26 taps at 376 Hz, symmetric), while the frame of the
+dump counts the last 6, 8 or 12 sub-frames (`core_dmd_compute_identify`). The filter's delay
+makes the luminance lag: the import gives a frame the luminance frame on display
+`kLuminanceDelayMs` = 27 ms after it (`LuminanceTrack` in `FrameDumpImport.cpp`), read in step
+with the dump, one frame ahead. Measured on `stargat5` as the variance of the brightness
+within each shade of a frame: 480 at 0 ms, 113 at 20, 57 at 26, 53 at 27 and 28, 60 at 30,
+193 at 40. The delay follows from the filters (all 15 Hz) and should hold for other hardware
+(WPC by the numbers: 25 ms); only `stargat5` was measured. The zip with both dumps imports in
+1.7 s (551 MB uncompressed).
+
 **Reader** (`core/import/FrameDumpReader`): streaming over a 64 KB buffer, one frame in memory;
 `smb3.txt` in 0.22 s at 1.7 MB peak. Strict: any other line is an error with its line (and
 column); frames of mixed sizes are an error; a dump that ends inside its last frame drops that

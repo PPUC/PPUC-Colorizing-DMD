@@ -19,6 +19,26 @@ namespace {
 
 constexpr std::size_t kBufferBytes = 1u << 16;
 
+bool endsWithNoCase(const std::string& text, const std::string& lowerEnd)
+{
+    if (text.size() < lowerEnd.size()) {
+        return false;
+    }
+    return std::equal(lowerEnd.begin(), lowerEnd.end(), text.end() - static_cast<std::ptrdiff_t>(
+                                                                         lowerEnd.size()),
+                      [](char end, char character) {
+                          return end == static_cast<char>(
+                                            std::tolower(static_cast<unsigned char>(character)));
+                      });
+}
+
+bool isZipMagic(const unsigned char* magic, std::streamsize got)
+{
+    // A local file header, or the end record of a zip without entries.
+    return got == 4 && magic[0] == 'P' && magic[1] == 'K' &&
+           ((magic[2] == 3 && magic[3] == 4) || (magic[2] == 5 && magic[3] == 6));
+}
+
 // The streams below own what they read from.
 class OwningStream final : public std::istream {
 public:
@@ -155,13 +175,14 @@ public:
     ZipEntryBuffer(const ZipEntryBuffer&) = delete;
     ZipEntryBuffer& operator=(const ZipEntryBuffer&) = delete;
 
-    // Opens the first ".txt" entry, or the first file; false when there is none.
-    bool openEntry(std::string& name, uint64_t& size, std::string& error)
+    // Opens the entry of that kind (DumpFile.h); false when there is none.
+    bool openEntry(DumpFileKind kind, std::string& name, uint64_t& size, std::string& error)
     {
         if (!m_zipOpen) {
             error = "the zip file cannot be read";
             return false;
         }
+        const bool luminance = kind == DumpFileKind::Luminance;
         const mz_uint count = mz_zip_reader_get_num_files(&m_zip);
         std::optional<mz_uint> chosen;
         for (mz_uint index = 0; index < count; ++index) {
@@ -172,22 +193,22 @@ public:
             if (!mz_zip_reader_file_stat(&m_zip, index, &stat)) {
                 continue;
             }
-            std::string entry = stat.m_filename;
-            std::string lower = entry;
-            std::transform(lower.begin(), lower.end(), lower.begin(),
-                           [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-            const bool text = lower.size() >= 4 && lower.compare(lower.size() - 4, 4, ".txt") == 0;
-            if (!chosen || text) {
+            const std::string entry = stat.m_filename;
+            const bool text = endsWithNoCase(entry, ".txt");
+            const bool wanted = text && endsWithNoCase(entry, ".lum.txt") == luminance;
+            // Without a ".txt" entry the first file is the dump.
+            if (wanted || (!chosen && !luminance && !text)) {
                 chosen = index;
                 name = entry;
                 size = stat.m_uncomp_size;
             }
-            if (text) {
+            if (wanted) {
                 break;
             }
         }
         if (!chosen) {
-            error = "the zip file holds no dump";
+            error = luminance ? "the zip file holds no luminance dump (.lum.txt)"
+                              : "the zip file holds no dump";
             return false;
         }
         m_entry = mz_zip_reader_extract_iter_new(&m_zip, *chosen, 0);
@@ -235,7 +256,7 @@ private:
 
 }  // namespace
 
-DumpFile openDumpFile(const std::string& path)
+DumpFile openDumpFile(const std::string& path, DumpFileKind kind)
 {
     DumpFile result;
     auto file = std::make_unique<std::ifstream>(platform::pathFromUtf8(path), std::ios::binary);
@@ -272,12 +293,10 @@ DumpFile openDumpFile(const std::string& path)
         result.stream = std::make_unique<OwningStream>(std::move(buffer));
         return result;
     }
-    // A local file header, or the end record of a zip without entries.
-    if (got == 4 && magic[0] == 'P' && magic[1] == 'K' &&
-        ((magic[2] == 3 && magic[3] == 4) || (magic[2] == 5 && magic[3] == 6))) {
+    if (isZipMagic(magic, got)) {
         auto buffer =
             std::make_unique<ZipEntryBuffer>(std::move(file), static_cast<uint64_t>(fileSize));
-        if (!buffer->openEntry(result.entryName, result.sizeBytes, result.error)) {
+        if (!buffer->openEntry(kind, result.entryName, result.sizeBytes, result.error)) {
             return result;
         }
         result.stream = std::make_unique<OwningStream>(std::move(buffer));
@@ -286,6 +305,34 @@ DumpFile openDumpFile(const std::string& path)
     result.sizeBytes = fileSize > 0 ? static_cast<uint64_t>(fileSize) : 0;
     result.stream = std::move(file);
     return result;
+}
+
+std::string luminanceDumpFor(const std::string& dumpPath)
+{
+    {
+        std::ifstream file(platform::pathFromUtf8(dumpPath), std::ios::binary);
+        unsigned char magic[4] = {};
+        file.read(reinterpret_cast<char*>(magic), 4);
+        if (isZipMagic(magic, file.gcount())) {
+            file.close();
+            return openDumpFile(dumpPath, DumpFileKind::Luminance).ok() ? dumpPath
+                                                                        : std::string();
+        }
+    }
+    const std::size_t separator = dumpPath.find_last_of("/\\");
+    const std::size_t nameBegin = separator == std::string::npos ? 0 : separator + 1;
+    std::string lower = dumpPath;
+    std::transform(lower.begin(), lower.end(), lower.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    const std::size_t extension = lower.rfind(".txt");
+    if (extension == std::string::npos || extension < nameBegin ||
+        endsWithNoCase(dumpPath.substr(0, extension), ".lum")) {
+        return {};
+    }
+    std::string candidate = dumpPath;
+    candidate.insert(extension, ".lum");
+    return std::ifstream(platform::pathFromUtf8(candidate), std::ios::binary) ? candidate
+                                                                             : std::string();
 }
 
 }  // namespace colorizing::importing

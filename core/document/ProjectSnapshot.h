@@ -118,6 +118,15 @@ void discardExtraPlane(ProjectSnapshot& snapshot);
     uint32_t colorCount,
     IndexedFrame original,
     uint32_t durationMs);
+// The same frame with picture, of the size of the ROM frame, as its picture on the native
+// plane in place of the original in the plain original colors (a frame of a dump that came
+// with a luminance dump). Throws std::invalid_argument also for a picture of another size.
+[[nodiscard]] ProjectFrameSnapshot makeFrameSnapshotWithPicture(
+    const render::ProjectGeometry& geometry,
+    uint32_t colorCount,
+    IndexedFrame original,
+    Rgb565Frame picture,
+    uint32_t durationMs);
 
 // Gives each frame of a scene its scene's frame duration: a project from before frames of
 // scenes had durations of their own played them at their scene's, whatever their duration

@@ -4007,6 +4007,23 @@ FrameRecord ProjectDocument::makeUncolorizedFrame(IndexedFrame original,
     return frame;
 }
 
+FrameRecord ProjectDocument::makeFrameWithPicture(IndexedFrame original,
+                                                  Rgb565Frame picture,
+                                                  uint32_t durationMs) const
+{
+    for (uint8_t shade : original.pixels) {
+        if (shade >= m_colorCount) {
+            throw std::invalid_argument("the original has a shade the project has no color for");
+        }
+    }
+    FrameRecord frame = frameRecord(makeFrameSnapshotWithPicture(
+        m_geometry, m_colorCount, std::move(original), std::move(picture), durationMs));
+    if (m_geometry.discardsExtraPlane()) {
+        dropDiscardedPlane(frame);
+    }
+    return frame;
+}
+
 SpriteRecord ProjectDocument::makeBlankSprite(std::string name) const
 {
     const Size spriteSize{static_cast<int>(kMaxSpriteWidth), static_cast<int>(kMaxSpriteHeight)};

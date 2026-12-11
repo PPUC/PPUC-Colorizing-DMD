@@ -31,10 +31,15 @@ Le dump doit correspondre au projet :
 Sinon, la boîte de dialogue indique pourquoi et ne propose rien à ajouter. (L'éditeur Win32 ne
 vérifie pas et endommage le projet.)
 
+Un dump de luminance peut être lu avec le dump ici aussi (`Dump de luminance`, voir "Créer un
+projet à partir d'un dump") : les frames ajoutées reçoivent ses images, les frames du projet ne
+sont pas touchées.
+
 Les nouvelles frames sont ajoutées derrière la dernière frame, dans l'ordre du dump, non
-colorisées comme les frames d'un nouveau projet. Les sections et les frames source des sprites
-restent où elles sont. L'ajout est une seule étape pour `Annuler`, qui retire exactement les
-frames ajoutées ; voir "Annuler et rétablir". Les frames ajoutées sont ensuite sélectionnées.
+colorisées comme les frames d'un nouveau projet ou avec leurs images du dump de luminance. Les
+sections et les frames source des sprites restent où elles sont. L'ajout est une seule étape
+pour `Annuler`, qui retire exactement les frames ajoutées ; voir "Annuler et rétablir". Les
+frames ajoutées sont ensuite sélectionnées.
 
 Le document ne doit pas changer tant que la boîte de dialogue est ouverte, c'est pourquoi elle
 est modale ; la lecture est arrêtée à son ouverture.

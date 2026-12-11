@@ -17,9 +17,9 @@ byte order mark at the start of the file are ignored.
 
 The dump may be compressed: a gzip file (`.gz`) or a zip archive (`.zip`) is decompressed while
 it is read, nothing is unpacked to disk. Which it is is told by the file's content, not its
-name. Of a zip the first file whose name ends in `.txt` is read, or its first file if none
-does. This holds wherever a dump is loaded: here, for `Add Frames From Dump...` and in the frame
-tester.
+name. Of a zip the first file whose name ends in `.txt` but not in `.lum.txt` (a luminance
+dump, see below) is read, or its first file if none ends in `.txt`. This holds wherever a dump
+is loaded: here, for `Add Frames From Dump...` and in the frame tester.
 
 All frames of a dump have the size of its first frame. Four sizes are accepted:
 
@@ -52,11 +52,51 @@ character it cannot read and takes the frames before it.)
 Reading does not load the file into memory; a dump of 100 MB is read in well under a second and
 only the frames that are kept are held.
 
+## The luminance dump
+
+libdmdutil can record a second dump of the same play, the luminance dump (`<name>.lum.txt`). It
+has the same layout with two hexadecimal digits per pixel: the brightness of the pixel, `00` to
+`FF`, as the display showed it, where the dump has the shade the machine sent. Read with the
+dump, it gives every frame of the project a picture: the brightness in grays, in place of the
+original in the plain original colors. What identifies a frame is still the frame of the dump.
+
+The luminance dump is optional (`Luminance dump` in the dialog). It is proposed when it comes
+with the dump:
+
+- the dump is a zip that also holds a file whose name ends in `.lum.txt`: the zip is both;
+- a file named like the dump with `.lum` before its `.txt` lies beside it (`game.txt` and
+  `game.lum.txt`, `game.txt.gz` and `game.lum.txt.gz`).
+
+It may be compressed like the dump, has to have frames of the dump's size, and is read as
+strictly; an error in it is shown as `luminance dump, line N: ...` and nothing is imported.
+
+The two dumps do not hold the same frames one by one. A display has one bit per pixel and makes
+its shades by lighting a pixel in some of its sub-frames (376 a second on a Gottlieb System 3,
+122 on WPC). PinMAME makes both pictures of these sub-frames: the frame of the dump counts the
+last few of them, the luminance frame is a low-pass filter over more of them (26 on Gottlieb,
+9 on WPC), which is the brightness the eye sees. The brightness changes with nearly every
+sub-frame while a picture comes and goes, so the luminance dump has more frames (a recording
+of `stargat5`: 16633 frames in the dump, 57928 in the luminance dump). Each luminance frame is
+a complete picture; they are not parts to be added up.
+
+Both dumps carry the times of the same clock, and that is how they are put together. The
+filter makes the luminance lag behind: it shows a picture about 27 ms after the dump has it. So
+a frame gets the luminance frame that was on display 27 ms after it, that is the last one with
+a time of at most the frame's plus 27 ms. Measured on the `stargat5` recording, the brightness
+within each shade of a frame is most even at this delay. A frame without a luminance frame
+that early gets the first one. Where the times of both dumps go back, a new recording starts
+in both.
+
+The filter and the removal of repeated frames look at the dump only, as without a luminance
+dump: the same frames are kept, and a frame that occurs several times gets the picture of the
+occurrence that is kept.
+
 ## The dialog
 
 After the file was chosen, the dialog reads it at once and shows
 
-- what it found: the frame size, 4 or 16 colors and the number of frames;
+- what it found: the frame size, 4 or 16 colors and the number of frames, and `pictures from
+  the luminance dump` if one is read with it;
 - what would be done: `N read, a duplicates, b too short, c with too many colors, e for the
   project`.
 
@@ -96,6 +136,8 @@ Nothing is changed before `Create Project` is pressed.
   was read again.
 - `Stop` ends the reading; so does closing the dialog. A bar shows how far it is.
 - `Choose...` takes another file.
+- `Luminance dump`: the luminance dump read with the dump, see above. Its `Choose...` takes a
+  file, `None` reads the dump without one. Either reads the dump again.
 
 The filter is applied in this order, as in the Win32 editor: duration, shades, repetition. A
 frame counted as too short is not counted for its shades.
@@ -103,8 +145,9 @@ frame counted as too short is not counted for its shades.
 ## The new project
 
 - Every frame is uncolorized: its picture is the original in the plain original colors (a ramp
-  from black to the brightest color), no comparison mask, no shape mode, no dynamic zone, no
-  background, no sprite, no trigger, no color rotation.
+  from black to the brightest color), or with a luminance dump the brightness of its luminance
+  frame in grays (in a project with 256x64 frames on the 256x64 plane), no comparison mask, no
+  shape mode, no dynamic zone, no background, no sprite, no trigger, no color rotation.
 - No comparison masks, sprites, backgrounds, sections or color sets. Palette 0 starts with the
   plain original colors, which are also the edit colors.
 - The file header is revision 20.

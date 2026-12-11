@@ -9,6 +9,7 @@
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLayout>
 #include <QLineEdit>
 #include <QProgressBar>
 #include <QPushButton>
@@ -18,6 +19,7 @@
 #include <QVBoxLayout>
 
 #include "RecentFolders.h"
+#include "import/DumpFile.h"
 
 namespace colorizing::app {
 
@@ -49,6 +51,10 @@ QString dumpFormatText(const importing::DumpImportResult& result)
                 : QCoreApplication::translate("DumpImportDialog", ", 4 colors (no shade above 3)");
     text += QCoreApplication::translate("DumpImportDialog", ", %1 frames")
                 .arg(number(result.counts.framesRead));
+    if (result.hasLuminance) {
+        text += QCoreApplication::translate("DumpImportDialog",
+                                            ", pictures from the luminance dump");
+    }
     if (result.truncatedFrameLine) {
         text += QCoreApplication::translate(
                     "DumpImportDialog",
@@ -107,6 +113,19 @@ DumpImportDialog::DumpImportDialog(Mode mode,
     auto* browseButton = new QPushButton(tr("Choose..."), this);
     browseButton->setToolTip(tr("Choose another frame dump file"));
     browseButton->setAutoDefault(false);
+    m_luminancePathEdit = new QLineEdit(this);
+    m_luminancePathEdit->setReadOnly(true);
+    m_luminancePathEdit->setPlaceholderText(tr("None: the frames are not colorized"));
+    m_luminancePathEdit->setToolTip(
+        tr("Luminance dump of the same recording (.lum.txt), or the zip file that holds both "
+           "dumps: each frame gets as its picture, in grays, the brightness the display showed "
+           "for it"));
+    auto* luminanceBrowseButton = new QPushButton(tr("Choose..."), this);
+    luminanceBrowseButton->setToolTip(tr("Choose the luminance dump file"));
+    luminanceBrowseButton->setAutoDefault(false);
+    m_noLuminanceButton = new QPushButton(tr("None"), this);
+    m_noLuminanceButton->setToolTip(tr("Read the dump without a luminance dump"));
+    m_noLuminanceButton->setAutoDefault(false);
     m_romNameEdit = new QLineEdit(this);
     m_romNameEdit->setMaxLength(static_cast<int>(importing::kMaxRomNameLength));
     m_romNameEdit->setToolTip(
@@ -174,10 +193,17 @@ DumpImportDialog::DumpImportDialog(Mode mode,
 
     auto* layout = new QVBoxLayout(this);
     auto* form = new QFormLayout();
+    // The macOS style keeps fields at their size hint otherwise: paths and buttons cut off.
+    form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     auto* pathLayout = new QHBoxLayout();
     pathLayout->addWidget(m_pathEdit, 1);
     pathLayout->addWidget(browseButton);
     form->addRow(tr("Dump"), pathLayout);
+    auto* luminanceLayout = new QHBoxLayout();
+    luminanceLayout->addWidget(m_luminancePathEdit, 1);
+    luminanceLayout->addWidget(luminanceBrowseButton);
+    luminanceLayout->addWidget(m_noLuminanceButton);
+    form->addRow(tr("Luminance dump"), luminanceLayout);
     if (!addsFrames) {
         form->addRow(tr("ROM name"), m_romNameEdit);
         form->addRow(QString(), m_romNameProblemLabel);
@@ -222,6 +248,10 @@ DumpImportDialog::DumpImportDialog(Mode mode,
         }
     });
     connect(browseButton, &QPushButton::clicked, this, [this]() { chooseFile(); });
+    connect(luminanceBrowseButton, &QPushButton::clicked, this,
+            [this]() { chooseLuminanceFile(); });
+    connect(m_noLuminanceButton, &QPushButton::clicked, this,
+            [this]() { setLuminancePath(QString()); });
     connect(m_analyzeButton, &QPushButton::clicked, this, [this]() { startAnalysis(); });
     connect(m_stopButton, &QPushButton::clicked, this, [this]() { stopAnalysis(); });
     connect(m_romNameEdit, &QLineEdit::textChanged, this, [this]() { updateControls(); });
@@ -255,11 +285,24 @@ DumpImportDialog::~DumpImportDialog()
 void DumpImportDialog::setDumpPath(const QString& path)
 {
     m_pathEdit->setText(path);
+    m_luminancePathEdit->setText(
+        QString::fromStdString(importing::luminanceDumpFor(path.toStdString())));
     if (m_mode == Mode::NewProject) {
         m_romNameEdit->setText(
             QString::fromStdString(importing::romNameFromDumpPath(path.toStdString())));
     }
     startAnalysis();
+}
+
+void DumpImportDialog::setLuminancePath(const QString& path)
+{
+    m_luminancePathEdit->setText(path);
+    startAnalysis();
+}
+
+QString DumpImportDialog::luminancePath() const
+{
+    return m_luminancePathEdit->text();
 }
 
 QString DumpImportDialog::dumpPath() const
@@ -323,6 +366,20 @@ void DumpImportDialog::chooseFile()
     }
 }
 
+void DumpImportDialog::chooseLuminanceFile()
+{
+    const QString shown = luminancePath().isEmpty() ? dumpPath() : luminancePath();
+    const QString path = QFileDialog::getOpenFileName(
+        this,
+        tr("Choose Luminance Dump"),
+        shown.isEmpty() ? RecentFolders::folder(RecentFolders::kFrameDumps, QString())
+                        : QFileInfo(shown).absolutePath(),
+        frameDumpFileFilter());
+    if (!path.isEmpty()) {
+        setLuminancePath(path);
+    }
+}
+
 void DumpImportDialog::startAnalysis()
 {
     stopAnalysis();
@@ -340,8 +397,9 @@ void DumpImportDialog::startAnalysis()
     m_workerResult = {};
     m_progressBar->setValue(0);
     const std::string path = dumpPath().toStdString();
+    const std::string luminance = luminancePath().toStdString();
     const importing::DumpImportOptions importOptions = options();
-    m_worker = std::thread([this, path, importOptions]() {
+    m_worker = std::thread([this, path, luminance, importOptions]() {
         uint64_t totalBytes = 0;
         // The total is known before the first byte is read.
         m_workerResult = importing::importFrameDumpFile(
@@ -351,7 +409,7 @@ void DumpImportDialog::startAnalysis()
                 m_bytesRead = bytesRead;
                 return !m_stopRequested.load();
             },
-            &totalBytes);
+            &totalBytes, luminance);
         m_workerDone = true;
     });
     m_pollTimer->start();
@@ -451,6 +509,7 @@ void DumpImportDialog::updateControls()
     const bool addsFrames = m_mode == Mode::AddFrames;
     m_analyzeButton->setEnabled(!running && !dumpPath().isEmpty());
     m_stopButton->setEnabled(running);
+    m_noLuminanceButton->setEnabled(!luminancePath().isEmpty());
     for (QWidget* option : {static_cast<QWidget*>(m_transitionalCheckBox),
                             static_cast<QWidget*>(m_shortFramesCheckBox),
                             static_cast<QWidget*>(m_colorsCheckBox),
@@ -482,6 +541,17 @@ void DumpImportDialog::updateControls()
     QPushButton* okButton = m_buttons->button(QDialogButtonBox::Ok);
     okButton->setEnabled(problem.isEmpty());
     okButton->setToolTip(problem);
+
+    // The texts below the options wrap, and a dialog that is too low for them squeezes the
+    // rows above: buttons and paths are cut off. That happens with a size kept from a
+    // version of the dialog with fewer rows, and with a long summary.
+    if (layout()) {
+        layout()->activate();
+        const int needed = layout()->totalHeightForWidth(width());
+        if (height() < needed) {
+            resize(width(), needed);
+        }
+    }
 }
 
 void DumpImportDialog::done(int result)

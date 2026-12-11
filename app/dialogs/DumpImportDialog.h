@@ -32,7 +32,9 @@ namespace colorizing::app {
 [[nodiscard]] QString frameDumpFileFilter();
 
 // The dialog of File -> New Project From Dump and File -> Add Frames From Dump: the dump
-// file, the import filter, and what the import would do before anything is done. Accepting
+// file, optionally the luminance dump of the same recording, whose frames become the pictures
+// of the frames (importing::importFrameDump()), the import filter, and what the import would
+// do before anything is done. Accepting
 // it changes nothing; the owner takes the frames with takeResult().
 //
 // The dump is read by a worker thread that runs the Qt-free importing::importFrameDumpFile()
@@ -55,9 +57,13 @@ public:
                      QWidget* parent = nullptr);
     ~DumpImportDialog() override;
 
-    // Sets the file, proposes the ROM name of a new project and starts reading.
+    // Sets the file, proposes the ROM name of a new project and the luminance dump that
+    // belongs to the file (importing::luminanceDumpFor()), and starts reading.
     void setDumpPath(const QString& path);
     [[nodiscard]] QString dumpPath() const;
+    // Sets the luminance dump, none for an empty path, and starts reading.
+    void setLuminancePath(const QString& path);
+    [[nodiscard]] QString luminancePath() const;
     void setRomName(const QString& name);
     [[nodiscard]] QString romName() const;
     // What the option controls show; changing them makes a shown result stale.
@@ -84,6 +90,7 @@ protected:
 
 private:
     void chooseFile();
+    void chooseLuminanceFile();
     void finishAnalysis();
     void markStale();
     void updateControls();
@@ -91,6 +98,8 @@ private:
     Mode m_mode;
     const document::ProjectDocument* m_project = nullptr;
     QLineEdit* m_pathEdit = nullptr;
+    QLineEdit* m_luminancePathEdit = nullptr;
+    QPushButton* m_noLuminanceButton = nullptr;
     QLineEdit* m_romNameEdit = nullptr;
     QLabel* m_romNameProblemLabel = nullptr;
     QCheckBox* m_shortFramesCheckBox = nullptr;

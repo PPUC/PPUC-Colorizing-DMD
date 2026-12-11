@@ -9,7 +9,7 @@ namespace colorizing::importing {
 namespace {
 
 constexpr std::size_t kBufferBytes = 1 << 16;
-// The longest valid line is a row of 256 digits.
+// The longest valid line is a row of 256 pixels of a luminance dump, 512 digits.
 constexpr std::size_t kMaxLineBytes = 1024;
 constexpr int kMaxRows = 64;
 constexpr int kPaddedRows = 32;
@@ -67,11 +67,16 @@ std::string characterText(char character)
 
 std::string DumpError::text() const
 {
-    return line == 0 ? message : "line " + std::to_string(line) + ": " + message;
+    const std::string where = line == 0 ? std::string() : "line " + std::to_string(line);
+    if (inLuminanceDump) {
+        return "luminance dump" + (where.empty() ? std::string() : ", " + where) + ": " + message;
+    }
+    return where.empty() ? message : where + ": " + message;
 }
 
-FrameDumpReader::FrameDumpReader(std::istream& stream)
+FrameDumpReader::FrameDumpReader(std::istream& stream, DumpPixelFormat format)
     : m_stream(stream)
+    , m_digitsPerPixel(format == DumpPixelFormat::Luminance ? 2 : 1)
     , m_buffer(kBufferBytes)
 {
 }
@@ -207,9 +212,25 @@ FrameDumpReader::LineKind FrameDumpReader::classify(std::string_view line, uint3
 
 std::optional<std::size_t> FrameDumpReader::decodeRow(std::string_view line,
                                                       uint8_t* target,
-                                                      uint16_t& usedShades)
+                                                      uint16_t& usedShades) const
 {
     const std::array<uint8_t, 256>& table = digitTable();
+    if (m_digitsPerPixel == 2) {
+        // A digit without its second one, at the end of a row that is too short, is left out:
+        // the caller reports the length of the row.
+        for (std::size_t column = 0; column + 1 < line.size(); column += 2) {
+            const uint8_t high = table[static_cast<unsigned char>(line[column])];
+            if (high == kNoDigit) {
+                return column;
+            }
+            const uint8_t low = table[static_cast<unsigned char>(line[column + 1])];
+            if (low == kNoDigit) {
+                return column + 1;
+            }
+            target[column / 2] = static_cast<uint8_t>((high << 4) | low);
+        }
+        return std::nullopt;
+    }
     for (std::size_t column = 0; column < line.size(); ++column) {
         const uint8_t digit = table[static_cast<unsigned char>(line[column])];
         if (digit == kNoDigit) {
@@ -281,7 +302,9 @@ void FrameDumpReader::store(DumpFrame& frame, const std::vector<uint8_t>& rows) 
 
 FrameDumpReader::Status FrameDumpReader::readFirstFrame(DumpFrame& frame, std::size_t frameLine)
 {
+    // In digits: m_digitsPerPixel for each pixel.
     std::size_t width = 0;
+    const std::size_t digitsPerPixel = m_digitsPerPixel;
     int height = 0;
     bool endedByBlankLine = false;
     m_rows.clear();
@@ -305,9 +328,18 @@ FrameDumpReader::Status FrameDumpReader::readFirstFrame(DumpFrame& frame, std::s
         }
         const std::size_t rowLine = m_line;
         if (width == 0) {
-            if (line.size() != 128 && line.size() != 192 && line.size() != 256) {
-                return fail(rowLine, "the first row has " + std::to_string(line.size()) +
-                                         " characters; frames are 128, 192 or 256 pixels wide");
+            const std::size_t pixels = line.size() / digitsPerPixel;
+            if (line.size() % digitsPerPixel != 0 ||
+                (pixels != 128 && pixels != 192 && pixels != 256)) {
+                std::string message = "the first row has " + std::to_string(line.size()) +
+                                      " characters; frames are 128, 192 or 256 pixels wide";
+                if (digitsPerPixel == 2) {
+                    message += ", with two digits per pixel in a luminance dump";
+                } else if (line.size() == 384 || line.size() == 512) {
+                    message += ". This looks like a luminance dump, which has two digits per "
+                               "pixel";
+                }
+                return fail(rowLine, std::move(message));
             }
             width = line.size();
         }
@@ -315,8 +347,8 @@ FrameDumpReader::Status FrameDumpReader::readFirstFrame(DumpFrame& frame, std::s
             return fail(rowLine, "the first frame has more than " + std::to_string(kMaxRows) +
                                      " rows");
         }
-        m_rows.resize(m_rows.size() + width);
-        uint8_t* target = m_rows.data() + m_rows.size() - width;
+        m_rows.resize(m_rows.size() + width / digitsPerPixel);
+        uint8_t* target = m_rows.data() + m_rows.size() - width / digitsPerPixel;
         const std::string_view digits = line.substr(0, std::min(line.size(), width));
         const std::optional<std::size_t> badColumn = decodeRow(digits, target, frame.usedShades);
         if (badColumn) {
@@ -336,7 +368,8 @@ FrameDumpReader::Status FrameDumpReader::readFirstFrame(DumpFrame& frame, std::s
         ++height;
     }
 
-    if (!isSupportedSize(static_cast<int>(width), height)) {
+    const int pixelWidth = static_cast<int>(width / digitsPerPixel);
+    if (!isSupportedSize(pixelWidth, height)) {
         const std::size_t endLine = m_line;
         // A dump that ends inside its first frame holds no frame at all.
         if (!m_pendingTimecode && (!endedByBlankLine || restIsBlank())) {
@@ -346,10 +379,14 @@ FrameDumpReader::Status FrameDumpReader::readFirstFrame(DumpFrame& frame, std::s
             return fail(endLine, "the frame that starts at line " + std::to_string(frameLine) +
                                      " has no rows");
         }
-        return fail(frameLine, "the first frame is " + sizeText(static_cast<int>(width), height) +
-                                   "; supported are 128x16, 128x32, 192x64 and 256x64");
+        std::string message = "the first frame is " + sizeText(pixelWidth, height) +
+                              "; supported are 128x16, 128x32, 192x64 and 256x64";
+        if (digitsPerPixel == 1 && isSupportedSize(pixelWidth / 2, height)) {
+            message += ". This looks like a luminance dump, which has two digits per pixel";
+        }
+        return fail(frameLine, std::move(message));
     }
-    m_dumpFrameSize = render::Size{static_cast<int>(width), height};
+    m_dumpFrameSize = render::Size{pixelWidth, height};
     store(frame, m_rows);
     return Status::Frame;
 }
@@ -357,9 +394,11 @@ FrameDumpReader::Status FrameDumpReader::readFirstFrame(DumpFrame& frame, std::s
 FrameDumpReader::Status FrameDumpReader::readFollowingFrame(DumpFrame& frame,
                                                             std::size_t frameLine)
 {
-    const auto width = static_cast<std::size_t>(m_dumpFrameSize.width);
+    const auto pixelWidth = static_cast<std::size_t>(m_dumpFrameSize.width);
+    // In digits.
+    const std::size_t width = pixelWidth * m_digitsPerPixel;
     const int height = m_dumpFrameSize.height;
-    m_rows.resize(width * static_cast<std::size_t>(height));
+    m_rows.resize(pixelWidth * static_cast<std::size_t>(height));
     std::string_view line;
     for (int row = 0; row < height; ++row) {
         if (!readLine(line)) {
@@ -378,7 +417,7 @@ FrameDumpReader::Status FrameDumpReader::readFollowingFrame(DumpFrame& frame,
         }
         const std::string_view digits = line.substr(0, std::min(line.size(), width));
         const std::optional<std::size_t> badColumn =
-            decodeRow(digits, m_rows.data() + static_cast<std::size_t>(row) * width,
+            decodeRow(digits, m_rows.data() + static_cast<std::size_t>(row) * pixelWidth,
                       frame.usedShades);
         if (badColumn) {
             const char bad = line[*badColumn];
@@ -394,7 +433,7 @@ FrameDumpReader::Status FrameDumpReader::readFollowingFrame(DumpFrame& frame,
                 return endTruncated(frameLine);
             }
             return fail(rowLine, "the row has " + std::to_string(length) + " digits, the frames "
-                                     "of this dump are " + std::to_string(width) +
+                                     "of this dump are " + std::to_string(pixelWidth) +
                                      " pixels wide; frames of different sizes in one dump are "
                                      "not supported");
         }
@@ -427,7 +466,8 @@ FrameDumpReader::Status FrameDumpReader::next(DumpFrame& frame)
                 continue;
             }
             if (hasFrameSize() &&
-                line.size() == static_cast<std::size_t>(m_dumpFrameSize.width)) {
+                line.size() ==
+                    static_cast<std::size_t>(m_dumpFrameSize.width) * m_digitsPerPixel) {
                 return fail(m_line, "a row follows the " +
                                         std::to_string(m_dumpFrameSize.height) +
                                         " rows of a frame; frames of different sizes in one "

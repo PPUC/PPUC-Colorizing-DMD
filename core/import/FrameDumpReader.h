@@ -20,21 +20,37 @@ namespace colorizing::importing {
 // The frames of a dump have one size, that of its first frame: 128x32, 192x64 or 256x64 as
 // they are, or 128x16, which is stored in the middle of a 128x32 frame with 8 blank rows
 // above and below.
+//
+// A luminance dump (".lum.txt", written by libdmdutil beside the dump of the same recording)
+// has the same layout with two hexadecimal digits per pixel: its brightness, 0 to 255, as the
+// display showed it. Its frames have timecodes of the same clock, but are not the frames of
+// the dump one by one: the brightness of a pixel changes more often than its shade.
+
+enum class DumpPixelFormat {
+    // One digit per pixel, its shade.
+    Shade,
+    // Two digits per pixel, its brightness.
+    Luminance,
+};
 
 struct DumpError {
     std::string message;
     // 1-based; 0 when the error is not about a line.
     std::size_t line = 0;
+    // The error is about the luminance dump read beside the dump.
+    bool inLuminanceDump = false;
 
-    // "line 12: ..."
+    // "line 12: ...", "luminance dump, line 12: ..."
     [[nodiscard]] std::string text() const;
 };
 
 struct DumpFrame {
-    // In the stored size, padded if the dump has 128x16 frames.
+    // In the stored size, padded if the dump has 128x16 frames. The shades of a dump, the
+    // brightnesses of a luminance dump.
     document::IndexedFrame pixels;
     uint32_t timecode = 0;
-    // Bit n is set if a pixel of the stored frame has shade n.
+    // Bit n is set if a pixel of the stored frame has shade n. Says nothing for a luminance
+    // dump.
     uint16_t usedShades = 0;
     // The line of the frame's timecode.
     std::size_t line = 0;
@@ -58,7 +74,8 @@ public:
     };
 
     // The stream has to be opened in binary mode and outlive the reader.
-    explicit FrameDumpReader(std::istream& stream);
+    explicit FrameDumpReader(std::istream& stream,
+                             DumpPixelFormat format = DumpPixelFormat::Shade);
 
     [[nodiscard]] Status next(DumpFrame& frame);
     [[nodiscard]] const DumpError& error() const;
@@ -89,9 +106,9 @@ private:
     [[nodiscard]] static LineKind classify(std::string_view line, uint32_t* timecode);
     // Decodes the digits of a row into target; the column of the first character that is
     // not a hexadecimal digit otherwise.
-    [[nodiscard]] static std::optional<std::size_t> decodeRow(std::string_view line,
-                                                              uint8_t* target,
-                                                              uint16_t& usedShades);
+    [[nodiscard]] std::optional<std::size_t> decodeRow(std::string_view line,
+                                                       uint8_t* target,
+                                                       uint16_t& usedShades) const;
     // Whether nothing but blank lines follows; reads to the end of the stream.
     [[nodiscard]] bool restIsBlank();
     // Whether no timecode line follows, i.e. no further frame; reads to the end of the stream.
@@ -103,6 +120,8 @@ private:
     void store(DumpFrame& frame, const std::vector<uint8_t>& rows) const;
 
     std::istream& m_stream;
+    // 1 or 2.
+    std::size_t m_digitsPerPixel = 1;
     std::vector<char> m_buffer;
     std::size_t m_bufferBegin = 0;
     std::size_t m_bufferEnd = 0;

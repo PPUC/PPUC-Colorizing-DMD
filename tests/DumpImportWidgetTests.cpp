@@ -11,6 +11,8 @@
 #include <QComboBox>
 #include <QDeadlineTimer>
 #include <QDialogButtonBox>
+#include <QFormLayout>
+#include <QLayout>
 #include <QDir>
 #include <QImage>
 #include <QLabel>
@@ -537,6 +539,110 @@ void testDumpImportDialog()
     }
 }
 
+// A luminance frame of 128x32 with one brightness.
+std::string luminanceFrameText(uint32_t timecode, int brightness)
+{
+    static const char digits[] = "0123456789abcdef";
+    std::string text = "0x";
+    for (int shift = 28; shift >= 0; shift -= 4) {
+        text += digits[(timecode >> shift) & 0xf];
+    }
+    text += "\r\n";
+    for (int y = 0; y < 32; ++y) {
+        for (int x = 0; x < 128; ++x) {
+            text += digits[brightness >> 4];
+            text += digits[brightness & 0xf];
+        }
+        text += "\r\n";
+    }
+    return text + "\r\n";
+}
+
+// The luminance dump of the dialog: proposed when it lies beside the dump, chosen and taken
+// away by hand, and read with the dump.
+void testDumpImportDialogLuminance()
+{
+    QTemporaryDir directory;
+    expect(directory.isValid(), "a temporary directory");
+    const std::string dump = frameText(1000, pattern(1)) + frameText(1040, pattern(2));
+    const std::string luminance = luminanceFrameText(1000, 0x20) +
+                                  luminanceFrameText(1020, 0x40) +
+                                  luminanceFrameText(1040, 0x80);
+    const QString alonePath = writeFile(directory, "alone.txt", dump);
+    const QString pairedPath = writeFile(directory, "paired.txt", dump);
+    const QString luminancePath = writeFile(directory, "paired.lum.txt", luminance);
+
+    DumpImportDialog dialog(DumpImportDialog::Mode::NewProject, nullptr);
+    auto* noneButton = byTip<QPushButton>(dialog, "Read the dump without a luminance dump");
+    expect(dialog.findChild<QFormLayout*>() &&
+               dialog.findChild<QFormLayout*>()->fieldGrowthPolicy() ==
+                   QFormLayout::AllNonFixedFieldsGrow,
+           "the file rows take the width of the dialog in every style");
+    dialog.setDumpPath(alonePath);
+    dialog.waitForAnalysis();
+    expect(dialog.luminancePath().isEmpty() && !noneButton->isEnabled() && dialog.result() &&
+               !dialog.result()->hasLuminance,
+           "a dump alone is read without a luminance dump");
+
+    dialog.setDumpPath(pairedPath);
+    expect(dialog.luminancePath() == luminancePath && noneButton->isEnabled(),
+           "the luminance dump beside the dump is proposed");
+    dialog.waitForAnalysis();
+    expect(dialog.result() && dialog.result()->hasLuminance &&
+               dialog.result()->frames.size() == 2 &&
+               dialog.result()->frames[0].luminance.at(0) == 0x40 &&
+               dialog.result()->frames[1].luminance.at(0) == 0x80,
+           "the frames come with their luminance: " + dialog.acceptProblem().toStdString());
+    expect(colorizing::app::dumpFormatText(*dialog.result())
+               .contains(QLatin1String("pictures from the luminance dump")),
+           "the dialog says where the pictures come from");
+
+    noneButton->click();
+    expect(dialog.luminancePath().isEmpty() && dialog.isAnalysisRunning(),
+           "taking the luminance dump away reads the dump again");
+    dialog.waitForAnalysis();
+    expect(dialog.result() && !dialog.result()->hasLuminance &&
+               dialog.result()->frames[0].luminance.empty(),
+           "without the luminance dump the frames have none");
+
+    // The dump itself is no luminance dump.
+    dialog.setLuminancePath(alonePath);
+    dialog.waitForAnalysis();
+    expect(!dialog.result() &&
+               dialog.acceptProblem().startsWith(QLatin1String("luminance dump, line 2: ")),
+           "an error of the luminance dump is shown as one: " +
+               dialog.acceptProblem().toStdString());
+
+    {
+        // A dialog that opens lower than its content needs (the size kept from an earlier
+        // version with fewer rows) grows instead of squeezing its rows.
+        DumpImportDialog low(DumpImportDialog::Mode::NewProject, nullptr);
+        low.resize(520, 100);
+        low.setDumpPath(pairedPath);
+        low.waitForAnalysis();
+        const int needed = low.layout()->totalHeightForWidth(low.width());
+        expect(low.height() >= needed,
+               "the dialog is as high as its rows and summary need: " +
+                   std::to_string(low.height()) + " of " + std::to_string(needed));
+    }
+
+    // Frames added to a project get their pictures too.
+    ProjectDocument project = documentOf({pattern(1)});
+    DumpImportDialog addDialog(DumpImportDialog::Mode::AddFrames, &project);
+    addDialog.setDumpPath(pairedPath);
+    addDialog.waitForAnalysis();
+    expect(addDialog.luminancePath() == luminancePath && addDialog.result() &&
+               addDialog.result()->frames.size() == 1 &&
+               addDialog.result()->frames[0].luminance.at(0) == 0x80,
+           "the frame to add comes with its luminance");
+    colorizing::importing::DumpImportResult taken = addDialog.takeResult();
+    const std::vector<document::FrameRecord> records =
+        colorizing::importing::makeProjectFrames(project, std::move(taken));
+    expect(records.size() == 1 &&
+               records[0].colorizedSd.pixels[0] == colorizing::importing::grayRgb565(0x80),
+           "its picture is the luminance frame");
+}
+
 QImage renderWidget(FramePreviewWidget& widget)
 {
     QImage image(widget.size(), QImage::Format_ARGB32);
@@ -605,5 +711,6 @@ void runDumpImportWidgetTests()
     testDumpFileFilter();
     testSameFramesPanel();
     testDumpImportDialog();
+    testDumpImportDialogLuminance();
     testDifferenceOverlay();
 }
