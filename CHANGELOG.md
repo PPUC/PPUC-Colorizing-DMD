@@ -5,11 +5,10 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
-- The PuP tester runs VPX's current PUP plugin: packs for PinUP Player 2.0 (`usePuPDriver.ini`),
-  many fixes to labels, shadows, fades and playlists, and the editor decodes the pack's videos.
-
 ## 4.0.0
 
+- The PuP tester runs VPX's current PUP plugin: packs for PinUP Player 2.0 (`usePuPDriver.ini`),
+  many fixes to labels, shadows, fades and playlists, and the editor decodes the pack's videos.
 - DMD output uses libdmdutil 0.15.0, with its PIN2DMD support ported from dmd-extensions.
 - `Brightness...` changes the whole picture of the selected frames when no pixels are selected
   (issue #86), and in an ordinary project it can change the HD picture too, with
