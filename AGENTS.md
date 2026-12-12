@@ -90,7 +90,7 @@ A change is complete only with all of these, in the same commit:
   `.cRPX`) are only read and converted; nothing writes them. The tests of the readers work from
   the fixed files in `tests/fixtures/legacy` (its `README.md`). The cROM that libserum reads and
   the `.cROMc` export are written by `core/legacy`; that is not a project format.
-- Projects are made for libserum 2.9 and later only (`core/document/ProjectLimits.h`). The cROM
+- Projects are made for libserum 3.0 and later only (`core/document/ProjectLimits.h`). The cROM
   layout libserum reads changes only together with libserum, under a new cROM format version.
 - Keep repository text (code, commits, docs) technical.
 
@@ -98,7 +98,10 @@ A change is complete only with all of these, in the same commit:
 
 - Commit in small, self-contained steps with a message that says what changed and why. Add no
   AI co-author trailers.
-- The version is `project(... VERSION 3.99.x)` in `CMakeLists.txt`; the About dialog's test
-  comment in `app/dialogs/AboutDialog.h` names it too.
-- Raise the patch version before every push, in a commit of its own ("Bump the version to
-  3.99.x"). This does not touch the changelog. 4.0.0 will be the first release.
+- The version is `project(... VERSION 4.x.y)` in `CMakeLists.txt`; the About dialog's test
+  comment in `app/dialogs/AboutDialog.h` names it too. 4.0.0 is the first release.
+- The version is raised only for a release, in a commit of its own ("Bump the version to
+  4.0.1"); pushes between releases keep it. The release is the tag `v<version>` of that commit:
+  CI checks the tag against the version and makes a draft GitHub release of the packages, which
+  is published by hand. When the release is tagged, *Next version* of the changelog becomes its
+  section.

@@ -29,10 +29,10 @@ Autres fichiers :
 
 L'ouverture est vérifiée avec des projets de révision d'en-tête cROM 19, 20 et 21.
 
-## libserum 2.9
+## libserum 3.0
 
-Les projets sont faits pour libserum 2.9 et ultérieur (et la 3.0 à venir) : ce qu'un projet
-peut contenir est ce que cette libserum lit.
+Les projets sont faits pour libserum 3.0 et ultérieur : ce qu'un projet peut contenir est ce
+que cette libserum lit.
 
 | | |
 | --- | --- |
@@ -46,7 +46,7 @@ sprite par frame, et stocke les ID de sprite sur 16 bits ; un `.cROM` d'une vers
 plus récente que celles que connaît cet éditeur est refusé. Un projet de l'éditeur Win32 ou de
 libserum 2.8 (32 emplacements de sprite par frame) est ouvert comme un tel projet : chaque frame
 reçoit 128 emplacements, les nouveaux vides et cherchant dans toute la frame. Rien n'en est
-perdu. Les machines ont besoin de libserum 2.9 ou ultérieur pour le jouer.
+perdu. Les machines ont besoin de libserum 3.0 ou ultérieur pour le jouer.
 
 Les sprites fonctionnent exactement comme avant ; il peut seulement y en avoir davantage.
 Restez à 32 sprites par frame au plus : cela reste la recommandation, et chaque sprite de plus

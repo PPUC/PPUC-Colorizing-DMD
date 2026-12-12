@@ -223,21 +223,17 @@ centrées :
 `Fichier -> Exporter .cROMc...` écrit le fichier qu'une machine charge, `<rom>.cROMc`, proposé à
 côté du projet. libserum le produit à partir du projet.
 
-Le `.cROMc` est le seul fichier dont un joueur a besoin et le seul que libserum charge à partir
-de 2.99.14 (la ligne vers 3.0) : un `.cROM` ou un `.cRZ` dans le dossier de la colorisation n'est
-plus chargé, et le journal de libserum le signale. Publiez un `.cROMc` exporté par cet éditeur,
+Le `.cROMc` est le seul fichier dont un joueur a besoin et le seul que libserum 3.0 charge : un
+`.cROM` ou un `.cRZ` dans le dossier de la colorisation n'est plus chargé, et le journal de
+libserum le signale. Publiez un `.cROMc` exporté par cet éditeur,
 et demandez aux joueurs de retirer du dossier les anciens fichiers d'une colorisation. Les
 colorisations de Serum v1 (64 couleurs par frame, les projets de l'éditeur Win32 antérieurs au
 RGB565) ne sont plus jouées ; ouvrez un tel projet dans cet éditeur et exportez un `.cROMc`.
 
 Un `.cROMc` appartient à la libserum qui le produit : celle de l'éditeur
-(`Aide -> À propos de PPUC Colorizing DMD` la nomme), de la ligne qui suit 2.8. Une machine a
-besoin de libserum 2.9 ou ultérieur pour le charger ; libserum 2.8 ne peut pas le lire. Au sein
-de la ligne vers 3.0, le format change aussi : un `.cROMc` produit par cet éditeur stocke chaque
-frame d'une scène après la première de son groupe comme la différence avec la frame qui la
-précède, ce que lisent libserum 2.99.13 et ultérieur. Une machine avec une libserum plus
-ancienne ne peut pas le charger ; produisez à nouveau le `.cROMc` avec la libserum de la
-machine, ou mettez-la à jour.
+(`Aide -> À propos de PPUC Colorizing DMD` la nomme). Une machine a besoin de libserum 3.0 ou
+ultérieur pour le charger ; libserum 2.8 et les versions de développement antérieures à 3.0
+(2.99.x) ne peuvent pas le lire. Mettez à jour la libserum de la machine.
 
 - L'export est signé avec votre clé de signature, sauf si le projet le désactive, et le premier
   export signé ajoute l'avis de signature du projet ; voir "Signature".

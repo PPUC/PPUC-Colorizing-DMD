@@ -4562,6 +4562,10 @@ Utiliser Créer la frame %1.</translation>
         <translation>Un parcours guidé du dump de frames à la colorisation publiée, pour les nouveaux auteurs</translation>
     </message>
     <message>
+        <source>Write the project&apos;s .cROMc as libserum generates it on a machine (for projects made for libserum 3.0; one for 2.8 ships its .cRZ)</source>
+        <translation>Écrire le .cROMc du projet tel que libserum le génère sur une machine (pour les projets destinés à libserum 3.0 ; un projet pour 2.8 livre son .cRZ)</translation>
+    </message>
+    <message>
         <source>Undo &amp;Here</source>
         <translation>Annuler &amp;ici</translation>
     </message>
@@ -6151,7 +6155,7 @@ Utiliser Créer la frame %1.</translation>
     </message>
     <message>
         <source>Write the project&apos;s .cROMc as libserum generates it on a machine (for projects made for libserum 2.9; one for 2.8 ships its .cRZ)</source>
-        <translation>Écrire le .cROMc du projet tel que libserum le génère sur une machine (pour les projets destinés à libserum 2.9 ; un projet pour 2.8 livre son .cRZ)</translation>
+        <translation type="vanished">Écrire le .cROMc du projet tel que libserum le génère sur une machine (pour les projets destinés à libserum 2.9 ; un projet pour 2.8 livre son .cRZ)</translation>
     </message>
     <message>
         <source>Import &amp;Package...</source>

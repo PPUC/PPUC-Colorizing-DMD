@@ -19,7 +19,7 @@ Où :
 | Nouveau sprite, supprimer celui qui est sélectionné | `Nouveau` et `Supprimer` dans la section `Sprites` |
 
 Limites : au moins 1 frame et au plus 64 masques de comparaison, 65535 sprites et 65535
-arrière-plans (voir "Fichiers de projet", "libserum 2.9"). `Nouveau` est désactivé à la limite,
+arrière-plans (voir "Fichiers de projet", "libserum 3.0"). `Nouveau` est désactivé à la limite,
 `Supprimer` tant que rien n'est sélectionné, les deux entrées de frames tant qu'aucune frame
 n'est sélectionnée ou que le projet n'a qu'une seule frame.
 

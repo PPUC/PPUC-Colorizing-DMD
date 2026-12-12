@@ -29,7 +29,7 @@ Les joueurs placent le `.cROMc` dans le dossier de colorisation du jeu. Demandez
 de ce dossier les anciens fichiers d'une colorisation (`.cROM`, `.cRZ`) : libserum ne charge que
 le `.cROMc`.
 
-Un `.cROMc` nécessite libserum 2.9 ou plus récent sur la machine.
+Un `.cROMc` nécessite libserum 3.0 ou plus récent sur la machine.
 `Aide -> À propos de PPUC Colorizing DMD` nomme le libserum de l'éditeur.
 
 ## Signature

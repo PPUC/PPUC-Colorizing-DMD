@@ -24,7 +24,7 @@ backgrounds and sprites no frame uses are left out.
 Players put the `.cROMc` in the colorization folder of the game. Ask them to remove the old
 files of a colorization (`.cROM`, `.cRZ`) from that folder: libserum loads only the `.cROMc`.
 
-A `.cROMc` needs libserum 2.9 or later on the machine. `Help -> About PPUC Colorizing DMD` names
+A `.cROMc` needs libserum 3.0 or later on the machine. `Help -> About PPUC Colorizing DMD` names
 the editor's libserum.
 
 ## Signing

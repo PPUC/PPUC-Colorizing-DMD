@@ -5,7 +5,7 @@
 
 namespace colorizing::document {
 
-// What a project may hold: what libserum 2.9 and later read (cROM format version 1, header
+// What a project may hold: what libserum 3.0 and later read (cROM format version 1, header
 // revision 21, 16-bit sprite and background IDs). Projects are made for that libserum only;
 // projects of libserum 2.8 and the Win32 editor are read and get these limits.
 

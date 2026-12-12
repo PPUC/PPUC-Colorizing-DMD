@@ -198,7 +198,7 @@ Les contrôles :
   comme transparents.
 - Les emplacements d'attribution de sprites et les rectangles englobants de la frame courante sont
   affichés sous forme de texte.
-- Une frame a 128 emplacements de sprites (voir "Fichiers de projet", "libserum 2.9") ; restez à 32
+- Une frame a 128 emplacements de sprites (voir "Fichiers de projet", "libserum 3.0") ; restez à 32
   par frame partout où vous le pouvez. Chaque sprite supplémentaire allonge le temps dont libserum a
   besoin pour chaque frame, donc dépasser 32 est réservé à une frame isolée qui ne peut pas être
   faite autrement et ne doit jamais devenir une bonne pratique. Dans les anciens jeux Williams

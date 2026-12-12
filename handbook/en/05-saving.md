@@ -202,19 +202,15 @@ The parts lie 15 picture pixels apart with the same dot size, the narrower ones 
 `File -> Export .cROMc...` writes the file a machine loads, `<rom>.cROMc`, proposed beside the
 project. libserum makes it from the project.
 
-The `.cROMc` is the only file a player needs and the only one libserum loads from 2.99.14 on
-(the line towards 3.0): a `.cROM` or `.cRZ` in the colorization folder is not loaded any more,
-and libserum's log says so. Release a `.cROMc` exported by this editor, and ask players to
+The `.cROMc` is the only file a player needs and the only one libserum 3.0 loads: a `.cROM` or
+`.cRZ` in the colorization folder is not loaded any more, and libserum's log says so. Release a `.cROMc` exported by this editor, and ask players to
 remove the old files of a colorization from the folder. Colorizations of Serum v1 (64 colours
 per frame, the Win32 editor's projects before RGB565) do not play any more; open such a project
 in this editor and export a `.cROMc`.
 
 A `.cROMc` belongs to the libserum that makes it: the editor's own (`Help -> About PPUC
-Colorizing DMD` names it), of the line after 2.8. A machine needs libserum 2.9 or later to load
-it; libserum 2.8 cannot read it. Within the line towards 3.0 the format changes too: a `.cROMc`
-made by this editor stores each frame of a scene after the first of its group as the difference
-to the frame before it, which libserum 2.99.13 and later read. A machine with an older libserum
-cannot load it; make the `.cROMc` again with the machine's libserum, or update it.
+Colorizing DMD` names it). A machine needs libserum 3.0 or later to load it; libserum 2.8 and
+the development versions before 3.0 (2.99.x) cannot read it. Update the machine's libserum.
 
 - The export is signed with your signing key unless the project turns it off, and the first
   signed export adds the project's signing notice; see "Signing".

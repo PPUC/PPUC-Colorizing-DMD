@@ -45,7 +45,7 @@ one), and who changed them last.
 
 The import is one undo step. It also ends the undo histories of the frames it updated: their
 earlier edits can no longer be undone one by one. A package of an earlier version with 32
-sprite slots per frame gets the 128 of the project (see "Project Files", "libserum 2.9").
+sprite slots per frame gets the 128 of the project (see "Project Files", "libserum 3.0").
 
 With no project open, `Import Package...` makes a new project of the package, as `New Project From
 Dump` does of a dump: its frames with the masks, backgrounds, sprites, palettes and light effects

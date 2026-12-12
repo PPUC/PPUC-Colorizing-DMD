@@ -25,10 +25,10 @@ Other files:
 
 Opening is verified with cROM header revision 19, 20 and 21 projects.
 
-## libserum 2.9
+## libserum 3.0
 
-Projects are made for libserum 2.9 and later (and the 3.0 to come): what a project may hold is
-what that libserum reads.
+Projects are made for libserum 3.0 and later: what a project may hold is what that libserum
+reads.
 
 | | |
 | --- | --- |
@@ -41,7 +41,7 @@ Format version 1 adds the format version and the number of sprite slots per fram
 and stores sprite IDs with 16 bits; a `.cROM` of a newer format version than this editor knows is
 refused. A project of the Win32 editor or of libserum 2.8 (32 sprite slots per frame) is opened
 as such a project: every frame gets 128 slots, the new ones empty and searching the whole frame.
-Nothing of it is lost. The machines need libserum 2.9 or later to play it.
+Nothing of it is lost. The machines need libserum 3.0 or later to play it.
 
 The sprites work exactly as before; there may only be more of them. Stay within 32 sprites per
 frame: it remains the recommendation, and every sprite more costs libserum time on each frame.

@@ -50,7 +50,7 @@ dernier.
 L'import forme une seule étape d'annulation. Il met aussi fin aux historiques d'annulation des
 frames qu'il a mises à jour : leurs modifications antérieures ne peuvent plus être annulées une à
 une. Un paquet d'une version antérieure avec 32 emplacements de sprites par frame reçoit les 128 du
-projet (voir "Fichiers de projet", "libserum 2.9").
+projet (voir "Fichiers de projet", "libserum 3.0").
 
 Sans projet ouvert, `Importer un paquet...` crée un nouveau projet à partir du paquet, comme
 `Nouveau projet depuis un dump` le fait à partir d'un dump : ses frames avec les masques, les

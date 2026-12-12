@@ -3,7 +3,7 @@
 Un DMD PPUC peut piloter des bandes de LED autour des haut-parleurs du fronton (des "speaker
 lights" WS2812, jusqu'à quatre canaux ; en général le canal 1 est le haut-parleur gauche et le
 canal 2 le droit). Une colorisation peut y jouer des effets : une frame démarre un effet, une
-couleur fixe ou éteint un canal quand elle s'affiche. libserum 2.9 et versions ultérieures les
+couleur fixe ou éteint un canal quand elle s'affiche. libserum 3.0 et versions ultérieures les
 lisent dans la colorisation et les transmettent au DMD ; un libserum plus ancien les ignore. Le
 nombre de LED et le fait qu'une bande soit RGB ou RGBW se règlent sur le DMD lui-même (son menu),
 tout comme la luminosité.

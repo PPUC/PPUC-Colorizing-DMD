@@ -26,17 +26,19 @@ behaviour reference; what changed when, and why, is in the git history (commit m
   tests round-trip through the entries of a project file (`tests/ProjectTestFiles.h`). The `.cROM`/`.cRZ`/`.cRP`/`.cRPX` of 3.17.3 and of earlier versions of this
   editor are read and opened as converted (no project path, `m_sourcePath` names their files);
   nothing is written over or renamed. New project data goes into the project file.
-- **Projects are made for libserum 2.9 only (owner decision 2026-10-26):** there is no
+- **Projects are made for libserum 3.0 only (owner decision 2026-10-26; "libserum 2.9" in
+  older notes and comments is the line released as 3.0.0):** there is no
   per-project libserum target any more. `document/ProjectLimits.h` holds the limits (128 sprite
   slots per frame, 65535 sprites and backgrounds, cROM format version 1, header revision 21);
   a project of the Win32 editor or of libserum 2.8 is opened with its 32 slots per frame filled
-  up to 128 (`ProjectDocument::fromSnapshot()`). Machines need libserum 2.9 or later.
+  up to 128 (`ProjectDocument::fromSnapshot()`). Machines need libserum 3.0 or later.
 - **Memory and save speed** matter: authors use large projects on ordinary machines (8 GB). See
   "Memory, load and save (2026-10-14)".
-- **Commits and versions:** see AGENTS.md (small local commits, pushed on the owner's request
-  after a version bump of its own). libserum `master` is 2.99.x, the unstable line towards
-  3.0.0: its patch version rises once between pushes and the cROMc need not stay compatible
-  within it; `2.8.x` is the stable branch. From 2.99.14 libserum loads `.cROMc` files only
+- **Commits and versions:** see AGENTS.md (small local commits, pushed on the owner's request;
+  the editor's version rises only for a release, 4.0.0 is the first). libserum `master` is the
+  stable 3.0.x line, released as 3.0.0: its patch version rises once between pushes, and the
+  cROMc of 3.0.0 (concentrate version 23) stays readable; `2.8.x` is the earlier stable branch.
+  From 2.99.14 libserum loads `.cROMc` files only
   (no `.cROM`/`.cRZ`, no Serum v1, no `pup.csv`/`scaling.txt` beside the cROMc, no
   `Serum_LoadFromMemory*`/`Serum_LoadFromCallback`/`Serum_CRZ_*`/`Serum_SetGenerateCRomC`):
   the editor hands it projects through the builder API only, puts scenes and scaling into the
@@ -69,7 +71,8 @@ behaviour reference; what changed when, and why, is in the git history (commit m
 ## Repositories and branches
 
 - `ColorizingDMD`, branch `main`. The Win32 editor is at the tag `v3.17.3`.
-- `../libserum` (`PPUC/libserum`): `master` (2.99.x) for the editor, `2.8.x` stable. The editor
+- `../libserum` (`PPUC/libserum`): `master` (3.0.x) for the editor, `2.8.x` the earlier stable
+  line. The editor
   links it statically from the sibling checkout (`COLORIZINGDMD_LIBSERUM_DIR`); CI pins the
   commit (`LIBSERUM_SHA` in `.github/workflows/qt-editor.yml`).
 

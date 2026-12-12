@@ -757,7 +757,7 @@ void MainWindow::createActions()
         withShortcutId(fileMenu->addAction(tr("Export .cRO&Mc...")), "export-cromc");
     exportCromcAction->setToolTip(
         tr("Write the project's .cROMc as libserum generates it on a machine (for projects "
-           "made for libserum 2.9; one for 2.8 ships its .cRZ)"));
+           "made for libserum 3.0; one for 2.8 ships its .cRZ)"));
     connect(exportCromcAction, &QAction::triggered, this, [this]() {
         exportCromc();
     });

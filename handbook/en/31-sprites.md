@@ -173,7 +173,7 @@ The controls:
   button is still disabled.
 - Rectangle capture without a capture selection still treats black original pixels as transparent.
 - The current frame's sprite assignment slots and bounding boxes are shown as text.
-- A frame has 128 sprite slots (see "Project Files", "libserum 2.9"); stay within 32 per frame
+- A frame has 128 sprite slots (see "Project Files", "libserum 3.0"); stay within 32 per frame
   wherever you can. Every sprite more adds to the time libserum needs for each frame, so going past
   32 is for a single frame that cannot be done otherwise and should never become best practice. In
   the old Williams System 3 to 6 games, such as Flash, a few milliseconds of latency do not hurt;
