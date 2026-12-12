@@ -31,7 +31,7 @@ env:
   # Serum_CRZ_* API, Serum_LoadFromMemory and the dynamic-shadow rotation fix: c8d8166 or later.
   # Pinned to the release v3.0.0.
   LIBSERUM_REPOSITORY: PPUC/libserum
-  LIBSERUM_SHA: 9988e5e957d29d582ca674667f220aa7377ab737
+  LIBSERUM_SHA: 244096ecb8fa694befbe139cee3b32934cab79cd
   # libdmdutil (DMD output) is built as a shared library without colorization, with its
   # dependencies, and shipped with VPX's DMDUtil plugin, which the editor builds against it and
   # hosts; see packaging/build-libdmdutil.sh and app/vpx/CMakeLists.txt.
