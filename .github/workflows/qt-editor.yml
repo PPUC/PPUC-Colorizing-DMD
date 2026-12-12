@@ -485,6 +485,19 @@ jobs:
       - name: List the packages
         run: find dist -type f -exec ls -l {} +
 
+      # A tag set again (deleted and pushed anew) would otherwise get a second draft beside
+      # the first: the release action finds no draft by its tag. Published releases stay.
+      - name: Remove an earlier draft of the tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+            --jq ".[] | select(.draft and .tag_name == \"${GITHUB_REF_NAME}\") | .id" |
+            while read -r id; do
+              echo "Removing the earlier draft ${id} of ${GITHUB_REF_NAME}"
+              gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/${id}"
+            done
+
       - name: Create the draft release
         uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
         with:
