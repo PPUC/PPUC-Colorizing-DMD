@@ -20,6 +20,10 @@ screens, which the window draws one above the other.
 - `Trigger` and `Send Trigger` send any trigger ID by hand.
 - The list at the bottom shows the triggers sent, with the time, the last one first.
 
+PUP plays a pack as PinUP Player 1.5 does, or as PinUP Player 2.0 does when the pack has a
+`usePuPDriver.ini`. The editor decodes the pack's videos for PUP; a video that does not open
+shows as a message of `Media` in the plugin log.
+
 PUP's own messages (the pack it loads, missing files) are in `Help -> Plugin Log`.
 
 Not there yet: PUP's sound, and the triggers of the frame the Runtime view or the frame tester

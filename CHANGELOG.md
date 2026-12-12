@@ -5,6 +5,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- The PuP tester runs VPX's current PUP plugin: packs for PinUP Player 2.0 (`usePuPDriver.ini`),
+  many fixes to labels, shadows, fades and playlists, and the editor decodes the pack's videos.
+
 ## 4.0.0
 
 - DMD output uses libdmdutil 0.15.0, with its PIN2DMD support ported from dmd-extensions.

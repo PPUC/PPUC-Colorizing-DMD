@@ -13,8 +13,9 @@
 #
 # Sources are fetched and built in <prefix>-work, kept for the next run: a prefix built from
 # the same pins is left as it is. ffmpeg is built without its device and filter libraries,
-# which neither PUP nor the import uses. On Windows the ffmpeg DLLs get the suffix 64
-# (avcodec64-63.dll), the names PUP's LibAv.h loads, as in vpinball's own Windows builds.
+# which neither the decoding for PUP nor the import uses. On Windows the ffmpeg DLLs get the
+# suffix 64 (avcodec64-63.dll), the names VPX's decoder (src/media/LibAv.h, in libvpxhost's
+# vpxhost::media) loads, as in vpinball's own Windows builds.
 # Needs cmake, ninja or make, curl, git (SDL_image's and SDL_ttf's vendored sources) and, for
 # ffmpeg, make, nasm (not on arm64) and zlib's headers.
 

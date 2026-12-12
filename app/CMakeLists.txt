@@ -288,6 +288,7 @@ target_link_libraries(${COLORIZING_QT_V2_APP_NAME}
         colorizing_qt_v2_widgets
         Qt6::Widgets
 )
+colorizing_qt_v2_copy_media_runtime(${COLORIZING_QT_V2_APP_NAME})
 
 # The application icon: in the window (:/icons, main.cpp), in the .exe on Windows, in the
 # bundle on macOS. Made from packaging/icon/colorizingdmd-1024.png.

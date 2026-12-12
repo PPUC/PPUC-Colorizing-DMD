@@ -16,6 +16,25 @@ target_include_directories(colorizing_qt_v2_vpx PUBLIC "${PROJECT_SOURCE_DIR}/ap
 target_link_libraries(colorizing_qt_v2_vpx PUBLIC Qt6::Core Qt6::Gui PRIVATE colorizing_qt_v2_core)
 colorizing_qt_v2_enable_warnings(colorizing_qt_v2_vpx)
 
+# colorizing_qt_v2_copy_media_runtime(<target>): on Windows, the ffmpeg DLLs beside the target's
+# executable, where VPX's decoder in vpxhost::media opens them (under VPX's names, as
+# build-media-libs.sh names them). Elsewhere the executable links them. Defined before anything
+# returns, so that every executable can call it.
+function(colorizing_qt_v2_copy_media_runtime target)
+    get_property(media_prefix GLOBAL PROPERTY COLORIZINGDMD_VPX_MEDIA_PREFIX)
+    if(WIN32 AND media_prefix)
+        set(patterns)
+        foreach(lib avcodec avformat avutil swresample swscale)
+            list(APPEND patterns "${media_prefix}/bin/${lib}*.dll")
+        endforeach()
+        add_custom_command(TARGET ${target} POST_BUILD
+            COMMAND "${CMAKE_COMMAND}" "-DPATTERNS=$<JOIN:${patterns},$<COMMA>>"
+                    "-DDESTINATION=$<TARGET_FILE_DIR:${target}>"
+                    -P "${PROJECT_SOURCE_DIR}/app/vpx/CopyLibraries.cmake"
+            VERBATIM)
+    endif()
+endfunction()
+
 set(vpx_libvpxhost_dir "")
 set(vpx_vpinball_dir "")
 if(COLORIZINGDMD_LIBVPXHOST_DIR)
@@ -47,13 +66,41 @@ if(NOT EXISTS "${vpx_libvpxhost_dir}/include/vpxhost/PluginBus.h")
 endif()
 set(VPXHOST_VPINBALL_DIR "${vpx_vpinball_dir}" CACHE PATH "" FORCE)
 set(VPXHOST_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-add_subdirectory("${vpx_libvpxhost_dir}" "${CMAKE_BINARY_DIR}/libvpxhost" EXCLUDE_FROM_ALL)
-set_target_properties(vpxhost PROPERTIES COMPILE_WARNING_AS_ERROR OFF)
-if(MSVC)
-    target_compile_options(vpxhost PRIVATE /w)
+
+# Video for VPX's PUP plugin: since vpinball bc03310 PUP does not decode video itself, it asks
+# the host for a MediaAPI (plugins/MediaPlugin.h) and calls VPXPluginAPI::UpdateTextureFromFrame
+# for every frame. libvpxhost's vpxhost::media answers with VPX's own decoder, on the ffmpeg of
+# the media libraries (packaging/build-media-libs.sh), which the editor then links (Windows:
+# opens beside the executable).
+set(COLORIZINGDMD_MEDIA_PREFIX "" CACHE PATH
+    "Media libraries from packaging/build-media-libs.sh; empty builds without PuP")
+set(vpx_media_prefix "")
+if(COLORIZINGDMD_MEDIA_PREFIX)
+    get_filename_component(vpx_media_prefix "${COLORIZINGDMD_MEDIA_PREFIX}" ABSOLUTE)
+    if(NOT EXISTS "${vpx_vpinball_dir}/plugins/plugins/MediaPlugin.h")
+        message(FATAL_ERROR "The vpinball checkout '${vpx_vpinball_dir}' has no MediaPlugin.h: "
+            "PUP needs vpinball bc03310 or later with libvpxhost's vpxhost::media.")
+    endif()
+    set(VPXHOST_BUILD_MEDIA ON CACHE BOOL "" FORCE)
+    set(VPXHOST_FFMPEG_INCLUDE_DIR "${vpx_media_prefix}/include" CACHE PATH "" FORCE)
+    set(VPXHOST_FFMPEG_LIBRARY_DIR "${vpx_media_prefix}/lib" CACHE PATH "" FORCE)
 else()
-    target_compile_options(vpxhost PRIVATE -w)
+    set(VPXHOST_BUILD_MEDIA OFF CACHE BOOL "" FORCE)
 endif()
+
+add_subdirectory("${vpx_libvpxhost_dir}" "${CMAKE_BINARY_DIR}/libvpxhost" EXCLUDE_FROM_ALL)
+set(vpxhost_targets vpxhost)
+if(vpx_media_prefix)
+    list(APPEND vpxhost_targets vpxhost_media)
+endif()
+foreach(vpxhost_target ${vpxhost_targets})
+    set_target_properties(${vpxhost_target} PROPERTIES COMPILE_WARNING_AS_ERROR OFF)
+    if(MSVC)
+        target_compile_options(${vpxhost_target} PRIVATE /w)
+    else()
+        target_compile_options(${vpxhost_target} PRIVATE -w)
+    endif()
+endforeach()
 # Its include folders (and the plugin SDK's) are third-party headers here.
 get_target_property(vpxhost_include_dirs vpxhost INTERFACE_INCLUDE_DIRECTORIES)
 set_property(TARGET vpxhost APPEND PROPERTY
@@ -62,6 +109,12 @@ set_property(TARGET vpxhost APPEND PROPERTY
 set_target_properties(colorizing_qt_v2_vpx PROPERTIES CXX_STANDARD 20)
 target_link_libraries(colorizing_qt_v2_vpx PRIVATE vpxhost::vpxhost)
 target_compile_definitions(colorizing_qt_v2_vpx PRIVATE COLORIZINGDMD_HAS_VPX_PLUGINS)
+if(vpx_media_prefix)
+    target_link_libraries(colorizing_qt_v2_vpx PRIVATE vpxhost::media)
+    target_compile_definitions(colorizing_qt_v2_vpx PRIVATE COLORIZINGDMD_HAS_VPXHOST_MEDIA)
+    set_property(GLOBAL PROPERTY COLORIZINGDMD_VPX_MEDIA_PREFIX "${vpx_media_prefix}")
+    message(STATUS "Video for plugins: vpxhost::media on ffmpeg from ${vpx_media_prefix}")
+endif()
 # The editor API for plugins (plugin-api/ColorizingDMDPlugin.h, a C header on top of the SDK's
 # MsgPlugin.h). Public, so that tests can call it as a plugin does.
 target_include_directories(colorizing_qt_v2_vpx SYSTEM PUBLIC "${vpx_vpinball_dir}/plugins")
@@ -103,9 +156,11 @@ if(MSVC)
 else()
     target_compile_options(DMDUtilPlugin PRIVATE -w)
 endif()
+# third-party/include for PinMAME's plugin header (pinmame/PinMAMEPlugin.h, which CI fetches).
 target_include_directories(DMDUtilPlugin PRIVATE
     "${vpx_vpinball_dir}/plugins"
     "${dmdutil_prefix}/include"
+    "${vpx_vpinball_dir}/third-party/include"
 )
 target_link_libraries(DMDUtilPlugin PRIVATE "${COLORIZINGDMD_DMDUTIL_LIBRARY}")
 # The names plugin.cfg gives the library.
@@ -151,16 +206,14 @@ message(STATUS "DMD output: DMDUtil plugin with libdmdutil from ${dmdutil_prefix
 
 # ---- VPX's PUP plugin (Pin Up Player), for the PuP tester ----------------------------------
 # Built from the vpinball checkout against what packaging/build-media-libs.sh installs (SDL3,
-# SDL3_image, SDL3_ttf, ffmpeg, libpupdmd), into <build>/vpx-plugins/pup with its plugin.cfg and
-# those libraries. The same ffmpeg serves the
-# editor's movie clip import.
-set(COLORIZINGDMD_MEDIA_PREFIX "" CACHE PATH
-    "Media libraries from packaging/build-media-libs.sh; empty builds without PuP")
-if(NOT COLORIZINGDMD_MEDIA_PREFIX)
+# SDL3_image, SDL3_ttf, libpupdmd), into <build>/vpx-plugins/pup with its plugin.cfg and the
+# media libraries. The plugin's videos are decoded by the host (vpxhost::media, above); the
+# ffmpeg in the plugin's folder serves the editor's movie clip import.
+if(NOT vpx_media_prefix)
     message(STATUS "PuP: off (no COLORIZINGDMD_MEDIA_PREFIX)")
     return()
 endif()
-get_filename_component(media_prefix "${COLORIZINGDMD_MEDIA_PREFIX}" ABSOLUTE)
+set(media_prefix "${vpx_media_prefix}")
 if(NOT EXISTS "${media_prefix}/include/SDL3/SDL.h" OR
    NOT EXISTS "${media_prefix}/include/libavformat/avformat.h" OR
    NOT EXISTS "${media_prefix}/include/pupdmd.h")
@@ -204,13 +257,6 @@ find_library(pup_sdl3_ttf NAMES SDL3_ttf PATHS "${media_prefix}/lib" NO_DEFAULT_
 find_library(pup_pupdmd NAMES pupdmd pupdmd64 PATHS "${media_prefix}/lib" NO_DEFAULT_PATH
     REQUIRED)
 target_link_libraries(PUPPlugin PRIVATE ${pup_sdl3} ${pup_sdl3_image} ${pup_sdl3_ttf} ${pup_pupdmd})
-if(NOT WIN32)
-    # On Windows the plugin loads ffmpeg itself when it plays a video (LibAv.h).
-    foreach(lib avcodec avformat avutil swresample swscale)
-        find_library(pup_${lib} NAMES ${lib} PATHS "${media_prefix}/lib" NO_DEFAULT_PATH REQUIRED)
-        target_link_libraries(PUPPlugin PRIVATE ${pup_${lib}})
-    endforeach()
-endif()
 if(WIN32)
     set_target_properties(PUPPlugin PROPERTIES OUTPUT_NAME plugin-pup64)
 else()

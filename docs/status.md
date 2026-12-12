@@ -1373,8 +1373,7 @@ instability is no obstacle (the owner works with the plugin developers).
   until exit), plugin folder lookup (`COLORIZINGDMD_VPX_PLUGIN_DIR`, `plugins` beside the exe,
   `../PlugIns/vpx` in the bundle, `<build>/vpx-plugins`), then the user's plugin folder
   (`COLORIZINGDMD_USER_PLUGIN_DIR` or `<AppDataLocation>/plugins`, libvpxhost's
-  `AddPluginFolder`; the editor's folder wins on the same id; the editor's CI pins libvpxhost
-  ahead of ppuc for it); `vpx::DisplaySource`, a picture
+  `AddPluginFolder`; the editor's folder wins on the same id); `vpx::DisplaySource`, a picture
   offered as an SRGB565 `DisplaySrcId` (three buffers, reserved for 256x64, so a pointer a
   plugin thread got stays valid).
 - `app/DmdOutput` loads the `DMDUtil` plugin with the settings of the DMD Output dialog as
@@ -1384,16 +1383,15 @@ instability is no obstacle (the owner works with the plugin developers).
   request 2026-10-15): the canvas plane, native or extra, for ordinary projects; the Runtime
   view then renders both planes in one call (`RuntimeView::setOtherRows`, `PlaneRequest::Both`),
   the frame tester sends the plane asked for.
-- Build: `-DCOLORIZINGDMD_LIBVPXHOST_DIR` and `-DCOLORIZINGDMD_VPINBALL_DIR` (PPUC's vpinball
-  fork; only `plugins/plugins`, `plugins/dmdutil` and a few `third-party/include` headers are
-  used). With `COLORIZINGDMD_DMDUTIL_PREFIX` too, `app/vpx/CMakeLists.txt` builds
-  `plugins/dmdutil/DMDUtilPlugin.cpp` against the staged libdmdutil into
-  `<build>/vpx-plugins/dmdutil` with its `plugin.cfg` and libdmdutil's libraries. libdmdutil
-  comes from PPUC's fork and is built hardware-only (`ENABLE_SERUM`, `ENABLE_VNI` and
-  `ENABLE_PUP` off), as vpinball builds it: its colorizer is not used, and the editor's libserum
-  is the only one in the package (rpath
-  `@loader_path` / `$ORIGIN`; Windows: the loader adds the folder to the DLL path). CI pins
-  `LIBVPXHOST_SHA` and `VPINBALL_SHA` to ppuc's pins.
+- Build: `-DCOLORIZINGDMD_LIBVPXHOST_DIR` and `-DCOLORIZINGDMD_VPINBALL_DIR` (upstream vpinball at
+  ppuc's pin; only `plugins/plugins`, the plugins built here, `src/media` and a few
+  `third-party/include` headers are used). With `COLORIZINGDMD_DMDUTIL_PREFIX` too,
+  `app/vpx/CMakeLists.txt` builds `plugins/dmdutil/DMDUtilPlugin.cpp` against the staged libdmdutil
+  into `<build>/vpx-plugins/dmdutil` with its `plugin.cfg` and libdmdutil's libraries. libdmdutil
+  comes from upstream (vpinball/libdmdutil) and is built hardware-only (`ENABLE_SERUM`, `ENABLE_VNI`
+  and `ENABLE_PUP` off), as vpinball builds it: its colorizer is not used, and the editor's libserum
+  is the only one in the package (rpath `@loader_path` / `$ORIGIN`; Windows: the loader adds the
+  folder to the DLL path). CI pins `LIBVPXHOST_SHA` and `VPINBALL_SHA` to ppuc's pins.
 - The plugin needs macOS 13.3 (std::format), so the macOS deployment target is 13.3.
 - Packages ship `vpx-plugins` (`plugins/` beside the exe, `Contents/PlugIns/vpx`,
   `usr/bin/plugins` in the AppImage), and each packaging script runs the packaged app with the
@@ -1414,18 +1412,27 @@ instability is no obstacle (the owner works with the plugin developers).
   macOS, Linux and `windows-mingw` (not for plain `windows` without MSVC); ppuc does not build
   it on Windows. Hosting it also needs a renderer for PUP's screens and a game/controller on
   the bus (see ppuc's `src/MediaPluginHost.cpp`).
-- Built here (2026-10-15): `packaging/build-media-libs.sh <vpinball> <platform> <arch>
-  <prefix>` builds SDL3, SDL3_image, SDL3_ttf, ffmpeg and libpupdmd at vpinball's pins into a prefix
-  (ffmpeg: no avdevice/avfilter, `--disable-autodetect --enable-zlib` so nothing from the build
-  machine leaks in; Windows `--build-suffix=64` as PUP's LibAv.h loads it; work tree
+- Video decoding (2026-12-12): since vpinball bc03310 PUP (and FlexDMD) ask the host for a
+  `MediaAPI` (`plugins/MediaPlugin.h`) and call `VPXPluginAPI::UpdateTextureFromFrame` for every
+  frame. libvpxhost's `vpxhost::media` (`MediaService`, VPX's own `src/media/MediaPlayer.cpp`)
+  answers it; `vpx::Host` creates it with the bus, `PupHost` fills `UpdateTextureFromFrame` from
+  its frame pixels. The editor links that ffmpeg (macOS, Linux: macdeployqt and linuxdeploy put
+  it into the package's library folder); on Windows VPX's decoder opens the DLLs beside the exe
+  (`colorizing_qt_v2_copy_media_runtime`, `package-windows.sh`). The PUP plugin no longer links
+  ffmpeg; the copy in its folder only serves the movie clip import (`VideoClip`), so a package
+  carries ffmpeg twice. Open: let `VideoClip` use the editor's ffmpeg and drop the copy.
+- Built here (2026-10-15): `packaging/build-media-libs.sh <vpinball> <platform> <arch> <prefix>`
+  builds SDL3, SDL3_image, SDL3_ttf, ffmpeg and libpupdmd at vpinball's pins into a prefix (ffmpeg:
+  no avdevice/avfilter, `--disable-autodetect --enable-zlib` so nothing from the build machine leaks
+  in; Windows `--build-suffix=64` as VPX's decoder (`src/media/LibAv.h`) loads it; work tree
   `<prefix>-work`, skipped when `media-libs.txt` matches the pins). With
   `-DCOLORIZINGDMD_MEDIA_PREFIX`, `app/vpx/CMakeLists.txt` compiles `plugins/pup/*.cpp`, its
-  `DMDOverlay` and the helpers it takes from `plugins/nixie` and `plugins/plugins` from the
-  vpinball checkout (not vpinball's own CMake, which skips non-MSVC Windows) into
-  `<build>/vpx-plugins/pup` with plugin.cfg, the media libraries and libpupdmd (copied keeping
-  symbolic links, `CopyLibraries.cmake`). Listed as built in under Settings -> Plugins ("PuP
-  tester"). Verified on macOS: `--check-plugins` loads it. CI builds and caches the prefix
-  (key: vpinball SHA + script hash).
+  `DMDOverlay` and the helpers it takes from `plugins/nixie` and `plugins/plugins` from the vpinball
+  checkout (not vpinball's own CMake, which skips non-MSVC Windows) into `<build>/vpx-plugins/pup`
+  with plugin.cfg, the media libraries and libpupdmd (copied keeping symbolic links,
+  `CopyLibraries.cmake`). Listed as built in under Settings -> Plugins ("PuP tester"). Verified on
+  macOS: `--check-plugins` loads it. CI builds and caches the prefix (key: vpinball SHA + script
+  hash).
 - Movie clip import (2026-10-15): `File -> Import Movie Clip Into Selected Frames...`,
   `dialogs/MovieImportDialog` (start position, crop zone drawn on the picture, kept to the
   plane's proportions by default, the clip following the frames' durations as CDMD's or a fixed

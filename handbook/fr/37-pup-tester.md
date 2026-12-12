@@ -21,6 +21,10 @@ sur ses écrans topper, backglass et DMD, que la fenêtre dessine l'un au-dessus
 - `Déclencheur` et `Envoyer le déclencheur` envoient n'importe quel ID de déclencheur à la main.
 - La liste en bas montre les déclencheurs envoyés, avec l'heure, le dernier en premier.
 
+PUP joue un pack comme PinUP Player 1.5, ou comme PinUP Player 2.0 quand le pack contient un
+`usePuPDriver.ini`. L'éditeur décode les vidéos du pack pour PUP ; une vidéo qui ne s'ouvre pas
+apparaît comme un message de `Media` dans le journal des plugins.
+
 Les messages propres de PUP (le pack qu'il charge, les fichiers manquants) se trouvent dans
 `Aide -> Journal des plugins`.
 

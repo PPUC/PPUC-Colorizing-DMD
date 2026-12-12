@@ -123,8 +123,10 @@ if(TARGET colorizing_qt_v2_widgets)
         )
 
     colorizing_qt_v2_enable_test_warnings(colorizing_qt_v2_widget_tests)
+    colorizing_qt_v2_copy_media_runtime(colorizing_qt_v2_widget_tests)
     target_compile_definitions(colorizing_qt_v2_widget_tests PRIVATE
-        COLORIZING_LEGACY_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/legacy")
+        COLORIZING_LEGACY_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/legacy"
+        COLORIZING_PUP_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/pup")
 
     add_test(NAME colorizing_qt_v2_widget_tests COMMAND colorizing_qt_v2_widget_tests)
 

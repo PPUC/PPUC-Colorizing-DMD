@@ -1,6 +1,8 @@
-// The PuP tester's host (vpx::PupHost) with VPX's PUP plugin from the build: a PuP pack of one
-// trigger, D5, that shows a red picture on the backglass. The editor announces the game, sends
-// trigger 5 as a machine's colorization does, and draws the backglass.
+// The PuP tester's host (vpx::PupHost) with VPX's PUP plugin from the build: a PuP pack of two
+// triggers, D5, that shows a red picture on the backglass, and D6, that plays a blue video
+// there (tests/fixtures/pup/blue.mp4, decoded by the host since PUP asks it to). The editor
+// announces the game, sends the triggers as a machine's colorization does, and draws the
+// backglass.
 
 #include <cstdlib>
 #include <fstream>
@@ -11,6 +13,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QElapsedTimer>
+#include <QFile>
 #include <QImage>
 #include <QLineEdit>
 #include <QListWidget>
@@ -71,16 +74,22 @@ void runPupHostWidgetTests()
     QImage red(64, 36, QImage::Format_RGB32);
     red.fill(Qt::red);
     expect(red.save(pack.filePath(QStringLiteral("red/red.png"))), "the pack's picture is written");
+    QDir().mkpath(pack.filePath(QStringLiteral("blue")));
+    expect(QFile::copy(QStringLiteral(COLORIZING_PUP_FIXTURES_DIR "/blue.mp4"),
+                       pack.filePath(QStringLiteral("blue/blue.mp4"))),
+           "the pack's video is copied");
     writeText(pack.filePath(QStringLiteral("screens.pup")),
               "ScreenNum,ScreenDes,PlayList,PlayFile,Loopit,Active,Priority,CustomPos\n"
               "2,\"Backglass\",\"\",,0,Show,100,\n");
     writeText(pack.filePath(QStringLiteral("playlists.pup")),
               "ScreenNum,Folder,Des,AlphaSort,RestSeconds,Volume,Priority\n"
-              "2,red,red,0,0,100,1\n");
+              "2,red,red,0,0,100,1\n"
+              "2,blue,blue,0,0,100,1\n");
     writeText(pack.filePath(QStringLiteral("triggers.pup")),
               "ID,Active,Descript,Trigger,ScreenNum,PlayList,PlayFile,Volume,Priority,Length,"
               "Counter,RestSeconds,Loop,Defaults\n"
-              "1,1,red,D5,2,red,red.png,100,1,0,0,0,Loop,\n");
+              "1,1,red,D5,2,red,red.png,100,1,0,0,0,Loop,\n"
+              "2,1,blue,D6,2,blue,blue.mp4,100,2,0,0,0,Loop,\n");
 
     vpx::PupHost host;
     std::string error;
@@ -89,6 +98,9 @@ void runPupHostWidgetTests()
     expect(!backglassTurns(host, Qt::red), "nothing red before the trigger");
     host.trigger(5);
     expect(backglassTurns(host, Qt::red), "trigger 5 shows the pack's red picture on the backglass");
+    host.trigger(6);
+    expect(backglassTurns(host, Qt::blue),
+           "trigger 6 plays the pack's blue video on the backglass");
     host.stop();
     expect(!host.isRunning(), "stopped");
 

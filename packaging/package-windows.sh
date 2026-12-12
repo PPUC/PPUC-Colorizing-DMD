@@ -56,6 +56,14 @@ if [ -d "${vpx_plugins}" ]; then
     mkdir -p "${package}/plugins"
     cp -R "${vpx_plugins}/." "${package}/plugins/"
 fi
+# ffmpeg beside the exe as well: VPX's decoder, which decodes PUP's videos for the editor
+# (libvpxhost's vpxhost::media), opens it there. The copy in plugins\pup serves the movie clip
+# import.
+if [ -d "${package}/plugins/pup" ]; then
+    for lib in avcodec avformat avutil swresample swscale; do
+        cp "${package}/plugins/pup/${lib}"64-*.dll "${package}/"
+    done
+fi
 
 # The DLL names a file imports, from its import table (objdump of MinGW's binutils reads the
 # file only: unlike ntldd -R, which loads and walks every dependency, it cannot hang).

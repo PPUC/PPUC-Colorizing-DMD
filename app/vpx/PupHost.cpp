@@ -18,6 +18,9 @@
 #include "plugins/ControllerPlugin.h"
 #include "plugins/VPXPlugin.h"
 #include "vpxhost/PluginBus.h"
+#ifdef COLORIZINGDMD_HAS_VPXHOST_MEDIA
+#include "vpxhost/MediaService.h"
+#endif
 
 namespace colorizing::vpx {
 
@@ -149,6 +152,25 @@ void MSGPIAPI activeViewSetup(VPXViewSetupDef*) {}
 void MSGPIAPI inputState(VPXInputState*) {}
 void MSGPIAPI runScript(const char*) {}
 
+// A decoded video frame as a texture: PUP calls it for every frame it shows, on the thread that
+// renders (here the GUI thread). The frame's pixels come from the host's decoder.
+void MSGPIAPI updateTextureFromFrame(Media media, MediaFrame frame, VPXTexture* texture)
+{
+#ifdef COLORIZINGDMD_HAS_VPXHOST_MEDIA
+    const uint8_t* pixels = nullptr;
+    unsigned int width = 0;
+    unsigned int height = 0;
+    if (vpxhost::MediaService::FramePixels(media, frame, &pixels, &width, &height)) {
+        updateTexture(texture, static_cast<int>(width), static_cast<int>(height),
+                      VPXTEXFMT_sRGBA8, pixels);
+    }
+#else
+    (void)media;
+    (void)frame;
+    (void)texture;
+#endif
+}
+
 double MSGPIAPI gameTime()
 {
     return std::chrono::duration<double>(std::chrono::steady_clock::now() - g_start).count();
@@ -171,6 +193,7 @@ VPXPluginAPI g_vpxApi{
     &textureInfo,
     &deleteTexture,
     &runScript,
+    &updateTextureFromFrame,
 };
 
 void MSGPIAPI onGetVpxApi(const unsigned int, void*, void* msgData)

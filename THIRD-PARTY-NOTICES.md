@@ -244,9 +244,10 @@ SOFTWARE.
 
 - Platforms: All (built into the editor, statically).
 - Upstream: <https://github.com/PPUC/libvpxhost> at commit
-  `b8d351a764a8cfe64e628971aec9bcbe027910db`; the plugin SDK (`plugins/plugins`,
-  `MsgPluginManager.cpp`) of <https://github.com/PPUC/vpinball>, a fork of
-  <https://github.com/vpinball/vpinball>, at commit `f87cba08cff98047b8ce3a14a62780de9f51b462`.
+  `efac0808929c913bbbbb0c3d9907b19ff6e1a4c6`; the plugin SDK (`plugins/plugins`,
+  `MsgPluginManager.cpp`) and the media decoder (`src/media/MediaPlayer.cpp`, which decodes the
+  PUP plugin's videos) of <https://github.com/vpinball/vpinball> at commit
+  `01908a0fbcfed59c40bb37f69bade2c36c857fe0`.
 - License: GPL-3.0-or-later (text: the editor's `LICENSE`). Visual Pinball's notice:
 
 ```text
@@ -380,8 +381,8 @@ and the PUP plugin (the PuP tester), each in its folder with the libraries it lo
 ### DMDUtil plugin, PUP plugin and plugin helpers of Visual Pinball
 
 - Platforms: All.
-- Upstream: <https://github.com/PPUC/vpinball> at commit
-  `f87cba08cff98047b8ce3a14a62780de9f51b462`: `plugins/dmdutil`, `plugins/pup`,
+- Upstream: <https://github.com/vpinball/vpinball> at commit
+  `01908a0fbcfed59c40bb37f69bade2c36c857fe0`: `plugins/dmdutil`, `plugins/pup`,
   `plugins/nixie/NixieLayoutFile.cpp`, `plugins/plugins/B2SPluginEventStream.cpp` and
   `plugins/plugins/ResURIResolver.cpp`.
 - License: GPL-3.0-or-later (text: the editor's `LICENSE`; Visual Pinball's notice above).
@@ -504,9 +505,9 @@ SOFTWARE.
 
 ### PinMAME plugin header (PinMAMEPlugin.h)
 
-- Platforms: All (built into the PUP plugin: its constants).
+- Platforms: All (built into the PUP and DMDUtil plugins: its constants).
 - Upstream: <https://github.com/vpinball/pinmame>, `src/libpinmame/PinMAMEPlugin.h` at commit
-  `8950184a4e1852c7bee6933e430f1c7767dfa595`.
+  `22e78fd5d1a800ca4e12eb5caccbc47fc257d6b3`.
 - License: BSD-3-Clause.
 
 ```text
@@ -743,7 +744,7 @@ SOFTWARE.
 
 - Platforms: All (a shared library in the PUP plugin's folder).
 - Upstream: <https://github.com/libsdl-org/SDL> at commit
-  `829a65d769d935c4852f8159e964312c0957260a`.
+  `4efb4a0d95e8187a77f2574d197e6843e483c5bf`.
 - License: Zlib.
 
 ```text
@@ -770,7 +771,7 @@ freely, subject to the following restrictions:
 
 - Platforms: All (a shared library in the PUP plugin's folder).
 - Upstream: <https://github.com/libsdl-org/SDL_image> at commit
-  `f661fa1ad24ab1b81e43662532f9a6a9fcf67ea6`, with its vendored libpng, zlib and (Windows,
+  `9c8724d8d375b5576571ab1da7dd4ae384406308`, with its vendored libpng, zlib and (Windows,
   Linux) libtiff, listed below.
 - License: Zlib.
 
@@ -1488,10 +1489,11 @@ WARRANTIES OF MERCHANTIBILITY AND FITNESS FOR A PARTICULAR PURPOSE.
 ### FFmpeg
 
 - Platforms: All (the shared libraries libavcodec, libavformat, libavutil, libswresample and
-  libswscale in the PUP plugin's folder, linked or loaded dynamically; the editor's movie clip
-  import loads them too).
+  libswscale: linked dynamically by the editor, which decodes the PUP plugin's videos with them
+  (on Windows loaded from beside the exe), and in the PUP plugin's folder, from where the
+  editor's movie clip import loads them).
 - Upstream: <https://ffmpeg.org/>, <https://github.com/FFmpeg/FFmpeg> at commit
-  `946fcce07b6dcd0331c8cc609192aeff5e1924f8`, configured by `packaging/build-media-libs.sh`
+  `74e4393595cf2b5857f0da925c4e0dd74ea306e5`, configured by `packaging/build-media-libs.sh`
   without `--enable-gpl`, `--enable-version3` and `--enable-nonfree`, so the libraries are
   under the LGPL.
 - License: LGPL-2.1-or-later (text: *GNU Lesser General Public License 2.1* below).

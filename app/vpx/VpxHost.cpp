@@ -16,6 +16,9 @@
 #include "plugins/ControllerPlugin.h"
 #include "vpx/EditorApiHost.h"
 #include "vpxhost/PluginBus.h"
+#ifdef COLORIZINGDMD_HAS_VPXHOST_MEDIA
+#include "vpxhost/MediaService.h"
+#endif
 #endif
 
 namespace colorizing::vpx {
@@ -120,6 +123,11 @@ std::string Host::userPluginDirectory()
 struct Host::Impl {
     LogHandler log;
     std::unique_ptr<vpxhost::PluginBus> bus;
+#ifdef COLORIZINGDMD_HAS_VPXHOST_MEDIA
+    // The video decoding PUP asks the host for (MediaPlugin.h), answered from the bus's start:
+    // a plugin asks once, when it loads.
+    std::unique_ptr<vpxhost::MediaService> media;
+#endif
     std::string openError;
 };
 
@@ -145,6 +153,10 @@ Host::~Host()
         // While the host's endpoint is still there; unloading plugins still call the API's
         // functions, which need no subscription.
         uninstallEditorApi();
+#ifdef COLORIZINGDMD_HAS_VPXHOST_MEDIA
+        // Only its answers stop: a plugin still closes its sessions while it unloads.
+        m_impl->media.reset();
+#endif
         m_impl->bus->Shutdown();
     }
 }
@@ -187,6 +199,15 @@ bool Host::open(std::string* error)
             logHistory().add(0x20, std::string(), userError);
         }
     }
+#ifdef COLORIZINGDMD_HAS_VPXHOST_MEDIA
+    m_impl->media = std::make_unique<vpxhost::MediaService>(
+        *bus, [this](unsigned int level, const std::string& message) {
+            logHistory().add(level, "Media", message);
+            if (m_impl->log) {
+                m_impl->log(level, "Media", message);
+            }
+        });
+#endif
     m_impl->bus = std::move(bus);
     installEditorApi(&m_impl->bus->Api(), m_impl->bus->HostEndpointId());
     return true;
