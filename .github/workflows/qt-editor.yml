@@ -35,8 +35,9 @@ env:
   # libdmdutil (DMD output) is built as a shared library without colorization, with its
   # dependencies, and shipped with VPX's DMDUtil plugin, which the editor builds against it and
   # hosts; see packaging/build-libdmdutil.sh and app/vpx/CMakeLists.txt.
-  LIBDMDUTIL_REPOSITORY: PPUC/libdmdutil
-  LIBDMDUTIL_SHA: a391a1e1f10ea35396f666cc7a32c6c2bd8390aa
+  # Pinned to libdmdutil 0.15.0, with the light effects and libserum 3.0.0.
+  LIBDMDUTIL_REPOSITORY: vpinball/libdmdutil
+  LIBDMDUTIL_SHA: 120d0ca20339cc581c435ebfa5a8cee88b1cb522
   # VPX plugin hosting: libvpxhost (the plugin bus, shared with ppuc) and the plugin SDK and
   # DMDUtil plugin source of PPUC's vpinball fork, at the commits ppuc pins
   # (LIBVPXHOST_SHA and VPINBALL_SHA in ppuc's platforms/config.sh). libvpxhost is ahead of

@@ -42,7 +42,7 @@ Linux, and Qt's source archives (<https://download.qt.io/official_releases/qt/>)
 
 - Platforms: All (built into the editor, statically).
 - Upstream: <https://github.com/zesinger/libserum> (original), built from the fork
-  <https://github.com/PPUC/libserum> at commit `3d5a285ab93322fc9f08b25ba5208c8ad88b0b24`.
+  <https://github.com/PPUC/libserum> at commit `244096ecb8fa694befbe139cee3b32934cab79cd`.
 - License: GPL-2.0-or-later (text: *GNU General Public License 2.0* below).
 - Copyright: Zed (zesinger) and the libserum contributors.
 
@@ -176,7 +176,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 - Platforms: All (built into the editor through libserum, and into libdmdutil and libzedmd).
 - Upstream: <https://github.com/PPUC/libframeutil>, commit
-  `711ab21dcf9ad33d8db8339dfd3b1548bcc34cdb`.
+  `aa2a26dc8e852cff710e398d50cd8574460e6c5f`.
 - License: GPL-3.0 (text: the editor's `LICENSE`).
 
 ### WS2812FX
@@ -544,8 +544,8 @@ OF SUCH DAMAGE.
 ### libdmdutil
 
 - Platforms: All (a shared library in the DMDUtil plugin's folder).
-- Upstream: <https://github.com/PPUC/libdmdutil> at commit
-  `a391a1e1f10ea35396f666cc7a32c6c2bd8390aa`, a fork of <https://github.com/vpinball/libdmdutil>.
+- Upstream: <https://github.com/vpinball/libdmdutil> at commit
+  `120d0ca20339cc581c435ebfa5a8cee88b1cb522`.
   Built without colorization (Serum, VNI and PUP off).
 - License: GPL-3.0-or-later (text: the editor's `LICENSE`).
 
@@ -635,7 +635,7 @@ DEALINGS IN THE SOFTWARE.
 
 - Platforms: All (a shared library in the DMDUtil plugin's folder).
 - Upstream: <https://github.com/PPUC/libzedmd> at commit
-  `c09a71c9d3c6c10f5cca341b491e1db9696945ac`.
+  `3d726f913db504a2773926ca0e396f28bdecc516`.
 - License: GPL-3.0-or-later (text: the editor's `LICENSE`).
 
 ### sockpp

@@ -1475,7 +1475,7 @@ Win32 sources out) and on `workflow_dispatch`.
 - Each job checks out libserum (`PPUC/libserum`, pinned `LIBSERUM_SHA`, now `c8d8166`) beside
   the editor, so the default `COLORIZINGDMD_LIBSERUM_DIR` finds it, and runs libserum's own
   `platforms/<platform>/<arch>/external.sh` for `FrameUtil.h` (libframeutil at the
-  `LIBFRAMEUTIL_SHA` libserum pins, now `711ab21`). libserum-accel is not used.
+  `LIBFRAMEUTIL_SHA` libserum pins, now `aa2a26d`). libserum-accel is not used.
 - Release build with the tests, `-DCMAKE_COMPILE_WARNING_AS_ERROR=ON`, ccache (cached per job),
   `ctest` with `QT_QPA_PLATFORM=offscreen`.
 - Each packaging script checks its result and starts the packaged app once (offscreen; the
