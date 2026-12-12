@@ -5,6 +5,10 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+## 4.0.0
+
+- The first release of the editor, with libserum 3.0.0. A `.cROMc` it exports needs libserum
+  3.0 or later on the machine.
 - `New Project From Dump` and `Add Frames From Dump` read a luminance dump (`.lum.txt`, as
   libdmdutil records it) with the dump: each frame gets as its picture, in grays, the
   brightness the display showed for it. The luminance dump is proposed when it lies
