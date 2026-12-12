@@ -1,20 +1,20 @@
 # PPUC Colorizing DMD
 
 PPUC Colorizing DMD is the editor for Serum colorizations of pinball DMD frames: it turns frame
-dumps into colorized frames, with backgrounds, sprites, dynamic zones, color rotations and PUP
-scenes, and writes the `.cROM`/`.cRZ` and `.cROMc` files that
-[libserum](https://github.com/PPUC/libserum) plays on a machine, in VPX or in PPUC.
+dumps into colorized frames, with backgrounds, sprites, dynamic zones, color rotations and
+scenes, and exports the `.cROMc` that [libserum](https://github.com/PPUC/libserum) 3.0 and later
+plays on a machine, in VPX or in PPUC.
 
 It runs on Windows, macOS (Apple silicon) and Linux. It opens the projects of the Win32
-ColorizingDMD editor (CDMD 3.17.3); a project saved here is kept in a `.cRPX` beside its `.cROM`
-and cannot be opened by the Win32 editor again.
+ColorizingDMD editor (CDMD 3.17.3) and converts them; a project saved here is one project file
+(`.cdmd`), which the Win32 editor cannot open.
 
 ## Downloads
 
-The packages of every build are on the
-[Actions](https://github.com/PPUC/PPUC-Colorizing-DMD/actions) page; releases are under
-[Releases](https://github.com/PPUC/PPUC-Colorizing-DMD/releases). Version 4.0.0 will be the
-first release; until then the versions are 3.99.x (`Help -> About` shows yours).
+Releases are under [Releases](https://github.com/PPUC/PPUC-Colorizing-DMD/releases); 4.0.0 is
+the first. The packages of every build are on the
+[Actions](https://github.com/PPUC/PPUC-Colorizing-DMD/actions) page (`Help -> About` shows your
+version).
 
 ## Handbook
 
