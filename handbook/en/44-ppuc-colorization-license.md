@@ -11,7 +11,8 @@ The PPUC Colorization License 1.0 is the license the editor offers for colorizat
 The colorization file names the version in its `License` line. Both versions share the terms
 below; the second one adds section 5. In the editor, `Real pinball machines: PPUC/DMD only`
 chooses the second version. The full text follows; it is also published at
-[ppuc.org](https://ppuc.org).
+<https://ppuc.org/docs/colorization_license/>, the address the colorization file gives as its
+`License URL`.
 
 ## 1. Definitions
 

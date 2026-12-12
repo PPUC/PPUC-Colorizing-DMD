@@ -63,7 +63,7 @@ std::string licenseDeedUrl(LicenseKind kind)
     case LicenseKind::CcByNcNd:
         return "https://creativecommons.org/licenses/by-nc-nd/4.0/";
     case LicenseKind::PpucColorization:
-        return "https://ppuc.org";
+        return "https://ppuc.org/docs/colorization_license/";
     case LicenseKind::Unspecified:
     case LicenseKind::AllRightsReserved:
     case LicenseKind::Custom:

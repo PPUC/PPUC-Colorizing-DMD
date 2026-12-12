@@ -12,8 +12,9 @@ propose pour les colorisations (`Fichier -> Paramètres du projet...`, voir le c
 Le fichier de colorisation nomme la version dans sa ligne `License`. Les deux versions ont en
 commun les conditions ci-dessous ; la seconde y ajoute la section 5. Dans l'éditeur,
 `Vrais flippers : PPUC/DMD uniquement` choisit la seconde version. Le texte complet suit ; il
-est aussi publié sur [ppuc.org](https://ppuc.org). Cette traduction est donnée à titre
-d'information : le texte anglais fait foi.
+est aussi publié sur <https://ppuc.org/docs/colorization_license/>, l'adresse que le fichier
+de colorisation donne comme `License URL`. Cette traduction est donnée à titre d'information :
+le texte anglais fait foi.
 
 ## 1. Définitions
 

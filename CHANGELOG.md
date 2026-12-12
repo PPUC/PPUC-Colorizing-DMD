@@ -12,6 +12,8 @@ tagged; the changes since the last tag are listed under *Next version*.
   The pictures are reduced to the six brightnesses a Gottlieb display holds (off, 1/8, 1/3,
   3/8, 2/3, full) unless the new option of the dialog is turned off, and the dialog says how
   many grays they have.
+- The `.cROMc` of a colorization under the PPUC Colorization License gives the license's full
+  text on ppuc.org as its `License URL`, https://ppuc.org/docs/colorization_license/.
 
 ## 3.99.54
 

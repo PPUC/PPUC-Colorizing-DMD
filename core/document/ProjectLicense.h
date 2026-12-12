@@ -76,7 +76,8 @@ struct ProjectLicense {
 // Whether the PPUC license restricts real pinball machines to a PPUC/DMD: its option, or the
 // commercial choice of a project made before the license stopped speaking of commercial use.
 [[nodiscard]] bool ppucDmdOnly(const ProjectLicense& license);
-// The address of a Creative Commons license's deed, or of PPUC; empty for the other kinds.
+// The address of a Creative Commons license's deed, or of the PPUC license's text on ppuc.org;
+// empty for the other kinds.
 [[nodiscard]] std::string licenseDeedUrl(LicenseKind kind);
 
 // What the license allows and forbids, in English sentences, one per entry: what the cROMc

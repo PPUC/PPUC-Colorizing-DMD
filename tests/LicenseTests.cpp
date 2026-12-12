@@ -199,7 +199,8 @@ void testTermsAndText()
            "the text starts with its fields: " + text);
     expect(contains(text, "On a real pinball machine the colorization may be used only "
                               "with a PPUC/DMD") &&
-               contains(text, "Link: https://example.org/colorization"),
+               contains(text, "Link: https://example.org/colorization") &&
+               contains(text, "License URL: https://ppuc.org/docs/colorization_license/\n"),
            "the PPUC license's choices");
     expect(contains(text, "Do not change this file") &&
                contains(text, "do not remove or change its signature") &&
