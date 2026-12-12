@@ -5,10 +5,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
-- DMD output uses libdmdutil 0.15.0, with its PIN2DMD support ported from dmd-extensions.
-
 ## 4.0.0
 
+- DMD output uses libdmdutil 0.15.0, with its PIN2DMD support ported from dmd-extensions.
 - `Brightness...` changes the whole picture of the selected frames when no pixels are selected
   (issue #86), and in an ordinary project it can change the HD picture too, with
   `Also on the HD picture` (issue #88).
