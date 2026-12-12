@@ -33,6 +33,26 @@ private:
     QCheckBox* m_columns = nullptr;
 };
 
+// Edit -> Brightness...: the percentage, and whether the other picture of an ordinary project
+// changes too (issue #88). otherPlaneName names that picture ("HD"), empty when the project has
+// none to change.
+class BrightnessDialog final : public QDialog {
+    Q_DECLARE_TR_FUNCTIONS(BrightnessDialog)
+
+public:
+    BrightnessDialog(bool hasSelection, const QString& otherPlaneName, QWidget* parent = nullptr);
+
+    void setPercent(int percent);
+    void setOtherPlane(bool otherPlane);
+    [[nodiscard]] int percent() const;
+    // Always false without another picture.
+    [[nodiscard]] bool otherPlane() const;
+
+private:
+    QSpinBox* m_percent = nullptr;
+    QCheckBox* m_otherPlane = nullptr;
+};
+
 // Edit -> Auto Copy...: where to look, and what was found there before anything changes.
 class AutoCopyDialog final : public QDialog {
     Q_DECLARE_TR_FUNCTIONS(AutoCopyDialog)

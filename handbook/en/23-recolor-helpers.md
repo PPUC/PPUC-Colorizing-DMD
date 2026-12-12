@@ -19,7 +19,11 @@
 - `Brightness...` (CDMD's brightness box): asks for a percentage (0 to 2000; the last one is
   offered again) and multiplies the red, green and blue of the selected pixels on every selected
   frame by it, rounded down; a channel the factor would leave unchanged still moves one step up
-  (above 100 %) or down (below), as in CDMD. Needs a selection.
+  (above 100 %) or down (below), as in CDMD. Without a selection it changes the whole picture, so
+  that a run of frames can be faded without selecting each. A selection on the other plane is
+  refused. In an ordinary project, `Also on the HD picture` (on the HD plane `Also on the SD
+  picture`) changes the other picture the same way, where a frame has one: the same pixels, or
+  the whole picture without a selection. The choice is offered again next time.
 - `Shadow Next To Selection` (CDMD's shadow buttons): `All Around` (`Alt+Shift+S`), `All
   Around, Stern Style` (`Alt+S`: left, right, top and bottom without the corners, as Stern draws
   its shadows) or a direction; every pixel next to the selection on that side that is neither

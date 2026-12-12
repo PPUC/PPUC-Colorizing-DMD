@@ -216,6 +216,37 @@
     </message>
 </context>
 <context>
+    <name>BrightnessDialog</name>
+    <message>
+        <source>Brightness</source>
+        <translation>Luminosité</translation>
+    </message>
+    <message>
+        <source>Brightness of the selected pixels on the selected frames, in percent of their color (below 100 darker, above brighter).</source>
+        <translation>Luminosité des pixels sélectionnés sur les frames sélectionnées, en pourcentage de leur couleur (en dessous de 100 plus sombre, au-dessus plus clair).</translation>
+    </message>
+    <message>
+        <source>Brightness of the whole picture of the selected frames, in percent of its colors (below 100 darker, above brighter). Select pixels to change only those.</source>
+        <translation>Luminosité de toute l’image des frames sélectionnées, en pourcentage de ses couleurs (en dessous de 100 plus sombre, au-dessus plus clair). Sélectionnez des pixels pour ne changer que ceux-ci.</translation>
+    </message>
+    <message>
+        <source> %</source>
+        <translation> %</translation>
+    </message>
+    <message>
+        <source>Also on the %1 picture</source>
+        <translation>Aussi sur l’image %1</translation>
+    </message>
+    <message>
+        <source>The same pixels on the %1 picture, where a frame has one</source>
+        <translation>Les mêmes pixels sur l’image %1, là où une frame en a une</translation>
+    </message>
+    <message>
+        <source>The whole %1 picture too, where a frame has one</source>
+        <translation>Toute l’image %1 aussi, là où une frame en a une</translation>
+    </message>
+</context>
+<context>
     <name>CanvasEditController</name>
     <message>
         <source>line</source>
@@ -1411,7 +1442,7 @@
     </message>
     <message>
         <source>Brightness works on the selected pixels: select them first</source>
-        <translation>La luminosité agit sur les pixels sélectionnés : les sélectionner d&apos;abord</translation>
+        <translation type="vanished">La luminosité agit sur les pixels sélectionnés : les sélectionner d&apos;abord</translation>
     </message>
     <message>
         <source>Brightness %1%: %2 changed</source>
@@ -2094,6 +2125,13 @@ Utiliser Créer la frame %1.</translation>
     <message>
         <source>Paste Frames Onto Selected Frames</source>
         <translation>Coller les frames sur les frames sélectionnées</translation>
+    </message>
+    <message numerus="yes">
+        <source>The copied frame %1 is pasted onto %n selected frame(s). Each takes its picture, on SD and HD, and keeps its original, duration and trigger.</source>
+        <translation>
+            <numerusform>La frame copiée %1 est collée sur %n frame sélectionnée. Elle prend son image, en SD et en HD, et garde son original, sa durée et son déclencheur.</numerusform>
+            <numerusform>La frame copiée %1 est collée sur %n frames sélectionnées. Chacune prend son image, en SD et en HD, et garde son original, sa durée et son déclencheur.</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>%n copied frame(s) are pasted onto the selected frames in order: frame %1 onto frame %2, and so on. Each selected frame takes the picture of its copied frame and keeps its original, duration and trigger.</source>
@@ -4613,6 +4651,10 @@ Utiliser Créer la frame %1.</translation>
         <source>Transparent pixels are painted with the point and shape tools</source>
         <translation>Les pixels transparents se peignent avec les outils point et forme</translation>
     </message>
+    <message>
+        <source>Copied frame %1: Paste puts it onto every selected frame, Paste Frames adds it in this or another editor window</source>
+        <translation>Frame %1 copiée : Coller la pose sur chaque frame sélectionnée, Coller les frames l’ajoute dans cette fenêtre de l’éditeur ou une autre</translation>
+    </message>
     <message numerus="yes">
         <source>Copied %n frame(s): Paste puts them onto the selected frames in order, Paste Frames adds them in this or another editor window</source>
         <translation>
@@ -4639,6 +4681,13 @@ Utiliser Créer la frame %1.</translation>
     <message>
         <source>The selected frames are already like the copied ones</source>
         <translation>Les frames sélectionnées sont déjà comme celles copiées</translation>
+    </message>
+    <message numerus="yes">
+        <source>Pasted the copied frame onto %n selected frame(s)</source>
+        <translation>
+            <numerusform>Frame copiée collée sur %n frame sélectionnée</numerusform>
+            <numerusform>Frame copiée collée sur %n frames sélectionnées</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>Pasted %n copied frame(s) onto the selected frames</source>
@@ -5855,11 +5904,11 @@ Utiliser Créer la frame %1.</translation>
     </message>
     <message>
         <source>Brightness</source>
-        <translation>Luminosité</translation>
+        <translation type="vanished">Luminosité</translation>
     </message>
     <message>
         <source>Brightness of the selected pixels, in percent of their color (below 100 darker, above brighter):</source>
-        <translation>Luminosité des pixels sélectionnés, en pourcentage de leur couleur (en dessous de 100 plus sombre, au-dessus plus clair) :</translation>
+        <translation type="vanished">Luminosité des pixels sélectionnés, en pourcentage de leur couleur (en dessous de 100 plus sombre, au-dessus plus clair) :</translation>
     </message>
     <message>
         <source>Selection cleared</source>

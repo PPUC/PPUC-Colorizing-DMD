@@ -7,6 +7,12 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## 4.0.0
 
+- `Brightness...` changes the whole picture of the selected frames when no pixels are selected
+  (issue #86), and in an ordinary project it can change the HD picture too, with
+  `Also on the HD picture` (issue #88).
+- One copied frame can be pasted onto many: `Copy` with no pixels selected copies the selected
+  frame, also a single one, and `Paste` puts a single copied frame onto every selected frame,
+  with its SD and HD pictures (issue #87).
 - The first release of the editor, with libserum 3.0.0. A `.cROMc` it exports needs libserum
   3.0 or later on the machine.
 - `New Project From Dump` and `Add Frames From Dump` read a luminance dump (`.lum.txt`, as

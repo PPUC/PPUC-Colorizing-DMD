@@ -3256,9 +3256,13 @@ void MainWindow::copyFramesToClipboard()
     m_copiedFrames.remember(*m_document, frames);
     m_framesCopiedLast = true;
     statusBar()->showMessage(
-        tr("Copied %n frame(s): Paste puts them onto the selected frames in order, Paste "
-           "Frames adds them in this or another editor window",
-           "", static_cast<int>(frames.size())),
+        frames.size() == 1
+            ? tr("Copied frame %1: Paste puts it onto every selected frame, Paste Frames adds "
+                 "it in this or another editor window")
+                  .arg(static_cast<qulonglong>(frames.front()))
+            : tr("Copied %n frame(s): Paste puts them onto the selected frames in order, Paste "
+                 "Frames adds them in this or another editor window",
+                 "", static_cast<int>(frames.size())),
         6000);
 }
 
@@ -3312,8 +3316,11 @@ void MainWindow::pasteFramesOntoSelected()
         refreshAfterEditBatch();
         updateUndoRedoActions();
         statusBar()->showMessage(
-            tr("Pasted %n copied frame(s) onto the selected frames", "",
-               static_cast<int>(std::min(sources.size(), targets.size()))),
+            sources.size() == 1
+                ? tr("Pasted the copied frame onto %n selected frame(s)", "",
+                     static_cast<int>(targets.size()))
+                : tr("Pasted %n copied frame(s) onto the selected frames", "",
+                     static_cast<int>(std::min(sources.size(), targets.size()))),
             5000);
     } catch (const std::exception& ex) {
         statusBar()->showMessage(QString::fromUtf8(ex.what()), 4000);
@@ -10878,11 +10885,12 @@ void MainWindow::createSelectionActions(QMenu* editMenu)
             copySpriteToClipboard();
             return;
         }
-        // Several frames selected and no pixels: the frames are copied, for Paste onto other
-        // frames such as a scene's (what authors try first).
+        // No pixels selected: the selected frames are copied, for Paste onto other frames such
+        // as a scene's (what authors try first), a single frame onto every selected frame
+        // (issue #87).
         const edit::PlaneSelection* selection = m_canvasEdit.selection();
         const std::size_t frames = selectedFrameIndices().size();
-        if ((!selection || selection->isEmpty()) && frames > 1) {
+        if ((!selection || selection->isEmpty()) && frames > 0) {
             copyFramesToClipboard();
             return;
         }
@@ -10922,17 +10930,24 @@ void MainWindow::createSelectionActions(QMenu* editMenu)
         if (!canUseFrameCanvasHelpers()) {
             return;
         }
-        bool accepted = false;
-        const int percent = QInputDialog::getInt(
-            this,
-            tr("Brightness"),
-            tr("Brightness of the selected pixels, in percent of their color "
-               "(below 100 darker, above brighter):"),
-            m_brightnessPercent, 0, 2000, 5, &accepted);
-        if (accepted) {
-            m_brightnessPercent = percent;
-            m_editHelpers.brightness(canvasEditContext(), m_canvasEdit.selection(),
-                                     percent / 100.0);
+        const CanvasEditContext context = canvasEditContext();
+        const edit::PlaneSelection* selection = m_canvasEdit.selection();
+        const std::optional<render::Resolution> other =
+            EditHelpersController::otherBrightnessPlane(context);
+        BrightnessDialog dialog(selection && !selection->isEmpty(),
+                                !other                              ? QString()
+                                : *other == render::Resolution::Hd ? QStringLiteral("HD")
+                                                                    : QStringLiteral("SD"),
+                                this);
+        dialog.setPercent(m_brightnessPercent);
+        dialog.setOtherPlane(m_brightnessOtherPlane);
+        if (dialog.exec() == QDialog::Accepted) {
+            m_brightnessPercent = dialog.percent();
+            if (other) {
+                m_brightnessOtherPlane = dialog.otherPlane();
+            }
+            m_editHelpers.brightness(context, selection, m_brightnessPercent / 100.0,
+                                     dialog.otherPlane());
         }
     };
     actions.onShadowSelection = [this](edit::SelectionDirection direction) {

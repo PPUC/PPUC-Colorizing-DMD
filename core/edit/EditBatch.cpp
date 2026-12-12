@@ -730,14 +730,32 @@ std::unique_ptr<EditCommand> addSceneLike(ProjectDocument& document,
     return batch.finish();
 }
 
+std::vector<std::pair<std::size_t, std::size_t>> pastedFramePairs(
+    const std::vector<std::size_t>& sources, const std::vector<std::size_t>& targets)
+{
+    std::vector<std::pair<std::size_t, std::size_t>> pairs;
+    if (sources.size() == 1) {
+        for (const std::size_t target : targets) {
+            pairs.emplace_back(sources.front(), target);
+        }
+        return pairs;
+    }
+    const std::size_t count = std::min(sources.size(), targets.size());
+    for (std::size_t pair = 0; pair < count; ++pair) {
+        pairs.emplace_back(sources[pair], targets[pair]);
+    }
+    return pairs;
+}
+
 bool pastedFramesOverlap(const std::vector<std::size_t>& sources,
                          const std::vector<std::size_t>& targets)
 {
-    const std::size_t count = std::min(sources.size(), targets.size());
-    const auto pasted = sources.begin() + static_cast<std::ptrdiff_t>(count);
-    for (std::size_t pair = 0; pair < count; ++pair) {
-        if (targets[pair] != sources[pair] &&
-            std::find(sources.begin(), pasted, targets[pair]) != pasted) {
+    const std::vector<std::pair<std::size_t, std::size_t>> pairs =
+        pastedFramePairs(sources, targets);
+    for (const auto& [source, target] : pairs) {
+        if (target != source &&
+            std::any_of(pairs.begin(), pairs.end(),
+                        [target](const auto& pair) { return pair.first == target; })) {
             return true;
         }
     }
@@ -759,13 +777,9 @@ std::unique_ptr<EditCommand> pasteFramesOnto(ProjectDocument& document,
         throw std::invalid_argument(
             "a frame that is pasted cannot be pasted onto at the same time");
     }
-    const std::size_t count = std::min(sources.size(), targets.size());
-
     EditBatch batch("Paste frames onto frames");
     try {
-        for (std::size_t pair = 0; pair < count; ++pair) {
-            const std::size_t source = sources[pair];
-            const std::size_t target = targets[pair];
+        for (const auto& [source, target] : pastedFramePairs(sources, targets)) {
             if (source == target) {
                 continue;
             }

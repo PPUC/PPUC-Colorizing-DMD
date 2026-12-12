@@ -82,10 +82,17 @@ public:
     void assignDynamicSetByColor(const CanvasEditContext& context, const render::CanvasHit& hit);
     // Dynamic pixels (of the selection if there is one) keep their color as a fixed one.
     void dynamicToStatic(const CanvasEditContext& context, const edit::PlaneSelection* selection);
-    // The selection's colors times the coefficient, on the selected frames.
+    // The selection's colors times the coefficient, on the selected frames; without a
+    // selection the whole picture (issue #86). otherPlane changes the other picture of an
+    // ordinary project too, the selection carried to it (issue #88).
     void brightness(const CanvasEditContext& context,
                     const edit::PlaneSelection* selection,
-                    double coefficient);
+                    double coefficient,
+                    bool otherPlane = false);
+    // The plane the brightness can change as well: the other plane of an ordinary project,
+    // nothing in a layout with one editable plane.
+    [[nodiscard]] static std::optional<render::Resolution> otherBrightnessPlane(
+        const CanvasEditContext& context);
     // The draw color next to the selection, see edit::makeSelectionShadowChanges().
     void shadowSelection(const CanvasEditContext& context,
                          const edit::PlaneSelection* selection,

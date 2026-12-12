@@ -160,9 +160,14 @@ private:
                                                         document::SceneDefinition scene,
                                                         const std::vector<std::size_t>& like,
                                                         std::size_t* first);
+// Which copied frame (first) goes onto which selected frame (second) when frames are pasted
+// onto frames: one copied frame onto every target (issue #87), else the first source onto the
+// first target and so on, for as many frames as both lists have.
+[[nodiscard]] std::vector<std::pair<std::size_t, std::size_t>> pastedFramePairs(
+    const std::vector<std::size_t>& sources, const std::vector<std::size_t>& targets);
 // Edit -> Paste Frames Onto Selected Frames: the copied frames (sources) put onto existing
-// frames (targets) in order, the first source onto the first target, for as many frames as
-// both lists have; the sources or targets beyond are left out. Each target takes its source's
+// frames (targets) as pastedFramePairs() pairs them; the sources or targets beyond are left
+// out. Each target takes its source's
 // colorized pictures (a source with HD gives the target HD, a target with HD whose source has
 // none loses it) and the parts of its settings given, as Copy Frame Settings copies them: a
 // frame of a scene leaves out what it cannot have, so a scene's frames take the pictures of

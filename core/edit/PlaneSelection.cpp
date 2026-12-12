@@ -271,4 +271,37 @@ std::vector<uint8_t> selectionRomMask(const render::ProjectGeometry& geometry,
     return romMask;
 }
 
+PlaneSelection scaledSelection(const PlaneSelection& selection,
+                               render::Resolution plane,
+                               render::Size size)
+{
+    const render::Size from = selection.size();
+    const auto multiple = [](int large, int small) {
+        return small > 0 && large >= small && large % small == 0;
+    };
+    const bool larger = multiple(size.width, from.width) && multiple(size.height, from.height);
+    const bool smaller = multiple(from.width, size.width) && multiple(from.height, size.height);
+    if (!larger && !smaller) {
+        throw std::invalid_argument("the planes' sizes are not multiples of each other");
+    }
+    PlaneSelection scaled(plane, size);
+    std::vector<render::Point> points;
+    for (const render::Point& point : selection.pixels()) {
+        if (larger) {
+            const int scaleX = size.width / from.width;
+            const int scaleY = size.height / from.height;
+            for (int y = 0; y < scaleY; ++y) {
+                for (int x = 0; x < scaleX; ++x) {
+                    points.push_back({point.x * scaleX + x, point.y * scaleY + y});
+                }
+            }
+        } else {
+            points.push_back({point.x / (from.width / size.width),
+                              point.y / (from.height / size.height)});
+        }
+    }
+    scaled.add(points);
+    return scaled;
+}
+
 }  // namespace colorizing::edit

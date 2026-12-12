@@ -62,12 +62,14 @@ namespace colorizing::edit {
 
 // IDC_APPLYLUM (17560, Brightness): the selected pixels' colors with each channel multiplied by
 // coefficient (CDMD's percentage / 100, 0 to 20), rounded down; a channel the factor leaves
-// unchanged still moves by one step, up for a factor above 1, down for one below.
+// unchanged still moves by one step, up for a factor above 1, down for one below. Without a
+// selection every pixel of the plane (issue #86). Empty changes on the HD plane of a frame
+// without HD.
 [[nodiscard]] uint16_t brightenedColor(uint16_t color, double coefficient);
 [[nodiscard]] FrameContentChanges makeBrightnessChanges(const document::ProjectDocument& document,
                                                         std::size_t frameIndex,
                                                         render::Resolution plane,
-                                                        const PlaneSelection& selection,
+                                                        const PlaneSelection* selection,
                                                         double coefficient);
 
 // The directions of the Win32 shadow buttons (IDC_OUTA, IDC_OUTL, ...).

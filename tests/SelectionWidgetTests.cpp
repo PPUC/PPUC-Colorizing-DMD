@@ -21,6 +21,7 @@
 
 #include "CanvasEditController.h"
 #include "FramePreviewWidget.h"
+#include "dialogs/SelectionDialogs.h"
 #include "document/ProjectDocument.h"
 #include "document/ProjectSnapshot.h"
 #include "edit/FrameContentCommand.h"
@@ -575,6 +576,35 @@ void testHelpers()
     const colorizing::app::ScrollFillPlan scroll = helpers.planScrollFill(context);
     expect(scroll.firstFrame == 0 && scroll.lastFrame == 2 && scroll.frames.size() == 1,
            "the scroll run");
+
+    // Brightness without a selection: the whole picture of every selected frame (issue #86),
+    // and with the other plane the HD pictures of the frames that have one (issue #88).
+    expect(EditHelpersController::otherBrightnessPlane(context) == Resolution::Hd,
+           "an ordinary project can brighten the HD picture too");
+    const uint16_t sdBefore = document.colorizedPixel(1, Resolution::Sd, 11, 5);
+    const uint16_t hdBefore = document.colorizedPixel(2, Resolution::Hd, 22, 10);
+    committed.clear();
+    helpers.brightness(context, nullptr, 0.5, true);
+    expect(document.colorizedPixel(1, Resolution::Sd, 11, 5) ==
+                   edit::brightenedColor(sdBefore, 0.5) &&
+               document.colorizedPixel(2, Resolution::Hd, 22, 10) ==
+                   edit::brightenedColor(hdBefore, 0.5) &&
+               status.find("3 frame") != std::string::npos,
+           "brightness on the whole SD and HD pictures: " + status);
+    // A selection on the other plane is not taken for none.
+    edit::PlaneSelection hdArea(Resolution::Hd, Size{256, 64});
+    hdArea.add({Point{1, 1}});
+    committed.clear();
+    helpers.brightness(context, &hdArea, 0.5);
+    expect(committed.empty() && status.find("other plane") != std::string::npos,
+           "a selection on the other plane is refused");
+    // The dialog offers the other picture only where there is one.
+    colorizing::app::BrightnessDialog withHd(false, QStringLiteral("HD"));
+    withHd.setOtherPlane(true);
+    colorizing::app::BrightnessDialog withoutHd(true, QString());
+    withoutHd.setOtherPlane(true);
+    expect(withHd.otherPlane() && !withoutHd.otherPlane(),
+           "the dialog's other picture choice");
 }
 
 void testPreviewInterceptAndHover()

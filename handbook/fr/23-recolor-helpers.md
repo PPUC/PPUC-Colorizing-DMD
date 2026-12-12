@@ -22,7 +22,11 @@
   dernier est proposé à nouveau) et multiplie par celui-ci le rouge, le vert et le bleu des pixels
   sélectionnés sur chaque frame sélectionnée, arrondi vers le bas ; un canal que le facteur
   laisserait inchangé bouge quand même d'un cran vers le haut (au-dessus de 100 %) ou vers le bas
-  (en dessous), comme dans CDMD. Nécessite une sélection.
+  (en dessous), comme dans CDMD. Sans sélection, elle change toute l'image, de sorte qu'une suite
+  de frames peut être fondue sans sélectionner chacune. Une sélection sur l'autre plan est
+  refusée. Dans un projet ordinaire, `Aussi sur l’image HD` (sur le plan HD `Aussi sur l’image
+  SD`) change l'autre image de la même façon, là où une frame en a une : les mêmes pixels, ou toute
+  l'image sans sélection. Le choix est proposé à nouveau la fois suivante.
 - `Ombre à côté de la sélection` (les boutons d'ombre de CDMD) : `Tout autour` (`Alt+Shift+S`),
   `Tout autour, style Stern` (`Alt+S` : gauche, droite, haut et bas sans les coins, comme Stern
   trace ses ombres) ou une direction ; chaque pixel voisin de la sélection de ce côté qui n'est ni

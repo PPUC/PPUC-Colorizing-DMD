@@ -154,10 +154,14 @@ FrameSettingsDialog::FrameSettingsDialog(const document::ProjectDocument& docume
       m_kind(Kind::PasteOnto)
 {
     setWindowTitle(tr("Paste Frames Onto Selected Frames"));
-    const std::size_t count = std::min(paste.sources.size(), paste.targets.size());
+    // One copied frame goes onto every selected frame (issue #87).
+    const bool oneOntoMany = paste.sources.size() == 1;
+    const std::size_t count = oneOntoMany ? paste.targets.size()
+                                          : std::min(paste.sources.size(), paste.targets.size());
     const std::vector<std::size_t> sources(paste.sources.begin(),
                                            paste.sources.begin() +
-                                               static_cast<std::ptrdiff_t>(count));
+                                               static_cast<std::ptrdiff_t>(
+                                                   oneOntoMany ? 1 : count));
     const std::vector<std::size_t> targets(paste.targets.begin(),
                                            paste.targets.begin() +
                                                static_cast<std::ptrdiff_t>(count));
@@ -168,7 +172,12 @@ FrameSettingsDialog::FrameSettingsDialog(const document::ProjectDocument& docume
 
     auto* layout = new QVBoxLayout(this);
     QStringList lines;
-    if (count > 0) {
+    if (oneOntoMany && count > 0) {
+        lines << tr("The copied frame %1 is pasted onto %n selected frame(s). Each takes its "
+                    "picture, on SD and HD, and keeps its original, duration and trigger.",
+                    "", static_cast<int>(count))
+                     .arg(static_cast<qulonglong>(sources.front()));
+    } else if (count > 0) {
         lines << tr("%n copied frame(s) are pasted onto the selected frames in order: frame %1 "
                     "onto frame %2, and so on. Each selected frame takes the picture of its "
                     "copied frame and keeps its original, duration and trigger.",
@@ -176,10 +185,10 @@ FrameSettingsDialog::FrameSettingsDialog(const document::ProjectDocument& docume
                      .arg(static_cast<qulonglong>(sources.front()))
                      .arg(static_cast<qulonglong>(targets.front()));
     }
-    if (paste.sources.size() > count) {
+    if (!oneOntoMany && paste.sources.size() > count) {
         lines << tr("%n copied frame(s) at the end are left out: fewer frames are selected.",
                     "", static_cast<int>(paste.sources.size() - count));
-    } else if (paste.targets.size() > count) {
+    } else if (!oneOntoMany && paste.targets.size() > count) {
         lines << tr("%n selected frame(s) at the end stay as they are: fewer frames were "
                     "copied.",
                     "", static_cast<int>(paste.targets.size() - count));

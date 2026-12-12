@@ -1023,6 +1023,8 @@ private:
     [[nodiscard]] bool dmdPrefersRows64() const;
     // The last percentage given to Edit -> Brightness.
     int m_brightnessPercent = 110;
+    // Edit -> Brightness also on the other picture of an ordinary project (issue #88).
+    bool m_brightnessOtherPlane = false;
     // The filter last chosen for Create HD.
     document::UpscaleFilter m_createHdFilter = document::UpscaleFilter::Nearest;
     // The document revision the section bar's lists show.

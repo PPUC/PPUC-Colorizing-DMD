@@ -66,10 +66,12 @@ window; the clipboard is the same as on the frame canvas:
 
 ## Pasting frames onto frames
 
-With several frames selected in the strip and no pixels selected, `Copy` (`Ctrl/Cmd+C`) copies the
-frames themselves, as `Edit -> Copy Frames` does. `Paste` (`Ctrl/Cmd+V`) then puts them onto the
+With no pixels selected, `Copy` (`Ctrl/Cmd+C`) copies the selected frames themselves, as
+`Edit -> Copy Frames` does. `Paste` (`Ctrl/Cmd+V`) then puts them onto the
 selected frames in order, as `Edit -> Paste Frames Onto Selected Frames...` does: the first copied
-frame onto the first selected frame, the second onto the second, and so on. This turns an animation
+frame onto the first selected frame, the second onto the second, and so on. A single copied frame
+goes onto every selected frame: to hold a frame's picture over a run of frames, for example to
+fade it out, copy that frame, select the run and paste. This turns an animation
 you have colored into a scene: select its frames, copy them, list the scene's frames (see
 "Scenes"), select them and paste. With pixels selected, `Copy` copies those as before; the status
 bar then says how to copy the frames.
@@ -82,8 +84,9 @@ bar then says how to copy the frames.
   checked, the comparison mask, the shape mode and the speaker lights are not; your choice is kept
   for the next time. A frame of a scene takes only what it can have: besides the picture, the
   background, its mask, color rotations and lights.
-- When the counts differ, as many frames are pasted as both have: the window says how many copied
-  frames are left out, or how many selected frames stay as they are.
+- When the counts differ and more than one frame was copied, as many frames are pasted as both
+  have: the window says how many copied frames are left out, or how many selected frames stay as
+  they are.
 - A selected frame that is another one's copied frame is refused, since it would change before it
   is copied: select other frames.
 - The paste is one undo step for all frames.

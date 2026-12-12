@@ -72,11 +72,13 @@ dans la fenêtre de sprite de CDMD ; le presse-papiers est le même que sur le c
 
 ## Coller des frames sur des frames
 
-Avec plusieurs frames sélectionnées dans le bandeau et aucun pixel sélectionné, `Copier`
-(`Ctrl/Cmd+C`) copie les frames elles-mêmes, comme `Édition -> Copier les frames`. `Coller`
+Sans pixel sélectionné, `Copier` (`Ctrl/Cmd+C`) copie les frames sélectionnées elles-mêmes, comme
+`Édition -> Copier les frames`. `Coller`
 (`Ctrl/Cmd+V`) les pose alors sur les frames sélectionnées dans l'ordre, comme `Édition -> Coller
 les frames sur les frames sélectionnées...` : la première frame copiée sur la première frame
-sélectionnée, la deuxième sur la deuxième, et ainsi de suite. C'est ainsi qu'une animation déjà
+sélectionnée, la deuxième sur la deuxième, et ainsi de suite. Une seule frame copiée va sur chaque
+frame sélectionnée : pour garder l'image d'une frame sur une suite de frames, par exemple pour la
+faire disparaître en fondu, copiez cette frame, sélectionnez la suite et collez. C'est ainsi qu'une animation déjà
 colorisée devient une scène : sélectionnez ses frames, copiez-les, listez les frames de la scène
 (voir "Scènes"), sélectionnez-les et collez. Avec des pixels sélectionnés, `Copier` copie ces
 pixels comme avant ; la barre d'état indique alors comment copier les frames.
@@ -90,8 +92,8 @@ pixels comme avant ; la barre d'état indique alors comment copier les frames.
   haut-parleur ne le sont pas ; votre choix est conservé pour la fois suivante. Une frame de scène
   ne prend que ce qu'elle peut avoir : outre l'image, l'arrière-plan, son masque, les rotations de
   couleurs et les lumières.
-- Quand les nombres diffèrent, autant de frames sont collées que les deux listes en ont : la
-  fenêtre indique combien de frames copiées sont laissées de côté, ou combien de frames
+- Quand les nombres diffèrent et que plus d'une frame a été copiée, autant de frames sont collées
+  que les deux listes en ont : la fenêtre indique combien de frames copiées sont laissées de côté, ou combien de frames
   sélectionnées restent telles quelles.
 - Une frame sélectionnée qui est la frame copiée d'une autre est refusée, puisqu'elle changerait
   avant d'être copiée : sélectionnez d'autres frames.

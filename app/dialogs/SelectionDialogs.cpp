@@ -61,6 +61,69 @@ edit::StripePattern AutoSelectDialog::pattern() const
                                m_columns->isChecked()};
 }
 
+BrightnessDialog::BrightnessDialog(bool hasSelection,
+                                   const QString& otherPlaneName,
+                                   QWidget* parent)
+    : QDialog(parent)
+{
+    setObjectName(QStringLiteral("brightnessDialog"));
+    setWindowTitle(tr("Brightness"));
+    auto* layout = new QVBoxLayout(this);
+    auto* intro = new QLabel(
+        hasSelection ? tr("Brightness of the selected pixels on the selected frames, in percent "
+                          "of their color (below 100 darker, above brighter).")
+                     : tr("Brightness of the whole picture of the selected frames, in percent "
+                          "of its colors (below 100 darker, above brighter). Select pixels to "
+                          "change only those."),
+        this);
+    intro->setWordWrap(true);
+    layout->addWidget(intro);
+    auto* form = new QFormLayout();
+    m_percent = new QSpinBox(this);
+    m_percent->setRange(0, 2000);
+    m_percent->setSingleStep(5);
+    m_percent->setSuffix(tr(" %"));
+    form->addRow(tr("Brightness"), m_percent);
+    layout->addLayout(form);
+    if (!otherPlaneName.isEmpty()) {
+        m_otherPlane = new QCheckBox(tr("Also on the %1 picture").arg(otherPlaneName), this);
+        m_otherPlane->setToolTip(
+            hasSelection ? tr("The same pixels on the %1 picture, where a frame has one")
+                               .arg(otherPlaneName)
+                         : tr("The whole %1 picture too, where a frame has one")
+                               .arg(otherPlaneName));
+        layout->addWidget(m_otherPlane);
+    }
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
+    connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    layout->addWidget(buttons);
+    m_percent->setFocus();
+}
+
+void BrightnessDialog::setPercent(int percent)
+{
+    m_percent->setValue(percent);
+    m_percent->selectAll();
+}
+
+void BrightnessDialog::setOtherPlane(bool otherPlane)
+{
+    if (m_otherPlane) {
+        m_otherPlane->setChecked(otherPlane);
+    }
+}
+
+int BrightnessDialog::percent() const
+{
+    return m_percent->value();
+}
+
+bool BrightnessDialog::otherPlane() const
+{
+    return m_otherPlane && m_otherPlane->isChecked();
+}
+
 AutoCopyDialog::AutoCopyDialog(bool hasSelectedFrames,
                                std::function<QString(bool selectedFramesOnly)> describe,
                                QWidget* parent)

@@ -1,6 +1,7 @@
 #include "EditHelpersController.h"
 
 #include <exception>
+#include <set>
 #include <utility>
 
 #include "edit/ColorSetEdits.h"
@@ -289,31 +290,75 @@ void EditHelpersController::dynamicToStatic(const CanvasEditContext& context,
                kStatusMs);
 }
 
+std::optional<render::Resolution> EditHelpersController::otherBrightnessPlane(
+    const CanvasEditContext& context)
+{
+    if (!context.document) {
+        return std::nullopt;
+    }
+    const render::Resolution other = context.activePlane == render::Resolution::Sd
+                                         ? render::Resolution::Hd
+                                         : render::Resolution::Sd;
+    const render::ProjectGeometry& geometry = context.document->geometry();
+    if (!geometry.isEditable(context.activePlane) || !geometry.isEditable(other)) {
+        return std::nullopt;
+    }
+    return other;
+}
+
 void EditHelpersController::brightness(const CanvasEditContext& context,
                                        const edit::PlaneSelection* selection,
-                                       double coefficient)
+                                       double coefficient,
+                                       bool otherPlane)
 {
-    const edit::PlaneSelection* area = areaOn(selection, context.activePlane);
-    if (!context.document || !area) {
-        showStatus(tr("Brightness works on the selected pixels: select them first"),
-                   kLongStatusMs);
+    if (!context.document) {
         return;
     }
+    // Without a selection the whole picture; a selection made on the other plane is not
+    // taken for none.
+    const bool selected = selection && !selection->isEmpty();
+    const edit::PlaneSelection* area = selected ? areaOn(selection, context.activePlane)
+                                                : nullptr;
+    if (selected && !area) {
+        showStatus(tr("The selection is on the other plane"), kLongStatusMs);
+        return;
+    }
+    const std::optional<render::Resolution> other =
+        otherPlane ? otherBrightnessPlane(context) : std::nullopt;
+    std::optional<edit::PlaneSelection> otherArea;
     std::vector<std::pair<std::size_t, edit::FrameContentChanges>> changes;
+    std::set<std::size_t> changedFrames;
     try {
+        if (other && area) {
+            otherArea = edit::scaledSelection(*area, *other,
+                                              context.document->geometry().planeSize(*other));
+        }
         for (std::size_t frameIndex : context.selectedFrames) {
             changes.emplace_back(frameIndex,
                                  edit::makeBrightnessChanges(*context.document,
                                                              frameIndex,
                                                              context.activePlane,
-                                                             *area,
+                                                             area,
                                                              coefficient));
+            if (other) {
+                changes.emplace_back(
+                    frameIndex,
+                    edit::makeBrightnessChanges(*context.document, frameIndex, *other,
+                                                otherArea ? &*otherArea : nullptr,
+                                                coefficient));
+            }
         }
     } catch (const std::exception& ex) {
         showStatus(QString::fromUtf8(ex.what()), kLongStatusMs);
         return;
     }
-    const std::size_t changed = commitAll(context, std::move(changes));
+    for (const auto& [frameIndex, frameChanges] : changes) {
+        if (!frameChanges.isEmpty()) {
+            changedFrames.insert(frameIndex);
+        }
+    }
+    commitAll(context, std::move(changes));
+    const std::size_t changed = changedFrames.size();
     showStatus(tr("Brightness %1%: %2 changed")
                    .arg(qRound(coefficient * 100))
                    .arg(framesText(changed)),

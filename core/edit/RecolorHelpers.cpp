@@ -222,10 +222,10 @@ uint16_t brightenedColor(uint16_t color, double coefficient)
 FrameContentChanges makeBrightnessChanges(const document::ProjectDocument& document,
                                           std::size_t frameIndex,
                                           render::Resolution plane,
-                                          const PlaneSelection& selection,
+                                          const PlaneSelection* selection,
                                           double coefficient)
 {
-    requireAreaOnPlane(&selection, plane);
+    requireAreaOnPlane(selection, plane);
     if (coefficient < 0 || coefficient > 20) {
         throw std::out_of_range("the brightness factor is 0 to 20 (0 to 2000 percent)");
     }
@@ -236,9 +236,20 @@ FrameContentChanges makeBrightnessChanges(const document::ProjectDocument& docum
     }
     const document::Rgb565Frame& frame = document.colorizedFrame(frameIndex, plane);
     FrameContentBuilder builder(document, frameIndex, plane);
-    for (const render::Point& point : selection.pixels()) {
+    const auto brighten = [&](render::Point point) {
         const uint16_t color = frame.pixels[pixelIndex(frame.size, point.x, point.y)];
         builder.setPixel(point, brightenedColor(color, coefficient));
+    };
+    if (selection) {
+        for (const render::Point& point : selection->pixels()) {
+            brighten(point);
+        }
+    } else {
+        for (int y = 0; y < frame.size.height; ++y) {
+            for (int x = 0; x < frame.size.width; ++x) {
+                brighten({x, y});
+            }
+        }
     }
     return builder.changes();
 }

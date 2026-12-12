@@ -54,6 +54,15 @@ private:
 
 [[nodiscard]] bool operator==(const PlaneSelection& lhs, const PlaneSelection& rhs);
 
+// The selection carried to another plane of size, scaled by the ratio of the sizes (the SD and
+// HD planes of the ordinary layout): a pixel of a larger plane is selected where the pixel of
+// the selection's plane under it is, a pixel of a smaller plane where any pixel of the
+// selection's plane over it is. Throws std::invalid_argument for sizes that are not the same
+// or a whole multiple of each other along both axes.
+[[nodiscard]] PlaneSelection scaledSelection(const PlaneSelection& selection,
+                                             render::Resolution plane,
+                                             render::Size size);
+
 // Rows or columns in stripes (IDC_DOAUTOSEL): from offset on, selected rows (columns) are
 // selected, then skipped ones are not, and so on to the edge.
 struct StripePattern {

@@ -1266,14 +1266,33 @@ void testPasteFramesOnto()
                !document.hasHdFrame(4),
            "one undo takes it all back");
 
-    // More targets than copied frames: the targets beyond are left alone.
+    // One copied frame onto several frames: each takes it, on SD and HD (issue #87).
     const document::Rgb565Frame untouched = document.colorizedFrame(2, Resolution::Sd);
-    command = edit::pasteFramesOnto(document, {1}, {3, 2}, parts);
+    const document::Rgb565Frame sceneFrame = document.colorizedFrame(6, Resolution::Sd);
+    expect(edit::pastedFramePairs({0}, {2, 3}) ==
+                   std::vector<std::pair<std::size_t, std::size_t>>{{0, 2}, {0, 3}} &&
+               edit::pastedFramePairs({0, 1}, {2, 3, 4}) ==
+                   std::vector<std::pair<std::size_t, std::size_t>>{{0, 2}, {1, 3}},
+           "one copied frame onto every target, several in order");
+    command = edit::pasteFramesOnto(document, {0}, {2, 3}, parts);
+    expect(command && document.colorizedPixel(2, Resolution::Sd, 5, 2) == 0xf800 &&
+               document.colorizedPixel(3, Resolution::Sd, 5, 2) == 0xf800 &&
+               document.hasHdFrame(2) &&
+               document.colorizedPixel(2, Resolution::Hd, 11, 5) == 0x001f &&
+               document.colorizedPixel(3, Resolution::Hd, 11, 5) == 0x001f,
+           "one copied frame goes onto every selected frame, with its HD picture");
+    command->revert(document);
+    expect(document.colorizedFrame(2, Resolution::Sd).pixels == untouched.pixels &&
+               !document.hasHdFrame(2) && document.hasHdFrame(3),
+           "undone in one step");
+
+    // More targets than copied frames: the targets beyond are left alone.
+    command = edit::pasteFramesOnto(document, {1, 0}, {3, 2, 6}, parts);
     expect(command && document.colorizedPixel(3, Resolution::Sd, 6, 3) == 0x07e0 &&
                document.hasDynamicPixels(3) && !document.hasHdFrame(3),
            "a frame of the game takes the picture and dynamic zones and loses the HD its copy "
            "has not");
-    expect(document.colorizedFrame(2, Resolution::Sd).pixels == untouched.pixels,
+    expect(document.colorizedFrame(6, Resolution::Sd).pixels == sceneFrame.pixels,
            "a target without a copied frame stays as it was");
     command->revert(document);
     expect(document.hasHdFrame(3) && !document.hasDynamicPixels(3), "undone in one step");

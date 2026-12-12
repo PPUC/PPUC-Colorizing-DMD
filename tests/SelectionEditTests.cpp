@@ -989,12 +989,31 @@ void testMoreHelpers()
     expect(edit::brightenedColor(0x1234, 1.0) == 0x1234, "100 percent changes nothing");
     PlaneSelection area(plane, rom);
     area.add({Point{20, 10}, Point{21, 10}});
-    changes = edit::makeBrightnessChanges(document, 1, plane, area, 0.5);
+    changes = edit::makeBrightnessChanges(document, 1, plane, &area, 0.5);
     for (const edit::PixelChange& change : changes.pixels) {
         expect(area.contains(Point{change.x, change.y}) &&
                    change.newColor == edit::brightenedColor(change.oldColor, 0.5),
                "brightness on the selected pixels");
     }
+    // Without a selection every pixel of the plane (issue #86).
+    changes = edit::makeBrightnessChanges(document, 1, plane, nullptr, 2.0);
+    std::size_t lit = 0;
+    for (const uint16_t color : document.colorizedFrame(1, plane).pixels.toVector()) {
+        lit += edit::brightenedColor(color, 2.0) != color ? 1 : 0;
+    }
+    expect(lit > 0 && changes.pixels.size() == lit,
+           "brightness without a selection on the whole picture");
+    // The selection carried to the HD plane and back (issue #88).
+    const PlaneSelection hd =
+        edit::scaledSelection(area, Resolution::Hd, colorizing::render::kHdFrameSize);
+    expect(hd.plane() == Resolution::Hd && hd.count() == 8 && hd.contains(Point{40, 20}) &&
+               hd.contains(Point{43, 21}) && !hd.contains(Point{44, 20}),
+           "an SD selection covers two by two HD pixels");
+    PlaneSelection hdDot(Resolution::Hd, colorizing::render::kHdFrameSize);
+    hdDot.add({Point{41, 21}});
+    const PlaneSelection sd = edit::scaledSelection(hdDot, plane, rom);
+    expect(sd.count() == 1 && sd.contains(Point{20, 10}),
+           "an HD pixel selects the SD pixel it lies on");
 
     // A shadow next to the selection, not on dynamic pixels.
     PlaneSelection dot(plane, rom);
