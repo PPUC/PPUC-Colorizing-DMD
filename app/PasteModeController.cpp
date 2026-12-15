@@ -19,6 +19,23 @@ edit::EditKind historyKind(const CanvasEditContext& context)
                                                          : edit::EditKind::FramePixels;
 }
 
+// Copy and paste work on the frame's picture whichever mask is shown or painted. Not while the
+// canvas shows a background's picture instead.
+bool worksOnFrame(const CanvasEditContext& context)
+{
+    switch (context.layer) {
+        case CanvasEditLayer::FramePixels:
+        case CanvasEditLayer::DynamicMask:
+            return true;
+        case CanvasEditLayer::ComparisonMask:
+        case CanvasEditLayer::BackgroundMask:
+            return context.paintTarget != PaintTarget::Background || !context.selectedBackground;
+        case CanvasEditLayer::BackgroundImage:
+            break;
+    }
+    return false;
+}
+
 QString modeText(edit::PasteMode mode)
 {
     switch (mode) {
@@ -46,8 +63,7 @@ bool PasteModeController::copy(const CanvasEditContext& context,
     if (!context.document || !context.currentFrame) {
         return false;
     }
-    if (context.layer != CanvasEditLayer::FramePixels &&
-        context.layer != CanvasEditLayer::DynamicMask) {
+    if (!worksOnFrame(context)) {
         showStatus(tr("Copy works on the frame's pixels"), kStatusMs);
         return false;
     }
@@ -106,8 +122,7 @@ QString PasteModeController::refusal(const CanvasEditContext& context,
     if (!m_clipboard) {
         return tr("Nothing has been copied");
     }
-    if (context.layer != CanvasEditLayer::FramePixels &&
-        context.layer != CanvasEditLayer::DynamicMask) {
+    if (!worksOnFrame(context)) {
         return tr("Paste works on the frame's pixels");
     }
     if (const std::optional<std::string> reason =

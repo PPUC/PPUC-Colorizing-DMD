@@ -60,12 +60,14 @@ enregistrements appartient à chacun d'eux :
 1. `Éditer sprite` actif avec un sprite sélectionné : l'historique de l'image de couleur du sprite
    sélectionné pour la résolution active (son historique SD quand le sprite n'a pas de données
    HD), son historique HD du sprite et l'historique des couleurs d'édition.
-2. `Masque` actif : le masque de comparaison attribué à la frame courante et les réglages de la
-   frame courante.
+2. `Masque` actif : le masque de comparaison attribué à la frame courante, les réglages de la
+   frame courante et son historique des pixels pour la résolution active (un collage fonctionne
+   aussi dans ce mode).
 3. `Dynamique` actif : les historiques de masque dynamique, de couleurs dynamiques et d'ombres
    dynamiques de la frame courante et l'historique des couleurs d'édition.
 4. `Arrière-plan` actif : l'historique du masque d'arrière-plan de la frame courante pour la
-   résolution active et les réglages de la frame courante.
+   résolution active, les réglages de la frame courante et son historique des pixels pour la
+   résolution active.
 5. Sinon : l'historique des pixels de la frame courante pour la résolution active, les réglages de
    la frame courante, la palette sélectionnée, les historiques de couleurs dynamiques et d'ombres
    dynamiques de la frame courante (les mêmes en mode SD et en mode HD), l'historique de l'image

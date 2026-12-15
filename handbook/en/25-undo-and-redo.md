@@ -51,12 +51,12 @@ every one of them:
 1. `Edit Sprite` active with a sprite selected: the selected sprite's color image history for the
    active resolution (its SD history when the sprite has no HD data), its sprite HD history and
    the edit color history.
-2. `Mask` active: the comparison mask assigned to the current frame and the current frame's
-   settings.
+2. `Mask` active: the comparison mask assigned to the current frame, the current frame's
+   settings and its pixel history for the active resolution (a paste works in this mode too).
 3. `Dynamic` active: the current frame's dynamic-mask, dynamic-color, and dynamic-shadow
    histories and the edit color history.
-4. `Background` active: the current frame's background-mask history for the active resolution and the
-   current frame's settings.
+4. `Background` active: the current frame's background-mask history for the active resolution, the
+   current frame's settings and its pixel history for the active resolution.
 5. Otherwise: the current frame's pixel history for the active resolution, the current frame's
    settings, the selected palette, the current frame's dynamic-color and dynamic-shadow histories
    (the same ones in SD and in HD mode), the image history of the selected background for the

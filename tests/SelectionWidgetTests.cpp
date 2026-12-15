@@ -284,7 +284,7 @@ void testSelectionEditing()
     (void)palette;
 
     // The Dynamic and BG modes select on the frame's picture as without them (Ctrl+click,
-    // Ctrl+A, the Sel tool); comparison masks, painted on the original, have no selection.
+    // Ctrl+A, the Sel tool).
     context.layer = CanvasEditLayer::DynamicMask;
     expect(CanvasEditController::canEditSelection(context), "selecting in the Dynamic mode");
     context.activePlane = Resolution::Sd;
@@ -295,7 +295,52 @@ void testSelectionEditing()
     context.layer = CanvasEditLayer::BackgroundMask;
     expect(CanvasEditController::canEditSelection(context), "and in the BG mode");
     context.layer = CanvasEditLayer::ComparisonMask;
-    expect(!CanvasEditController::canEditSelection(context), "not on a comparison mask");
+    expect(CanvasEditController::canEditSelection(context), "and in the Mask mode");
+}
+
+// Comparison masks and the sprite capture selection are painted on the original, so the
+// colorized picture is selected on meanwhile, and Ctrl on the original still paints them.
+void testSelectionBesideOriginalPainting()
+{
+    for (const bool capture : {false, true}) {
+        const std::string mode = capture ? "with Select Capture: " : "in the Mask mode: ";
+        ProjectDocument document = makeDocument();
+        CanvasOwner owner;
+        owner.document = &document;
+        CanvasEditController controller(owner.outputs());
+        CanvasEditContext context = makeContext(document, {0}, DrawingTool::FilledRectangle);
+        context.spriteCaptureSelection = capture;
+        context.layer = capture ? CanvasEditLayer::FramePixels : CanvasEditLayer::ComparisonMask;
+
+        expect(CanvasEditController::pressEditsSelection(context, CanvasRegion::ColorizedFrame) &&
+                   !CanvasEditController::pressEditsSelection(context,
+                                                              CanvasRegion::OriginalFrame),
+               mode + "Ctrl selects on the colorized picture only");
+        controller.editSelectionWithStroke(context, hitAt(Resolution::Sd, 10, 5),
+                                           hitAt(Resolution::Sd, 12, 7), false, false);
+        expect(controller.selection() && controller.selection()->count() == 9 &&
+                   owner.overlayPixels == 9 && owner.commits == 0,
+               mode + "Ctrl+drag selects and paints nothing");
+        controller.clearSelection(context);
+        expect(!controller.selection() && owner.overlayPixels == 0,
+               mode + "Select None leaves no overlay");
+        controller.selectAll(context);
+        expect(controller.selection() && controller.selection()->count() == 128u * 32u,
+               mode + "Select All");
+    }
+
+    // Dropping the selection shows the marked capture pixels again.
+    ProjectDocument document = makeDocument();
+    CanvasOwner owner;
+    owner.document = &document;
+    CanvasEditController controller(owner.outputs());
+    CanvasEditContext context = makeContext(document, {0});
+    context.spriteCaptureSelection = true;
+    controller.originalPixelClicked(
+        context, CanvasHit{CanvasRegion::OriginalFrame, Resolution::Sd, 4, 4}, false);
+    controller.selectAll(context);
+    controller.clearSelection(context);
+    expect(owner.overlayPixels == 1, "the capture selection shows again");
 }
 
 struct PasteOwner {
@@ -485,6 +530,26 @@ void testPasteMode()
     paste.stamp(context, Qt::NoModifier);
     expect(!owner.keys.empty() && owner.keys.front().kind == edit::EditKind::DynamicMask,
            "a paste in Dynamic mode is undone there");
+
+    // The Mask and Background modes copy and paste the frame's picture as without them.
+    for (const CanvasEditLayer layer :
+         {CanvasEditLayer::ComparisonMask, CanvasEditLayer::BackgroundMask}) {
+        CanvasEditContext masked = makeContext(document, {0});
+        masked.layer = layer;
+        expect(paste.copy(masked, &selection), "copy while a mask is edited");
+        masked.currentFrame = 1;
+        masked.selectedFrames = {1};
+        expect(paste.begin(masked, edit::PasteMode::All), "paste while a mask is edited");
+        paste.follow(hitAt(Resolution::Sd, layer == CanvasEditLayer::ComparisonMask ? 70 : 90, 25));
+        owner.keys.clear();
+        expect(paste.stamp(masked, Qt::NoModifier) && owner.keys.size() == 1 &&
+                   owner.keys.front().kind == edit::EditKind::FramePixels,
+               "the paste is an edit of the frame's pixels");
+        masked.paintTarget = colorizing::app::PaintTarget::Background;
+        masked.selectedBackground = 0;
+        expect(!paste.copy(masked, &selection) && !paste.begin(masked, edit::PasteMode::All),
+               "not while the canvas shows a background");
+    }
 
     paste.clearClipboard();
     expect(!paste.clipboard(), "clearing the clipboard");
@@ -811,6 +876,7 @@ void runSelectionWidgetTests()
 {
     testSelectionEditing();
     testSelectionHistory();
+    testSelectionBesideOriginalPainting();
     testPasteMode();
     testHelpers();
     testPreviewInterceptAndHover();

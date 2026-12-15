@@ -173,9 +173,16 @@ public:
     // The selection, or null when nothing is selected. It is on the plane of the frame or
     // background it was made on and is dropped when the frame, plane or target changes.
     [[nodiscard]] const edit::PlaneSelection* selection() const;
-    // Whether a click or stroke edits the selection instead of the layer: frame pixels or a
-    // background image are being edited.
+    // Whether there is a picture to select on: in every mode, also while comparison masks or
+    // the sprite capture selection are painted, since those are painted on the original.
     [[nodiscard]] static bool canEditSelection(const CanvasEditContext& context);
+    // Whether a press with Ctrl edits the selection instead of the layer. Not on the original
+    // frame while a comparison mask or the sprite capture selection is painted there.
+    [[nodiscard]] static bool pressEditsSelection(const CanvasEditContext& context,
+                                                  render::CanvasRegion region);
+    // Whether the canvas edits the selected background's picture, not the frame's: also in the
+    // Mask mode while the background is the paint target.
+    [[nodiscard]] static bool selectsOnBackground(const CanvasEditContext& context);
     // Ctrl+click and Ctrl+drag (the Win32 Copy_Mask editing): the tool's pixels join the
     // selection, or leave it with remove; the fill tool takes the connected pixels of the
     // clicked color. nonBlackOnly keeps black pixels out (Win32: W held). A selection of another

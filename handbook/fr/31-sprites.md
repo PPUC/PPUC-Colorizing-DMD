@@ -185,8 +185,9 @@ Les contrôles :
   sur la frame originale pour ajouter des pixels sélectionnés ; maintenez `Shift` pour effacer des
   pixels sélectionnés. `Effacer sél.` retire la sélection. Elle reste active après une capture, pour
   capturer le sprite suivant, et ne concerne que la frame originale : sur la frame colorisée, les
-  outils peignent comme toujours. Tant qu'aucun sprite ou emplacement n'est sélectionné et que le
-  bouton est désactivé, la frame originale fonctionne comme sans elle.
+  outils peignent, et `Ctrl/Cmd` sélectionne, comme toujours. Tant qu'aucun
+  sprite ou emplacement n'est sélectionné et que le bouton est désactivé, la frame originale
+  fonctionne comme sans elle.
 - Quand une sélection de capture existe, `Capturer` utilise les pixels sélectionnés au lieu du
   rectangle de l'emplacement. Les pixels sélectionnés sont copiés dans le sprite par rapport aux
   limites de la sélection, les pixels non sélectionnés à l'intérieur de ces limites restent

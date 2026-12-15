@@ -39,6 +39,10 @@ l'ombre des jeux dynamiques qu'utilisent les pixels copiés (`CopyDynaCol` de Wi
   masque dynamique, sans couleurs ni couleurs de jeu. L'éditeur Win32 ne retourne pas cette
   variante ; ici, elle est retournée comme les autres.
 
+Copier et coller agissent sur l'image de la frame dans tous les modes, aussi quand `Masque`,
+`Dynamique`, `Arrière-plan` ou `Sél. capture` est actif. Ils ne sont refusés que pendant l'édition
+d'un arrière-plan avec `Éditer le fond`.
+
 Les pixels qui tombent hors du plan sont laissés de côté. Les frames sans image sur le plan HD ne
 sont pas touchées lors d'un collage sur ce plan. Un collage est une seule étape annulable sur
 toutes les frames qu'il a modifiées ; chaque frame garde sa part dans son propre historique de

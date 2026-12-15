@@ -5,6 +5,11 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- `Copy`, `Paste` and selecting on the colorized picture work while `Mask` is on, and `Copy` and
+  `Paste` while `Background` is on; before, they were refused. With `Select Capture` on,
+  `Ctrl/Cmd`+drag on the colorized picture selects instead of painting. `Undo Here` takes back
+  such a paste in these modes.
+
 ## 4.0.0
 
 - The PuP tester runs VPX's current PUP plugin: packs for PinUP Player 2.0 (`usePuPDriver.ini`),

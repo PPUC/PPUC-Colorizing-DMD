@@ -22,8 +22,9 @@ or the selected background changes.
 Making and changing a selection on the frame canvas (frame pixels or, while a background is
 edited with `Edit Background`, the selected background image). It works the same in the `Dynamic` and `Background` modes, on the
 frame's picture: there `Ctrl/Cmd`+click selects instead of painting the zone or the mask, and
-`Select All` and the `Sel` tool work as without them. Only the `Mask` mode, whose masks are
-painted on the original frame, has no selection. The `Shape` of the `Sel` tool is chosen in the
+`Select All` and the `Sel` tool work as without them. The `Mask` mode and
+`Select Capture` paint on the original frame: there `Ctrl/Cmd` selects on the colorized picture,
+and on the original it paints as without it. The `Shape` of the `Sel` tool is chosen in the
 `Palette` section, also when no palette is selected:
 
 - `Sel` tool: drag a rectangle, circle or ellipse (the `Shape` of the `Palette` section); it replaces

@@ -35,6 +35,10 @@ dynamic sets the copied pixels use (Win32 `CopyDynaCol`). Variants:
   no colors and no set colors. The Win32 editor does not mirror this variant; here it is
   mirrored like the others.
 
+Copy and paste work on the frame's picture in every mode, also while `Mask`, `Dynamic`,
+`Background` or `Select Capture` is on. Only while a background is edited with `Edit Background`
+are they refused.
+
 Pixels that land outside the plane are left out. Frames without a picture on the HD plane are
 left alone when pasting there. A paste is one undoable step on all frames it changed; each frame
 keeps its part in its own pixel history (in the `Dynamic` mode its dynamic mask history), see

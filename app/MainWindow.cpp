@@ -11349,8 +11349,11 @@ bool MainWindow::selectsWithPress() const
     if (m_preview && m_preview->strokeButton() == Qt::RightButton) {
         return false;
     }
+    const render::CanvasRegion region =
+        m_preview ? m_preview->strokeRegion().value_or(render::CanvasRegion::ColorizedFrame)
+                  : render::CanvasRegion::ColorizedFrame;
     return (modifiers & (Qt::ControlModifier | Qt::MetaModifier)) &&
-           CanvasEditController::canEditSelection(canvasEditContext());
+           CanvasEditController::pressEditsSelection(canvasEditContext(), region);
 }
 
 bool MainWindow::selectsNonBlackOnly() const
@@ -14147,6 +14150,8 @@ std::vector<edit::HistoryKey> MainWindow::currentHistoryKeys() const
         if (!maskBesideFrame) {
             if (frameIndex) {
                 keys.push_back({edit::EditKind::FrameAttributes, *frameIndex, sd});
+                // A paste works in this mode too.
+                keys.push_back({edit::EditKind::FramePixels, *frameIndex, m_activeResolution});
             }
             // Sprite capture and detection areas are edited beside the frame.
             if (const std::optional<std::size_t> spriteIndex = currentSpriteIndex()) {
@@ -14168,6 +14173,8 @@ std::vector<edit::HistoryKey> MainWindow::currentHistoryKeys() const
         if (frameIndex) {
             keys.push_back({edit::EditKind::BackgroundMask, *frameIndex, m_activeResolution});
             keys.push_back({edit::EditKind::FrameAttributes, *frameIndex, sd});
+            // A paste works in this mode too.
+            keys.push_back({edit::EditKind::FramePixels, *frameIndex, m_activeResolution});
         }
         return keys;
     }

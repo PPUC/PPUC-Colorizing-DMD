@@ -1088,8 +1088,10 @@ void CanvasEditController::clearSelection(const CanvasEditContext& context)
     m_selection.reset();
     m_selectionDirectionMode = false;
     selectionDirectionModeChanged();
-    // The overlay shows the capture selection while that is being painted.
-    if (!context.spriteCaptureSelection) {
+    // The overlay is shared: while the capture selection is painted it shows that again.
+    if (context.spriteCaptureSelection) {
+        showCaptureSelection(context.currentFrame);
+    } else {
         clearSelectionOverlay();
     }
     selectionChanged();
@@ -1279,17 +1281,30 @@ const edit::PlaneSelection* CanvasEditController::selection() const
 
 bool CanvasEditController::canEditSelection(const CanvasEditContext& context)
 {
-    // Everywhere but on comparison masks, which are painted on the original: in the Dynamic
-    // and BG modes the selection is made on the frame's picture, as without them.
-    return context.document && !context.spriteCaptureSelection &&
-           context.layer != CanvasEditLayer::ComparisonMask;
+    return context.document != nullptr;
+}
+
+bool CanvasEditController::pressEditsSelection(const CanvasEditContext& context,
+                                               render::CanvasRegion region)
+{
+    const bool originalIsPainted = context.spriteCaptureSelection ||
+                                   context.layer == CanvasEditLayer::ComparisonMask;
+    return canEditSelection(context) &&
+           (region == render::CanvasRegion::ColorizedFrame || !originalIsPainted);
+}
+
+bool CanvasEditController::selectsOnBackground(const CanvasEditContext& context)
+{
+    return context.layer == CanvasEditLayer::BackgroundImage ||
+           (context.layer == CanvasEditLayer::ComparisonMask &&
+            context.paintTarget == PaintTarget::Background && context.selectedBackground);
 }
 
 CanvasEditController::Selection CanvasEditController::selectionFor(
     const CanvasEditContext& context,
     render::Resolution plane) const
 {
-    const bool onBackground = context.layer == CanvasEditLayer::BackgroundImage;
+    const bool onBackground = selectsOnBackground(context);
     const PaintTarget target = onBackground ? PaintTarget::Background : PaintTarget::Frame;
     const std::optional<std::size_t> backgroundIndex =
         onBackground ? context.selectedBackground : std::nullopt;
@@ -1354,7 +1369,7 @@ const document::Rgb565Frame* CanvasEditController::selectionPicture(
     if (!document.geometry().isEditable(plane)) {
         return nullptr;
     }
-    if (context.layer == CanvasEditLayer::BackgroundImage) {
+    if (selectsOnBackground(context)) {
         if (!context.selectedBackground ||
             *context.selectedBackground >= document.backgroundCount()) {
             return nullptr;
@@ -1575,7 +1590,8 @@ void CanvasEditController::selectByColor(const CanvasEditContext& context,
     }
     try {
         document::Rgb565Frame shown = *stored;
-        if (context.layer == CanvasEditLayer::FramePixels) {
+        if (context.layer == CanvasEditLayer::FramePixels ||
+            (context.layer == CanvasEditLayer::ComparisonMask && !selectsOnBackground(context))) {
             shown = composeResolvedFrame(*context.document,
                                          *context.currentFrame,
                                          hit.resolution,
@@ -1598,7 +1614,7 @@ void CanvasEditController::selectByColor(const CanvasEditContext& context,
 
 void CanvasEditController::selectBackgroundMask(const CanvasEditContext& context)
 {
-    if (!canEditSelection(context) || context.layer == CanvasEditLayer::BackgroundImage ||
+    if (!canEditSelection(context) || selectsOnBackground(context) ||
         !context.currentFrame || !selectionPicture(context, context.activePlane)) {
         showStatus(tr("The selection from the background mask needs a frame"),
                    kStatusMs);

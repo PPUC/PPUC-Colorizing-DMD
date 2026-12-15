@@ -25,8 +25,9 @@ Créer et modifier une sélection sur le canevas de la frame (pixels de la frame
 l'édition d'un arrière-plan avec `Éditer le fond`, l'image d'arrière-plan sélectionnée). Cela
 fonctionne de la même façon dans les modes `Dynamique` et `Arrière-plan`, sur l'image de la
 frame : là, `Ctrl/Cmd`+clic sélectionne au lieu de peindre la zone ou le masque, et
-`Tout sélectionner` et l'outil `Sél.` fonctionnent comme sans eux. Seul le mode `Masque`, dont les
-masques sont peints sur la frame originale, n'a pas de sélection. La `Forme` de l'outil `Sél.` se
+`Tout sélectionner` et l'outil `Sél.` fonctionnent comme sans eux. Le mode `Masque` et
+`Sél. capture` peignent sur la frame originale : `Ctrl/Cmd` y sélectionne sur l'image colorisée,
+et sur l'originale il peint comme sans lui. La `Forme` de l'outil `Sél.` se
 choisit dans la section `Palette`, même quand aucune palette n'est sélectionnée :
 
 - Outil `Sél.` : tracez un rectangle, un cercle ou une ellipse (la `Forme` de la section
