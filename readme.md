@@ -56,6 +56,9 @@ Plugins for the editor, each with its own project page and releases:
 - [SeedVR Upscaler](https://github.com/PPUC/PPUC-Colorizing-DMD-SeedVR-Plugin): colorized SD
   pictures upscaled to the HD plane with SeedVR2, which runs as a service on a computer with an
   NVIDIA GPU.
+- [AI Assist](https://github.com/PPUC/PPUC-Colorizing-DMD-AI-Assist-Plugin): an AI assistant
+  (Claude Code, Claude Desktop) works on the open project through a local MCP endpoint; its
+  changes are ordinary undoable edits. For a closed group of testers.
 
 A plugin goes into the editor's folder for the plugins you install; its page says how.
 
