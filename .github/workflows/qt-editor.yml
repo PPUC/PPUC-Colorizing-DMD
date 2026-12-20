@@ -40,11 +40,12 @@ env:
   LIBDMDUTIL_SHA: 120d0ca20339cc581c435ebfa5a8cee88b1cb522
   # VPX plugin hosting: libvpxhost (the plugin bus and the video decoding for PUP, shared with
   # ppuc) and the plugin SDK, the DMDUtil and PUP plugin sources and VPX's decoder of vpinball,
-  # at the commits ppuc pins (LIBVPXHOST_SHA and VPINBALL_SHA in ppuc's platforms/config.sh).
+  # libvpxhost at the commit ppuc pins (LIBVPXHOST_SHA in ppuc's platforms/config.sh),
+  # vpinball at an upstream commit with the current PUP plugin.
   LIBVPXHOST_REPOSITORY: PPUC/libvpxhost
-  LIBVPXHOST_SHA: efac0808929c913bbbbb0c3d9907b19ff6e1a4c6
+  LIBVPXHOST_SHA: 3bfa7f9c54a076bc72dc3d8aa30fea68759bdd42
   VPINBALL_REPOSITORY: vpinball/vpinball
-  VPINBALL_SHA: 01908a0fbcfed59c40bb37f69bade2c36c857fe0
+  VPINBALL_SHA: f1cdebb1632670c06e5b9e5b095d8f16706ce7df
   # Qt for the macOS package (official binaries, used for arm64; macOS 13.3 or later: the
   # DMDUtil plugin formats with std::format).
   MACOS_QT_VERSION: 6.11.3

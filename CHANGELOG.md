@@ -9,6 +9,7 @@ tagged; the changes since the last tag are listed under *Next version*.
   `Paste` while `Background` is on; before, they were refused. With `Select Capture` on,
   `Ctrl/Cmd`+drag on the colorized picture selects instead of painting. `Undo Here` takes back
   such a paste in these modes.
+- The PuP tester runs VPX's current PUP plugin, with its fixes to overlays and playlists.
 
 ## 4.0.0
 
