@@ -45,6 +45,20 @@ the first. The packages of every build are on the
 [Actions](https://github.com/PPUC/PPUC-Colorizing-DMD/actions) page (`Help -> About` shows your
 version).
 
+## Plugins
+
+Plugins for the editor, each with its own project page and releases:
+
+- [TransitionFX](https://github.com/PPUC/PPUC-CDMD-TransitionFX-plugin): transitions to black,
+  to white or to another frame, on new frames or as a scene.
+- [ComfyUI Workflows](https://github.com/PPUC/PPUC-Colorizing-DMD-ComfyUI-Plugin): colorized
+  SD pictures through a ComfyUI workflow, proposed for the HD plane.
+- [SeedVR Upscaler](https://github.com/PPUC/PPUC-Colorizing-DMD-SeedVR-Plugin): colorized SD
+  pictures upscaled to the HD plane with SeedVR2, which runs as a service on a computer with an
+  NVIDIA GPU.
+
+A plugin goes into the editor's folder for the plugins you install; its page says how.
+
 ## Handbook and tutorial
 
 The handbook is built into the editor (`Help -> Handbook`, `F1`), in English and French. Its
