@@ -20,6 +20,7 @@
 #include "platform/Utf8Path.h"
 #include "project/Json.h"
 #include "project/ProjectFile.h"
+#include "project/ProjectFolder.h"
 #include "project/ZipArchive.h"
 
 namespace {
@@ -486,6 +487,68 @@ void testRealProject()
 
 }  // namespace
 
+// An unpacked project (ProjectFolder.h): the entries as files, rewritten only when they change,
+// the project's files it no longer has removed, every other file left alone.
+void testFolder()
+{
+    namespace fs = std::filesystem;
+    ProjectSnapshot snapshot = makeRichProject(render::PlaneLayout::Ordinary);
+    const fs::path folder = tempPath(".cdmd");
+    const std::string utf8 = platform::utf8FromPath(folder);
+    fs::create_directories(folder / ".git");
+    std::ofstream(folder / ".git" / "HEAD") << "ref: refs/heads/main\n";
+    std::ofstream(folder / "README.md") << "mine\n";
+    expect(project::isProjectFolder(utf8), "a folder is an unpacked project");
+
+    legacy::LegacyIoProgress progress;
+    legacy::LegacySaveResult saved = project::saveProjectFile(utf8, snapshot, {"test"}, &progress);
+    expect(saved.ok, "saved into the folder: " + saved.error.message);
+    const Entries entries = entriesOf(snapshot);
+    for (const auto& [name, bytes] : entries) {
+        std::ifstream in(folder / platform::pathFromUtf8(name), std::ios::binary);
+        const std::string file((std::istreambuf_iterator<char>(in)),
+                               std::istreambuf_iterator<char>());
+        expect(file == bytes, "each entry is a file: " + name);
+    }
+    legacy::LegacyLoadResult loaded = project::loadProjectFile(utf8, &progress);
+    expect(loaded.ok && cromBytes(loaded.snapshot) == cromBytes(snapshot) &&
+               sameMeta(loaded.snapshot, snapshot),
+           "and opened again: " + loaded.error.message);
+
+    // Saved again unchanged, no file is written: a marker in a file's time stays.
+    const fs::path frame0 =
+        folder / "frames" / (snapshot.frames[0].meta.id.toString() + ".bin");
+    const auto marked = fs::file_time_type::clock::now() - std::chrono::hours(24);
+    fs::last_write_time(frame0, marked);
+    saved = project::saveProjectFile(utf8, snapshot, {"test"});
+    expect(saved.ok && fs::last_write_time(frame0) == marked, "an unchanged entry is not written");
+
+    // A frame deleted: its file goes; the files of others stay.
+    const std::string deleted = snapshot.frames.back().meta.id.toString();
+    snapshot.frames.pop_back();
+    saved = project::saveProjectFile(utf8, snapshot, {"test"});
+    expect(saved.ok && !fs::exists(folder / "frames" / (deleted + ".bin")),
+           "the file of a deleted frame goes: " + saved.error.message);
+    expect(fs::exists(folder / ".git" / "HEAD") && fs::exists(folder / "README.md"),
+           "the other files stay");
+    loaded = project::loadProjectFile(utf8);
+    expect(loaded.ok && loaded.snapshot.frames.size() == snapshot.frames.size(),
+           "opened with one frame less");
+
+    expect(project::isValidEntryName("frames/a-1_B.bin") &&
+               !project::isValidEntryName("../x") && !project::isValidEntryName("a//b") &&
+               !project::isValidEntryName("/a") && !project::isValidEntryName("a/./b") &&
+               !project::isValidEntryName("a b"),
+           "entry names that can be paths");
+    expect(project::isProjectEntryName("order.json") &&
+               project::isProjectEntryName("team/base/frames/x.bin") &&
+               !project::isProjectEntryName("README.md") &&
+               !project::isProjectEntryName(".git/HEAD"),
+           "the project's own entries");
+    std::error_code ignored;
+    fs::remove_all(folder, ignored);
+}
+
 void runProjectFileTests()
 {
     testJson();
@@ -495,6 +558,7 @@ void runProjectFileTests()
         testRoundTrip(layout);
     }
     testFile();
+    testFolder();
     testImportedPaletteGap();
     testContentHash();
     testRevisions();

@@ -176,6 +176,8 @@ private:
     void refreshSelectedAssetFilter();
     void createCentralView();
     void openProject();
+    // An unpacked project: a folder (project/ProjectFolder.h).
+    void openUnpackedProject();
     // File -> New Project From Dump and Add Frames From Dump, see DumpImportDialog.
     void newProjectFromDump();
     void addFramesFromDump();
@@ -188,7 +190,8 @@ private:
     // A project that has no files yet (a new project) asks for them, as Save As does.
     // Both return whether the project was written.
     bool saveProject();
-    bool saveProjectAs();
+    // unpacked: into a project folder (project/ProjectFolder.h) instead of a project file.
+    bool saveProjectAs(bool unpacked = false);
     // Whether the project has no project file yet (new, or converted).
     [[nodiscard]] bool isUntitledProject() const;
     // The folder of the project file, or of the files it was converted from; empty for a
@@ -739,6 +742,20 @@ private:
     void runUndoRedo(bool anywhere, bool undoing);
     [[nodiscard]] QString undoRedoStatusText(const edit::EditCommand& command,
                                              bool undoing) const;
+    // The step as the commit message of Save to GitHub lists it ("Undo: ..." for an undo).
+    [[nodiscard]] QString changeLogText(const edit::EditCommand& command) const;
+    void logChange(const QString& step);
+    // File -> Save to GitHub...: the dialog, then the save and the commit.
+    void saveToGitHub();
+    // The repository the project is saved to on GitHub ("owner/name"), kept on this computer
+    // by the project's ID; empty for none. everySave: every Save commits to it too.
+    [[nodiscard]] QString gitHubRepository() const;
+    [[nodiscard]] bool gitHubEverySave() const;
+    void setGitHubRepository(const QString& repository, bool everySave);
+    // Commits the saved project (its file or folder as it is now) to the repository, with the
+    // steps since the last save.
+    void commitToGitHub(const QString& repository, const QString& firstLine,
+                        const QStringList& steps);
     // Every push goes through here: one user action is one undo step (UndoHistories groups).
     std::size_t pushToHistory(const edit::HistoryKey& key,
                               std::unique_ptr<edit::EditCommand> command);
@@ -956,6 +973,11 @@ private:
     edit::StripePattern m_autoSelectPattern;
     RuntimeView m_runtimeView;
     edit::UndoHistories m_undoHistories;
+    // The steps since the last save (changeLogText()), for Save to GitHub's commit message.
+    QStringList m_changeLog;
+    // The next save commits to GitHub even without "every Save" (Save to GitHub...).
+    bool m_commitNextSave = false;
+    QString m_gitHubMessage;
     ActionUndoGroups m_actionGroups{m_undoHistories};
     edit::SameFrameFinder m_sameFrameFinder;
     // The counts of "Update Same List" and what they were made for.

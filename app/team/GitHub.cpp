@@ -1,5 +1,7 @@
 #include "team/GitHub.h"
 
+#include "team/GitPush.h"
+
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -414,6 +416,111 @@ void GitHubClient::issueComments(
                     done(state, std::move(list), QString());
                 });
         });
+}
+
+void GitHubClient::defaultBranch(const QString& repository,
+                                 std::function<void(QString branch, QString error)> done)
+{
+    m_transport.send(apiRequest("GET", QStringLiteral("/repos/%1").arg(encodedPath(repository))),
+                     [done = std::move(done)](const HttpReply& reply) {
+                         if (reply.status != 200) {
+                             done(QString(), errorOf(reply));
+                             return;
+                         }
+                         const QString branch = objectOf(reply.body)
+                                                    .value(QStringLiteral("default_branch"))
+                                                    .toString();
+                         done(branch.isEmpty() ? QStringLiteral("main") : branch, QString());
+                     });
+}
+
+HttpRequest GitHubClient::gitRequest(const QByteArray& method,
+                                     const QString& repository,
+                                     const QString& path) const
+{
+    HttpRequest request;
+    request.method = method;
+    request.url = QUrl::fromEncoded((m_web.toString(QUrl::FullyEncoded) + QLatin1Char('/') +
+                                     encodedPath(repository) + QStringLiteral(".git/") + path)
+                                        .toLatin1());
+    // An OAuth token is git's password over HTTPS; the user name is not checked.
+    request.headers = {{"User-Agent", kUserAgent},
+                       {"Authorization",
+                        "Basic " + (m_token.toUtf8() + ":x-oauth-basic").toBase64()}};
+    return request;
+}
+
+void GitHubClient::branchHead(const QString& repository,
+                              const QString& branch,
+                              std::function<void(QByteArray commitHex, QString error)> done)
+{
+    m_transport.send(
+        gitRequest("GET", repository, QStringLiteral("info/refs?service=git-receive-pack")),
+        [branch, done = std::move(done)](const HttpReply& reply) {
+            if (reply.status != 200) {
+                done(QByteArray(), reply.status == 401 || reply.status == 403 ||
+                                           reply.status == 404
+                                       ? QStringLiteral("GitHub answered %1: no access to the "
+                                                        "repository")
+                                             .arg(reply.status)
+                                       : errorOf(reply));
+                return;
+            }
+            const auto refs = parseReceivePackRefs(reply.body);
+            if (!refs) {
+                done(QByteArray(), QStringLiteral("GitHub's answer lists no branches"));
+                return;
+            }
+            const auto found = refs->find("refs/heads/" + branch.toUtf8());
+            done(found == refs->end() ? QByteArray() : found->second, QString());
+        });
+}
+
+void GitHubClient::commitFiles(const QString& repository,
+                               const QByteArray& commitHex,
+                               std::function<void(std::map<QString, QByteArray> blobs,
+                                                  QByteArray treeHex, bool truncated,
+                                                  QString error)> done)
+{
+    m_transport.send(
+        apiRequest("GET", QStringLiteral("/repos/%1/git/trees/%2?recursive=1")
+                              .arg(encodedPath(repository), QString::fromLatin1(commitHex))),
+        [done = std::move(done)](const HttpReply& reply) {
+            if (reply.status != 200) {
+                done({}, QByteArray(), false, errorOf(reply));
+                return;
+            }
+            const QJsonObject answer = objectOf(reply.body);
+            std::map<QString, QByteArray> blobs;
+            for (const QJsonValue& value : answer.value(QStringLiteral("tree")).toArray()) {
+                const QJsonObject item = value.toObject();
+                if (item.value(QStringLiteral("type")).toString() == QStringLiteral("blob")) {
+                    blobs[item.value(QStringLiteral("path")).toString()] =
+                        item.value(QStringLiteral("sha")).toString().toLatin1();
+                }
+            }
+            done(std::move(blobs), answer.value(QStringLiteral("sha")).toString().toLatin1(),
+                 answer.value(QStringLiteral("truncated")).toBool(), QString());
+        });
+}
+
+void GitHubClient::receivePack(const QString& repository,
+                               const QByteArray& request,
+                               std::function<void(QString error)> done)
+{
+    HttpRequest post = gitRequest("POST", repository, QStringLiteral("git-receive-pack"));
+    post.headers.append(qMakePair(QByteArray("Content-Type"),
+                                  QByteArray("application/x-git-receive-pack-request")));
+    post.headers.append(qMakePair(QByteArray("Accept"),
+                                  QByteArray("application/x-git-receive-pack-result")));
+    post.body = request;
+    m_transport.send(post, [done = std::move(done)](const HttpReply& reply) {
+        if (reply.status != 200) {
+            done(errorOf(reply));
+            return;
+        }
+        done(receivePackError(reply.body));
+    });
 }
 
 }  // namespace colorizing::app

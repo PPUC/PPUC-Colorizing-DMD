@@ -68,6 +68,7 @@
 #include "team/CertificateRequest.h"
 #include "CanvasKeys.h"
 #include "ColorDrag.h"
+#include "team/GitHubSave.h"
 #include "team/TeamController.h"
 #include "FramesClipboard.h"
 #include "FrameStatusText.h"
@@ -104,6 +105,7 @@
 #include "dialogs/FrameSettingsDialog.h"
 #include "dialogs/FramesPngExportDialog.h"
 #include "dialogs/SplitSectionsDialog.h"
+#include "dialogs/GitHubSaveDialog.h"
 #include "dialogs/HelperLineDialog.h"
 #include "dialogs/SceneDialog.h"
 #include "ImageImport.h"
@@ -158,6 +160,7 @@
 #include "runtime/Scenes.h"
 #include "legacy/LegacyProjectSerializer.h"
 #include "project/ProjectFile.h"
+#include "project/ProjectFolder.h"
 #include "UndoShortcuts.h"
 #include "WindowGeometry.h"
 
@@ -729,6 +732,13 @@ void MainWindow::createActions()
         openProject();
     });
 
+    QAction* openUnpackedAction = withShortcutId(
+        fileMenu->addAction(tr("Open Unpacked Project...")), "open-unpacked-project");
+    openUnpackedAction->setToolTip(tr("Open a project saved as a folder of files"));
+    connect(openUnpackedAction, &QAction::triggered, this, [this]() {
+        openUnpackedProject();
+    });
+
     m_saveAction = withShortcutId(fileMenu->addAction(tr("&Save")), "save");
     m_saveAction->setShortcut(QKeySequence::Save);
     m_saveAction->setEnabled(false);
@@ -740,6 +750,24 @@ void MainWindow::createActions()
     saveAsAction->setShortcut(QKeySequence::SaveAs);
     connect(saveAsAction, &QAction::triggered, this, [this]() {
         saveProjectAs();
+    });
+
+    QAction* saveToGitHubAction =
+        withShortcutId(fileMenu->addAction(tr("Save to GitHub...")), "save-to-github");
+    saveToGitHubAction->setToolTip(
+        tr("Save the project and commit it to a private GitHub repository, with the steps "
+           "since the last save as the message"));
+    connect(saveToGitHubAction, &QAction::triggered, this, [this]() {
+        saveToGitHub();
+    });
+
+    QAction* saveUnpackedAction = withShortcutId(
+        fileMenu->addAction(tr("Save Unpacked As...")), "save-unpacked-as");
+    saveUnpackedAction->setToolTip(
+        tr("Save the project as a folder with a file per frame, mask, background and sprite, "
+           "for version control such as git"));
+    connect(saveUnpackedAction, &QAction::triggered, this, [this]() {
+        saveProjectAs(true);
     });
 
     fileMenu->addSeparator();
@@ -2917,6 +2945,27 @@ void MainWindow::openProject()
     loadLegacyProject(path, crpPath);
 }
 
+void MainWindow::openUnpackedProject()
+{
+    if (!confirmClosingProject(tr("Open Unpacked Project"))) {
+        return;
+    }
+    const QString path = QFileDialog::getExistingDirectory(
+        this, tr("Open Unpacked Project"),
+        RecentFolders::folder(RecentFolders::kProjects, projectFolder()));
+    if (path.isEmpty()) {
+        return;
+    }
+    if (!QFileInfo::exists(QDir(path).absoluteFilePath(QStringLiteral("manifest.json")))) {
+        QMessageBox::warning(this, tr("Open Unpacked Project"),
+                             tr("%1 holds no unpacked project: its manifest.json is missing.")
+                                 .arg(QDir::toNativeSeparators(path)));
+        return;
+    }
+    RecentFolders::remember(RecentFolders::kProjects, path);
+    loadProject(path);
+}
+
 void MainWindow::openRecentProject(const QString& entry)
 {
     if (!confirmClosingProject(tr("Open Recent Project"))) {
@@ -3075,30 +3124,72 @@ bool MainWindow::saveProject()
     }
     updateProjectHeaderStatus();
     statusBar()->showMessage(tr("Project saved"), 3000);
+    const QStringList steps = m_changeLog;
+    m_changeLog.clear();
+    const QString repository = gitHubRepository();
+    if (!repository.isEmpty() && (m_commitNextSave || gitHubEverySave())) {
+        commitToGitHub(repository, m_gitHubMessage, steps);
+    }
     return true;
 }
 
-bool MainWindow::saveProjectAs()
+bool MainWindow::saveProjectAs(bool unpacked)
 {
     if (!m_document) {
         return false;
     }
     const bool untitled = isUntitledProject();
     // A new project is offered under its ROM name, which is the name the runtime looks for,
-    // beside the dump it was made of; a converted one beside the files it came from.
+    // beside the dump it was made of; a converted one beside the files it came from. An
+    // unpacked project is a folder named like a project file.
+    const bool sameKind = !untitled && project::isProjectFolder(m_projectPath.toStdString()) ==
+                                           unpacked;
+    QString proposed =
+        proposedFilePath(untitled || !sameKind ? QStringLiteral(".cdmd")
+                                               : QStringLiteral("_copy.cdmd"));
+    // A folder cannot have the name of the project file beside it, and the other way round.
+    if (QFileInfo(proposed).exists() && QFileInfo(proposed).isDir() != unpacked) {
+        proposed = proposedFilePath(unpacked ? QStringLiteral("_unpacked.cdmd")
+                                             : QStringLiteral("_packed.cdmd"));
+    }
     QString targetPath = QFileDialog::getSaveFileName(
         this,
-        untitled ? tr("Save New Project As") : tr("Save Project As"),
-        proposedFilePath(untitled ? QStringLiteral(".cdmd") : QStringLiteral("_copy.cdmd")),
-        tr("Colorizing DMD project (*.cdmd);;All files (*)"));
+        unpacked   ? tr("Save Unpacked Project As")
+        : untitled ? tr("Save New Project As")
+                   : tr("Save Project As"),
+        proposed,
+        unpacked ? tr("Unpacked project folder (*.cdmd)")
+                 : tr("Colorizing DMD project (*.cdmd);;All files (*)"));
     if (targetPath.isEmpty()) {
         return false;
     }
     if (!isProjectFilePath(targetPath)) {
         targetPath += QStringLiteral(".cdmd");
     }
+    const QFileInfo target(targetPath);
+    if (unpacked && target.exists() && !target.isDir()) {
+        QMessageBox::warning(this, tr("Save Unpacked Project As"),
+                             tr("%1 is a project file. An unpacked project needs a folder: "
+                                "choose another name.")
+                                 .arg(QDir::toNativeSeparators(targetPath)));
+        return false;
+    }
+    if (!unpacked && target.isDir()) {
+        QMessageBox::warning(this, tr("Save Project As"),
+                             tr("%1 is a folder. Save Unpacked As... saves into a folder.")
+                                 .arg(QDir::toNativeSeparators(targetPath)));
+        return false;
+    }
     if (!untitled && targetPath == m_projectPath) {
         return saveProject();
+    }
+    // The folder is made first: a project path that is a folder is saved unpacked.
+    const bool madeFolder = unpacked && !target.exists();
+    if (madeFolder && !QDir().mkpath(targetPath)) {
+        QMessageBox::critical(this, tr("Save Project Failed"),
+                              tr("Could not create the folder %1.")
+                                  .arg(QDir::toNativeSeparators(targetPath)));
+        return false;
     }
 
     const QString oldPath = m_projectPath;
@@ -3120,6 +3211,9 @@ bool MainWindow::saveProjectAs()
     }
 
     m_projectPath = oldPath;
+    if (madeFolder) {
+        QDir(targetPath).removeRecursively();
+    }
     return false;
 }
 
@@ -3504,6 +3598,7 @@ void MainWindow::startNewProject(document::ProjectSnapshot snapshot)
     m_sourcePath.clear();
     m_team->projectChanged();
     m_undoHistories.clear();
+    m_changeLog.clear();
     m_canvasHistory.clear();
     updateHistoryButtons();
     startProjectClock();
@@ -5046,6 +5141,7 @@ bool MainWindow::takeLoadedProject(legacy::LegacyDocumentLoadResult result,
             m_document->markUnsaved();
         }
         m_undoHistories.clear();
+        m_changeLog.clear();
         m_canvasHistory.clear();
         updateHistoryButtons();
         startProjectClock();
@@ -14529,7 +14625,193 @@ std::size_t MainWindow::pushToHistory(const edit::HistoryKey& key,
             return 0;
         }
     }
+    if (command) {
+        logChange(changeLogText(*command));
+    }
     return m_actionGroups.push(key, std::move(command));
+}
+
+// ---- Save to GitHub -------------------------------------------------------------------------
+
+namespace {
+
+QString gitHubSettingsKey(const document::ProjectDocument& document, const char* what)
+{
+    return QStringLiteral("gitHub/%1/%2")
+        .arg(QLatin1String(what), QString::fromStdString(document.projectId().toString()));
+}
+
+}  // namespace
+
+QString MainWindow::gitHubRepository() const
+{
+    if (!m_document) {
+        return QString();
+    }
+    return QSettings().value(gitHubSettingsKey(*m_document, "repository")).toString();
+}
+
+bool MainWindow::gitHubEverySave() const
+{
+    return m_document &&
+           QSettings().value(gitHubSettingsKey(*m_document, "everySave"), true).toBool();
+}
+
+void MainWindow::setGitHubRepository(const QString& repository, bool everySave)
+{
+    if (!m_document) {
+        return;
+    }
+    QSettings settings;
+    settings.setValue(gitHubSettingsKey(*m_document, "repository"), repository);
+    settings.setValue(gitHubSettingsKey(*m_document, "everySave"), everySave);
+}
+
+void MainWindow::saveToGitHub()
+{
+    if (!m_document) {
+        statusBar()->showMessage(tr("No project loaded"), 2500);
+        return;
+    }
+    GitHubSaveDialog dialog(gitHubRepository(), gitHubRepositoryName(projectBaseName()),
+                            gitHubEverySave(), m_changeLog, this);
+    if (dialog.exec() != QDialog::Accepted || !m_team->requireSignIn()) {
+        return;
+    }
+    const GitHubSaveDialog::Choice choice = dialog.choice();
+    const auto saveAndCommit = [this, choice](const QString& repository) {
+        setGitHubRepository(repository, choice.everySave);
+        m_commitNextSave = true;
+        m_gitHubMessage = choice.message;
+        if (!saveProject()) {
+            statusBar()->showMessage(tr("Not saved, so nothing was committed to GitHub"), 5000);
+        }
+        m_commitNextSave = false;
+        m_gitHubMessage.clear();
+    };
+    if (!choice.create) {
+        saveAndCommit(choice.repository);
+        return;
+    }
+    statusBar()->showMessage(tr("Creating the repository %1 on GitHub...").arg(choice.repository));
+    m_team->gitHub().createRepository(
+        QString(), choice.repository,
+        tr("A colorization made with PPUC Colorizing DMD"),
+        [this, saveAndCommit, projectId = m_document->projectId()](QString fullName,
+                                                                     QString error) {
+            if (!m_document || m_document->projectId() != projectId) {
+                return;
+            }
+            if (!error.isEmpty()) {
+                QMessageBox::warning(this, tr("Save to GitHub"),
+                                     tr("The repository could not be created: %1").arg(error));
+                statusBar()->clearMessage();
+                return;
+            }
+            saveAndCommit(fullName);
+        });
+}
+
+void MainWindow::commitToGitHub(const QString& repository,
+                                const QString& firstLine,
+                                const QStringList& steps)
+{
+    GitHubClient& client = m_team->gitHub();
+    if (client.token().isEmpty()) {
+        statusBar()->showMessage(
+            tr("Not committed to GitHub: sign in first (Team -> Sign In To GitHub...)"), 8000);
+        return;
+    }
+    // The project as it was just saved, from its file or folder.
+    std::map<QString, QByteArray> files;
+    {
+        project::ProjectEntryReader reader(m_projectPath.toStdString());
+        for (const std::string& name : reader.entryNames()) {
+            if (!project::isProjectEntryName(name)) {
+                continue;
+            }
+            const std::optional<std::string> bytes = reader.read(name);
+            if (!bytes) {
+                statusBar()->showMessage(
+                    tr("Not committed to GitHub: %1").arg(QString::fromStdString(reader.error())),
+                    8000);
+                return;
+            }
+            files[QString::fromStdString(name)] = QByteArray::fromStdString(*bytes);
+        }
+    }
+    const QString message = gitHubCommitMessage(
+        firstLine.isEmpty() ? tr("Save %1").arg(projectBaseName()) : firstLine, steps);
+    statusBar()->showMessage(tr("Committing to %1 on GitHub...").arg(repository));
+    const QString author = authorName();
+    client.currentUser([this, repository, files = std::move(files), message,
+                        author](QString login, QString error) mutable {
+        if (!error.isEmpty()) {
+            statusBar()->showMessage(tr("Not committed to GitHub: %1").arg(error), 10000);
+            return;
+        }
+        GitAuthor who;
+        who.name = author.isEmpty() ? login : author;
+        // GitHub's private address of the account, so that no real one is published.
+        who.email = login + QStringLiteral("@users.noreply.github.com");
+        who.seconds = QDateTime::currentSecsSinceEpoch();
+        app::saveToGitHub(
+            m_team->gitHub(), repository, std::move(files), who, message,
+            [this, repository](GitHubSaveResult result) {
+                if (!result.error.isEmpty()) {
+                    QMessageBox::warning(
+                        this, tr("Save to GitHub"),
+                        tr("The project is saved here, but not committed to %1: %2")
+                            .arg(repository, result.error));
+                    statusBar()->clearMessage();
+                    return;
+                }
+                statusBar()->showMessage(
+                    result.commitHex.isEmpty()
+                        ? tr("Nothing to commit: %1 on GitHub has this version already")
+                              .arg(repository)
+                        : tr("Committed to %1 (%2) on GitHub")
+                              .arg(repository, QString::fromLatin1(result.commitHex.left(7))),
+                    6000);
+            });
+    });
+}
+
+QString MainWindow::changeLogText(const edit::EditCommand& command) const
+{
+    // The status text of its redo without the verb: what the command does.
+    QString text = undoRedoStatusText(command, false);
+    const QString verb = tr("Redo");
+    if (text.startsWith(verb)) {
+        text = text.mid(verb.size());
+    }
+    if (text.startsWith(QLatin1Char(':'))) {
+        text = text.mid(1);
+    }
+    text = text.trimmed();
+    if (text.isEmpty()) {
+        text = tr("drawing");
+    }
+    const std::vector<std::size_t>& frames = command.target().frameIndices;
+    if (frames.size() == 1) {
+        text += tr(" (frame %1)").arg(frames.front());
+    } else if (frames.size() > 1) {
+        text += tr(" (%1 frames)").arg(frames.size());
+    }
+    return text;
+}
+
+void MainWindow::logChange(const QString& step)
+{
+    // One user action may push a command per frame: the same step in a row counts once.
+    if (step.isEmpty() || (!m_changeLog.isEmpty() && m_changeLog.back() == step)) {
+        return;
+    }
+    // A long session keeps the newest steps.
+    if (m_changeLog.size() >= 1000) {
+        m_changeLog.removeFirst();
+    }
+    m_changeLog << step;
 }
 
 QString MainWindow::undoRedoStatusText(const edit::EditCommand& command, bool undoing) const
@@ -14617,6 +14899,7 @@ void MainWindow::runUndoRedo(bool anywhere, bool undoing)
     if (ran == 0) {
         return;
     }
+    logChange(text);
     updateUndoRedoActions();
     if (ran > 1) {
         text = tr("%1 (one step of %2 changes)").arg(text).arg(static_cast<qulonglong>(ran));

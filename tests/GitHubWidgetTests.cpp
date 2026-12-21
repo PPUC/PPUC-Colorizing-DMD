@@ -4,16 +4,20 @@
 #include <cstdlib>
 #include <deque>
 #include <iostream>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
 
+#include <QCryptographicHash>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QUrlQuery>
 
 #include "team/CertificateRequest.h"
 #include "team/GitHub.h"
+#include "team/GitHubSave.h"
+#include "team/GitPush.h"
 
 namespace {
 
@@ -227,6 +231,156 @@ void testRepositories()
     expect(error == QStringLiteral("Host not found"), "without an answer, the network's error");
 }
 
+// The commit of a project's entries, as real git computes it (the IDs were checked with git
+// 2.56: git receive-pack took the pack, git fsck --strict found nothing).
+std::map<QString, QByteArray> projectFiles()
+{
+    return {{QStringLiteral("order.json"), "{\"a\":1}\n"},
+            {QStringLiteral("frames/0001.bin"), QByteArray("\x01\x02\x00\x03", 4)},
+            {QStringLiteral("frames/0002.bin"), QByteArray(5000, 'x')},
+            {QStringLiteral("manifest.json"), "{}\n"}};
+}
+
+bool projectPath(const QString& path)
+{
+    return path.startsWith(QStringLiteral("frames/")) || path.endsWith(QStringLiteral(".json"));
+}
+
+void testGitObjects()
+{
+    expect(app::gitObjectId("blob", "hello\n").toHex() ==
+               "ce013625030ba8dba906f756967f9e9ca394464a",
+           "a blob's ID as git's");
+    expect(app::gitObjectId("tree", QByteArray()).toHex() ==
+               "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+           "the empty tree's ID");
+    const app::GitAuthor author{QStringLiteral("Tester"), QStringLiteral("t@example.com"),
+                                1700000000};
+    const QString message = QStringLiteral("Save test\n\n- drawing (frame 1)");
+    const app::GitCommitPlan first =
+        app::planGitCommit(projectFiles(), {}, projectPath, {}, {}, author, message);
+    expect(first.treeId == "09deb6f9d451af80074d0752d900f9ef0caed5a5" &&
+               first.commitId == "d699b154139d2df78ad4095ff7101709e5304146" &&
+               first.objects.size() == 7,
+           "the first commit: four blobs, two trees and the commit, as git has them");
+
+    // On top of a commit with a README (not the project's) and a frame the project no longer
+    // has: the README stays, the frame goes, the blobs GitHub has are not sent again.
+    std::map<QString, QByteArray> remote{
+        {QStringLiteral("README.md"), "45b983be36b73c0788dc9cbcb76cbb80fc7bb057"},
+        {QStringLiteral("frames/0003.bin"), "1269488f7fb1f4b56a8c0e5eb48cecbfadfa9219"}};
+    for (const auto& [path, content] : projectFiles()) {
+        remote[path] = app::gitObjectId("blob", content).toHex();
+    }
+    const app::GitCommitPlan second = app::planGitCommit(
+        projectFiles(), remote, projectPath, "c3222650000000000000000000000000000000ff",
+        "0000000000000000000000000000000000000001", author, message);
+    expect(second.treeId == "7eb2cde7b706c24a9fd9c757b43effc16b66cd41" && !second.unchanged &&
+               second.objects.size() == 3,
+           "the README kept, the old frame gone, only the trees and the commit sent");
+    const app::GitCommitPlan same = app::planGitCommit(projectFiles(), remote, projectPath,
+                                                       "c3222650000000000000000000000000000000ff",
+                                                       second.treeId, author, message);
+    expect(same.unchanged, "nothing changed since the parent: unchanged");
+
+    // The pack: its header, each object's type and size, the content inflated.
+    const QByteArray pack = app::gitPack(first.objects);
+    expect(pack.startsWith(QByteArray("PACK\0\0\0\2\0\0\0\7", 12)), "a pack of seven objects");
+    expect(QCryptographicHash::hash(pack.left(pack.size() - 20), QCryptographicHash::Sha1) ==
+               pack.right(20),
+           "with its checksum");
+
+    // git's protocol.
+    expect(app::pktLine("abc") == "0007abc", "a pkt-line");
+    const auto lines = app::parsePktLines("0007abc00000005x");
+    expect(lines && lines->size() == 3 && (*lines)[1].isEmpty() && (*lines)[2] == "x",
+           "pkt-lines read with the flush");
+    expect(!app::parsePktLines("0002"), "a damaged stream");
+    const QByteArray advertisement =
+        app::pktLine("# service=git-receive-pack\n") + "0000" +
+        app::pktLine("d699b154139d2df78ad4095ff7101709e5304146 refs/heads/main" +
+                     QByteArray(1, '\0') + "report-status\n") +
+        app::pktLine("e99f32ae618732733d08510cc9c107af519d32b2 refs/heads/other\n") + "0000";
+    const auto refs = app::parseReceivePackRefs(advertisement);
+    expect(refs && refs->size() == 2 &&
+               refs->at("refs/heads/main") == "d699b154139d2df78ad4095ff7101709e5304146",
+           "the branches advertised");
+    const auto empty = app::parseReceivePackRefs(
+        app::pktLine("0000000000000000000000000000000000000000 capabilities^{}" +
+                     QByteArray(1, '\0') + "report-status\n") +
+        "0000");
+    expect(empty && empty->empty(), "an empty repository advertises no branch");
+    expect(app::receivePackError("000eunpack ok\n0017ok refs/heads/main\n0000").isEmpty(),
+           "a push confirmed");
+    expect(app::receivePackError(app::pktLine("unpack ok\n") +
+                                 app::pktLine("ng refs/heads/main fetch first\n") + "0000") ==
+               QStringLiteral("refs/heads/main fetch first"),
+           "a push refused: the branch moved");
+
+    expect(app::gitHubCommitMessage(QStringLiteral("Save x"),
+                                    {QStringLiteral("a"), QStringLiteral("a"),
+                                     QStringLiteral("b"), QStringLiteral("c")},
+                                    2) == QStringLiteral("Save x\n\n- a\n- b\n- ... (1 more)\n"),
+           "the message: the steps, the same in a row once, at most the limit");
+    expect(app::gitHubRepositoryName(QStringLiteral(".Attack from Mars")) ==
+               QStringLiteral("Attack-from-Mars"),
+           "a repository name of a project's");
+}
+
+// Save to GitHub through the client: the default branch, its commit and files, the push.
+void testSaveToGitHub()
+{
+    FakeTransport transport;
+    GitHubClient client(transport, QStringLiteral("Iv1.client"));
+    client.setToken(QStringLiteral("token"));
+    transport.answer(200, R"({"default_branch":"main"})");
+    transport.answer(200, app::pktLine("# service=git-receive-pack\n") + "0000" +
+                              app::pktLine("d699b154139d2df78ad4095ff7101709e5304146 "
+                                           "refs/heads/main\n") +
+                              "0000");
+    transport.answer(200, R"({"sha":"09deb6f9d451af80074d0752d900f9ef0caed5a5","truncated":false,
+        "tree":[{"path":"README.md","type":"blob","sha":"45b983be36b73c0788dc9cbcb76cbb80fc7bb057"},
+                {"path":"frames","type":"tree","sha":"aa"}]})");
+    transport.answer(200, "000eunpack ok\n0017ok refs/heads/main\n0000");
+    std::optional<app::GitHubSaveResult> result;
+    app::saveToGitHub(client, QStringLiteral("author/afm"), projectFiles(),
+                      {QStringLiteral("Tester"), QStringLiteral("t@example.com"), 1700000000},
+                      QStringLiteral("Save"),
+                      [&](app::GitHubSaveResult answer) { result = answer; });
+    expect(result && result->error.isEmpty() && result->commitHex.size() == 40 &&
+               result->branch == QStringLiteral("main"),
+           "committed: " + (result ? result->error.toStdString() : std::string("no answer")));
+    expect(transport.requests.size() == 4 &&
+               transport.requests[1].url.toString() ==
+                   QStringLiteral("https://github.com/author/afm.git/info/refs"
+                                  "?service=git-receive-pack") &&
+               transport.header(1, "Authorization") ==
+                   "Basic " + QByteArray("token:x-oauth-basic").toBase64() &&
+               transport.requests[2].url.path() ==
+                   QStringLiteral("/repos/author/afm/git/trees/"
+                                  "d699b154139d2df78ad4095ff7101709e5304146") &&
+               transport.requests[3].method == "POST" &&
+               transport.requests[3].url.path() ==
+                   QStringLiteral("/author/afm.git/git-receive-pack") &&
+               transport.requests[3].body.startsWith(
+                   app::pktLine("d699b154139d2df78ad4095ff7101709e5304146 " +
+                                result->commitHex + " refs/heads/main" + QByteArray(1, '\0') +
+                                "report-status agent=ppuc-colorizing-dmd\n") +
+                   "0000PACK"),
+           "the branch, its files and one push of the pack, with the token as git's password");
+
+    transport.requests.clear();
+    transport.answer(200, R"({"default_branch":"main"})");
+    transport.answer(403, "");
+    result.reset();
+    app::saveToGitHub(client, QStringLiteral("other/afm"), projectFiles(),
+                      {QStringLiteral("Tester"), QStringLiteral("t@example.com"), 1700000000},
+                      QStringLiteral("Save"),
+                      [&](app::GitHubSaveResult answer) { result = answer; });
+    expect(result && result->error.contains(QStringLiteral("no access")),
+           "a repository the user cannot push to says so");
+}
+
 }  // namespace
 
 // A certificate request is an issue in the signing repository; its answer is the workflow's
@@ -294,4 +448,6 @@ void runGitHubWidgetTests()
     testFiles();
     testRepositories();
     testCertificateRequest();
+    testGitObjects();
+    testSaveToGitHub();
 }

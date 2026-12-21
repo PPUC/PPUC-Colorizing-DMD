@@ -61,6 +61,7 @@ add_library(colorizing_qt_v2_core STATIC
     legacy/LegacySnapshotBuilder.cpp
     project/Json.cpp
     project/ProjectFile.cpp
+    project/ProjectFolder.cpp
     project/ZipArchive.cpp
     render/CanvasLayout.cpp
     render/ProjectGeometry.cpp

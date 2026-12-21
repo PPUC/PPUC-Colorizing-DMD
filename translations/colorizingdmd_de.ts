@@ -2600,6 +2600,45 @@ Use Create %1 Frame.</source>
     </message>
 </context>
 <context>
+    <name>GitHubSaveDialog</name>
+    <message>
+        <source>Save to GitHub</source>
+        <translation>Auf GitHub speichern</translation>
+    </message>
+    <message>
+        <source>The project is saved as usual and then committed to a GitHub repository, a file per frame, mask, background and sprite. Every commit lists the steps since the last save, and GitHub keeps every version.</source>
+        <translation>Das Projekt wird wie gewohnt gespeichert und dann als Commit in ein GitHub-Repository übertragen, eine Datei je Frame, Maske, Hintergrund und Sprite. Jeder Commit nennt die Schritte seit dem letzten Speichern, und GitHub bewahrt jede Version auf.</translation>
+    </message>
+    <message>
+        <source>New private repository</source>
+        <translation>Neues privates Repository</translation>
+    </message>
+    <message>
+        <source>Repository</source>
+        <translation>Repository</translation>
+    </message>
+    <message>
+        <source>owner/name</source>
+        <translation>besitzer/name</translation>
+    </message>
+    <message>
+        <source>Every Save commits to this repository too</source>
+        <translation>Jedes Speichern macht auch einen Commit in dieses Repository</translation>
+    </message>
+    <message>
+        <source>Message (optional):</source>
+        <translation>Nachricht (optional):</translation>
+    </message>
+    <message>
+        <source>The steps since the last save, listed in the commit:</source>
+        <translation>Die Schritte seit dem letzten Speichern, im Commit aufgeführt:</translation>
+    </message>
+    <message>
+        <source>(none)</source>
+        <translation>(keine)</translation>
+    </message>
+</context>
+<context>
     <name>HandbookWindow</name>
     <message>
         <source>ColorizingDMD Handbook</source>
@@ -4600,6 +4639,30 @@ Use Create %1 Frame.</source>
         <translation>Ein geführter Weg vom Frame-Dump zur veröffentlichten Kolorierung, für neue Autoren</translation>
     </message>
     <message>
+        <source>Open Unpacked Project...</source>
+        <translation>Entpacktes Projekt öffnen...</translation>
+    </message>
+    <message>
+        <source>Open a project saved as a folder of files</source>
+        <translation>Ein als Ordner von Dateien gespeichertes Projekt öffnen</translation>
+    </message>
+    <message>
+        <source>Save to GitHub...</source>
+        <translation>Auf GitHub speichern...</translation>
+    </message>
+    <message>
+        <source>Save the project and commit it to a private GitHub repository, with the steps since the last save as the message</source>
+        <translation>Das Projekt speichern und als Commit in ein privates GitHub-Repository übertragen, mit den Schritten seit dem letzten Speichern als Nachricht</translation>
+    </message>
+    <message>
+        <source>Save Unpacked As...</source>
+        <translation>Entpackt speichern unter...</translation>
+    </message>
+    <message>
+        <source>Save the project as a folder with a file per frame, mask, background and sprite, for version control such as git</source>
+        <translation>Das Projekt als Ordner mit einer Datei je Frame, Maske, Hintergrund und Sprite speichern, für eine Versionsverwaltung wie git</translation>
+    </message>
+    <message>
         <source>Write the project&apos;s .cROMc as libserum generates it on a machine (for projects made for libserum 3.0; one for 2.8 ships its .cRZ)</source>
         <translation>Die .cROMc des Projekts schreiben, wie libserum sie auf einer Maschine erzeugt (für Projekte für libserum 3.0; eines für 2.8 liefert seine .cRZ aus)</translation>
     </message>
@@ -4650,6 +4713,30 @@ Use Create %1 Frame.</source>
     <message>
         <source>Transparent pixels are painted with the point and shape tools</source>
         <translation>Transparente Pixel werden mit dem Punkt- und den Formwerkzeugen gezeichnet</translation>
+    </message>
+    <message>
+        <source>Open Unpacked Project</source>
+        <translation>Entpacktes Projekt öffnen</translation>
+    </message>
+    <message>
+        <source>%1 holds no unpacked project: its manifest.json is missing.</source>
+        <translation>%1 enthält kein entpacktes Projekt: Die Datei manifest.json fehlt.</translation>
+    </message>
+    <message>
+        <source>Save Unpacked Project As</source>
+        <translation>Entpacktes Projekt speichern unter</translation>
+    </message>
+    <message>
+        <source>Unpacked project folder (*.cdmd)</source>
+        <translation>Ordner eines entpackten Projekts (*.cdmd)</translation>
+    </message>
+    <message>
+        <source>%1 is a project file. An unpacked project needs a folder: choose another name.</source>
+        <translation>%1 ist eine Projektdatei. Ein entpacktes Projekt braucht einen Ordner: Wählen Sie einen anderen Namen.</translation>
+    </message>
+    <message>
+        <source>%1 is a folder. Save Unpacked As... saves into a folder.</source>
+        <translation>%1 ist ein Ordner. „Entpackt speichern unter...“ speichert in einen Ordner.</translation>
     </message>
     <message>
         <source>Copied frame %1: Paste puts it onto every selected frame, Paste Frames adds it in this or another editor window</source>
@@ -5297,6 +5384,66 @@ Use Create %1 Frame.</source>
     <message>
         <source>Changed the license</source>
         <translation>Lizenz geändert</translation>
+    </message>
+    <message>
+        <source>Not saved, so nothing was committed to GitHub</source>
+        <translation>Nicht gespeichert, daher kein Commit auf GitHub</translation>
+    </message>
+    <message>
+        <source>Creating the repository %1 on GitHub...</source>
+        <translation>Das Repository %1 wird auf GitHub angelegt...</translation>
+    </message>
+    <message>
+        <source>A colorization made with PPUC Colorizing DMD</source>
+        <translation>Eine mit PPUC Colorizing DMD erstellte Colorierung</translation>
+    </message>
+    <message>
+        <source>Save to GitHub</source>
+        <translation>Auf GitHub speichern</translation>
+    </message>
+    <message>
+        <source>The repository could not be created: %1</source>
+        <translation>Das Repository konnte nicht angelegt werden: %1</translation>
+    </message>
+    <message>
+        <source>Not committed to GitHub: sign in first (Team -&gt; Sign In To GitHub...)</source>
+        <translation>Kein Commit auf GitHub: Melden Sie sich zuerst an (Team -&gt; Bei GitHub anmelden...)</translation>
+    </message>
+    <message>
+        <source>Not committed to GitHub: %1</source>
+        <translation>Kein Commit auf GitHub: %1</translation>
+    </message>
+    <message>
+        <source>Save %1</source>
+        <translation>%1 gespeichert</translation>
+    </message>
+    <message>
+        <source>Committing to %1 on GitHub...</source>
+        <translation>Commit in %1 auf GitHub...</translation>
+    </message>
+    <message>
+        <source>The project is saved here, but not committed to %1: %2</source>
+        <translation>Das Projekt ist hier gespeichert, aber kein Commit in %1: %2</translation>
+    </message>
+    <message>
+        <source>Nothing to commit: %1 on GitHub has this version already</source>
+        <translation>Nichts zu committen: %1 auf GitHub hat diese Version schon</translation>
+    </message>
+    <message>
+        <source>Committed to %1 (%2) on GitHub</source>
+        <translation>Commit in %1 (%2) auf GitHub</translation>
+    </message>
+    <message>
+        <source>drawing</source>
+        <translation>Zeichnen</translation>
+    </message>
+    <message>
+        <source> (frame %1)</source>
+        <translation> (Frame %1)</translation>
+    </message>
+    <message>
+        <source> (%1 frames)</source>
+        <translation> (%1 Frames)</translation>
     </message>
     <message>
         <source>%1 (one step of %2 changes)</source>

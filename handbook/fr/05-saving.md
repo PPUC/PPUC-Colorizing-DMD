@@ -136,6 +136,59 @@ sélection du canevas, arrière-plan) ; quand la fenêtre redevient la fenêtre 
 `Destination` et `La sélection reçoit` le montrent, et la zone garde sa place et sa largeur et
 prend les proportions de la nouvelle sélection. Ouvrir un autre projet ferme la fenêtre.
 
+## Projets décompressés
+
+Utilisez `Fichier -> Enregistrer décompressé sous...` pour enregistrer le projet comme un
+dossier au lieu d'un fichier : un dossier nommé comme un fichier de projet (`<nom>.cdmd`), avec
+les mêmes parties que le fichier de projet, chacune dans son propre fichier : `manifest.json`,
+`order.json`, un fichier par frame dans `frames/`, par masque de comparaison dans `masks/`, par
+arrière-plan dans `backgrounds/` et par sprite dans `sprites/`. Un tel dossier est fait pour un
+gestionnaire de versions comme git : faites un commit du dossier, et chaque modification peut
+être suivie et annulée.
+
+- Ensuite, `Enregistrer` écrit dans le dossier. Un enregistrement ne réécrit que les fichiers
+  dont le contenu a changé et supprime les fichiers des frames, masques, arrière-plans et
+  sprites que le projet n'a plus, de sorte que le gestionnaire de versions voit exactement ce
+  qui a changé.
+- Tous les autres fichiers du dossier restent tels quels : `.git`, un `README`, un
+  `.gitattributes`.
+- `Fichier -> Ouvrir un projet décompressé...` ouvre un tel dossier (choisissez le dossier
+  lui-même) ; il figure dans `Fichier -> Projets récents` comme un fichier de projet.
+- `Enregistrer sous...` écrit de nouveau un fichier de projet ; le dossier reste tel quel.
+- La sauvegarde automatique d'un projet décompressé est un fichier de projet à côté du dossier
+  (voir « Sauvegarde automatique et récupération »).
+- Un projet décompressé prend un peu plus de place sur le disque qu'un fichier de projet, qui
+  est compressé.
+
+## Enregistrer sur GitHub
+
+`Fichier -> Enregistrer sur GitHub...` enregistre le projet et l'envoie en commit dans un dépôt
+privé sur GitHub, avec le compte GitHub auquel l'éditeur se connecte pour les projets d'équipe
+(voir « Travailler en équipe »). Rien d'autre que l'éditeur n'est à installer : il envoie
+lui-même le commit à GitHub.
+
+- La fenêtre demande le dépôt : `Nouveau dépôt privé` en crée un dans votre compte sous le nom
+  donné (le nom du projet est proposé), `Dépôt` en prend un qui existe déjà (`propriétaire/nom`)
+  et dans lequel vous pouvez pousser.
+- `Chaque enregistrement fait aussi un commit dans ce dépôt` : dès lors, chaque `Enregistrer`
+  (et `Enregistrer sous...`) fait aussi un commit du projet là-bas. Sans cette option, seul
+  `Enregistrer sur GitHub...` fait un commit. Les sauvegardes automatiques ne font jamais de
+  commit.
+- Le message du commit est le message facultatif donné, sinon `Enregistrement de <nom>`, suivi
+  des étapes depuis le dernier enregistrement, telles que l'annulation les nomme (`(frame 12)`,
+  le nom de l'étape d'un plugin) : l'historique du dépôt sur GitHub montre ce qui a été fait à
+  chaque enregistrement, et chaque version peut y être consultée et restaurée.
+- Le dépôt contient le projet comme un projet décompressé (voir « Projets décompressés »), que
+  le projet soit enregistré comme fichier ou comme dossier. Les autres fichiers du dépôt (son
+  `README`) restent tels quels. Un clone du dépôt est un projet décompressé que l'éditeur ouvre.
+- Le dépôt et le choix sont conservés sur cet ordinateur pour le projet ; un fichier de projet
+  transmis à quelqu'un d'autre ne fait de commit nulle part.
+- Le projet est toujours enregistré d'abord ; si le commit échoue (pas de réseau, pas d'accès
+  au dépôt, ou quelqu'un d'autre y a poussé entre-temps), l'éditeur dit pourquoi et le projet
+  reste enregistré. Un commit sans changement n'est pas fait.
+- Sans connexion, `Enregistrer sur GitHub...` demande d'abord de se connecter, et le commit
+  automatique après `Enregistrer` est omis avec une note dans la barre d'état.
+
 ## Comportement de l'enregistrement
 
 - L'enregistrement se fait en arrière-plan. Un enregistrement terminé en un instant (environ

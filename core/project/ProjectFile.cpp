@@ -16,6 +16,7 @@
 #include "document/Triggers.h"
 #include "platform/Utf8Path.h"
 #include "project/Json.h"
+#include "project/ProjectFolder.h"
 #include "project/ZipArchive.h"
 
 namespace colorizing::project {
@@ -2126,17 +2127,16 @@ namespace {
 
 // The common versions of a team project's components that changed since (team/base): kept
 // from the file before, or taken from its entry there while that still is the common version.
-bool writeCommonVersions(ZipWriter& zip,
+bool writeCommonVersions(const std::function<bool(const std::string&, const std::string&)>& add,
                          const ProjectSnapshot& snapshot,
                          const std::vector<document::StampedMeta>& stamps,
-                         const std::string& sourcePath,
-                         int level)
+                         const std::string& sourcePath)
 {
     std::error_code error;
     if (!std::filesystem::exists(platform::pathFromUtf8(sourcePath), error)) {
         return true;
     }
-    ZipReader source(sourcePath);
+    ProjectEntryReader source(sourcePath);
     if (!source.isOpen()) {
         return true;
     }
@@ -2179,12 +2179,74 @@ bool writeCommonVersions(ZipWriter& zip,
                     bytes.reset();
                 }
             }
-            if (bytes && !zip.add(base, *bytes, level)) {
+            if (bytes && !add(base, *bytes)) {
                 return false;
             }
         }
     }
     return true;
+}
+
+// A project folder (ProjectFolder.h): the entries in memory first, then the folder made to
+// hold them, entry by entry.
+legacy::LegacySaveResult saveProjectFolder(const std::string& path,
+                                           const ProjectSnapshot& snapshot,
+                                           const ProjectFileOptions& options,
+                                           legacy::LegacyIoProgress* progress,
+                                           std::vector<document::StampedMeta>* stamped)
+{
+    std::vector<document::StampedMeta> stamps;
+    std::map<std::string, std::string> entries;
+    bool cancelled = false;
+    if (progress) {
+        progress->setStage(legacy::LegacyIoStage::WritingProjectFile);
+        progress->done.store(0);
+        progress->total.store(4 + (snapshot.palettes.empty() ? 0 : 1) + (snapshot.team ? 2 : 0) +
+                              options.extraEntries.size() +
+                              snapshot.unsupportedPayloads.size() + snapshot.frames.size() +
+                              snapshot.comparisonMasks.size() + snapshot.backgrounds.size() +
+                              snapshot.sprites.size());
+    }
+    try {
+        forEachProjectEntry(snapshot, options,
+                            [&](const std::string& name, const std::string& bytes) {
+                                if (progress && progress->cancel.load()) {
+                                    cancelled = true;
+                                }
+                                if (!cancelled) {
+                                    entries[name] = bytes;
+                                    if (progress) {
+                                        progress->done.fetch_add(1);
+                                    }
+                                }
+                            },
+                            &stamps);
+    } catch (const std::invalid_argument& error) {
+        return legacy::makeSaveFailure(error.what());
+    }
+    if (cancelled) {
+        return legacy::makeSaveCancelled();
+    }
+    if (snapshot.team) {
+        // Read from the folder (or the file given) before it is changed.
+        writeCommonVersions(
+            [&](const std::string& name, const std::string& bytes) {
+                entries[name] = bytes;
+                return true;
+            },
+            snapshot, stamps, options.baseSourcePath.empty() ? path : options.baseSourcePath);
+    }
+    if (progress) {
+        progress->setStage(legacy::LegacyIoStage::Replacing);
+    }
+    const std::string error = writeProjectFolder(path, entries);
+    if (!error.empty()) {
+        return legacy::makeSaveFailure(error);
+    }
+    if (stamped) {
+        *stamped = std::move(stamps);
+    }
+    return legacy::makeSaveSuccess();
 }
 
 }  // namespace
@@ -2195,6 +2257,9 @@ legacy::LegacySaveResult saveProjectFile(const std::string& path,
                                          legacy::LegacyIoProgress* progress,
                                          std::vector<document::StampedMeta>* stamped)
 {
+    if (isProjectFolder(path)) {
+        return saveProjectFolder(path, snapshot, options, progress, stamped);
+    }
     std::vector<document::StampedMeta> stamps;
     const std::string temporaryPath = path + ".saving";
     std::error_code ignored;
@@ -2240,10 +2305,12 @@ legacy::LegacySaveResult saveProjectFile(const std::string& path,
             return legacy::makeSaveFailure(error.what());
         }
         if (written && !cancelled && snapshot.team) {
-            written = writeCommonVersions(zip, snapshot, stamps,
-                                          options.baseSourcePath.empty() ? path
-                                                                         : options.baseSourcePath,
-                                          options.compressionLevel);
+            written = writeCommonVersions(
+                [&](const std::string& name, const std::string& bytes) {
+                    return zip.add(name, bytes, options.compressionLevel);
+                },
+                snapshot, stamps,
+                options.baseSourcePath.empty() ? path : options.baseSourcePath);
         }
         if (cancelled) {
             (void)zip.finish();
@@ -2280,7 +2347,7 @@ KindLoadResult loadArchive(const std::string& path,
                            const std::vector<std::string>& extraEntryNames)
 {
     KindLoadResult result;
-    ZipReader zip(path);
+    ProjectEntryReader zip(path);
     if (!zip.isOpen()) {
         result.load = legacy::makeLoadFailure(zip.error());
         return result;
@@ -2426,7 +2493,7 @@ std::optional<FramePictures> readCommonFramePictures(const std::string& projectP
                                                     const ComponentId& frameId,
                                                     const ComponentId& commonRevision)
 {
-    ZipReader zip(projectPath);
+    ProjectEntryReader zip(projectPath);
     if (!zip.isOpen()) {
         return std::nullopt;
     }

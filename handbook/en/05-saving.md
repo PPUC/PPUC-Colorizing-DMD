@@ -124,6 +124,53 @@ the window becomes the active one again, `Into` and `The selection gets` show it
 keeps its place and width and takes the proportions of the new selection. Opening another
 project closes the window.
 
+## Unpacked projects
+
+Use `File -> Save Unpacked As...` to save the project as a folder instead of a file: a folder
+named like a project file (`<name>.cdmd`), with the same parts the project file holds, each a
+file of its own: `manifest.json`, `order.json`, a file per frame in `frames/`, per comparison
+mask in `masks/`, per background in `backgrounds/` and per sprite in `sprites/`. Such a folder
+is made for version control such as git: commit the folder, and every change can be followed
+and taken back.
+
+- From then on `Save` writes into the folder. A save rewrites only the files whose content
+  changed and removes the files of frames, masks, backgrounds and sprites the project no longer
+  has, so version control sees exactly what changed.
+- Every other file of the folder stays as it is: `.git`, a `README`, a `.gitattributes`.
+- `File -> Open Unpacked Project...` opens such a folder (choose the folder itself); it is in
+  `File -> Open Recent` as a project file is.
+- `Save As...` writes a project file again; the folder stays as it is.
+- The autosave of an unpacked project is a project file beside the folder (see "Autosave and
+  recovery").
+- An unpacked project is somewhat larger on disk than a project file, which is compressed.
+
+## Saving to GitHub
+
+`File -> Save to GitHub...` saves the project and commits it to a private repository on GitHub,
+with the GitHub account the editor signs in with for team projects (see "Working As A Team").
+Nothing has to be installed besides the editor: it sends the commit to GitHub itself.
+
+- The window asks for the repository: `New private repository` creates one in your account
+  under the name given (the project's name proposed), `Repository` takes one there already
+  (`owner/name`) that you may push to.
+- `Every Save commits to this repository too`: from then on every `Save` (and `Save As...`)
+  also commits the project there. Without it only `Save to GitHub...` commits. Autosaves are
+  never committed.
+- The commit's message is the optional message given, else `Save <name>`, followed by the steps
+  since the last save, as Undo names them (`Paint (frame 12)`, the name of a plugin's step):
+  GitHub's history of the repository shows what was done in each save, and every version can
+  be looked at and restored there.
+- The repository holds the project as an unpacked project does (see "Unpacked projects"),
+  whether the project is saved as a file or as a folder. Other files of the repository (its
+  `README`) stay as they are. A clone of it is an unpacked project the editor opens.
+- The repository and the choice are kept on this computer for the project; a project file
+  passed to someone else commits nowhere.
+- The project is always saved first; when the commit fails (no network, no access to the
+  repository, or someone else pushed to it meanwhile), the editor says why and the project
+  stays saved. A commit with no change is not made.
+- Signed out, `Save to GitHub...` asks to sign in first, and an automatic commit after `Save`
+  is skipped with a note in the status bar.
+
 ## Save behavior
 
 - Saving runs in the background. A save that is done within a moment (about 0.3 s) shows

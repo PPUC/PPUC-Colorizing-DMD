@@ -37,6 +37,8 @@ add_library(colorizing_qt_v2_widgets STATIC
     dialogs/FrameSettingsDialog.h
     dialogs/AboutDialog.cpp
     dialogs/AboutDialog.h
+    dialogs/GitHubSaveDialog.cpp
+    dialogs/GitHubSaveDialog.h
     dialogs/HelperLineDialog.cpp
     dialogs/HelperLineDialog.h
     dialogs/PictureReviewDialog.cpp
@@ -156,6 +158,10 @@ add_library(colorizing_qt_v2_widgets STATIC
     team/CertificateRequest.cpp
     team/GitHub.cpp
     team/GitHub.h
+    team/GitHubSave.cpp
+    team/GitHubSave.h
+    team/GitPush.cpp
+    team/GitPush.h
     team/TeamController.cpp
     team/TeamController.h
     team/TeamDialogs.cpp

@@ -5,7 +5,8 @@ colorization in chapters, searchable as this handbook is, and points to the hand
 for the details.
 
 Use `File -> Open Project...` and select a project file (`.cdmd`), or the files of an earlier
-editor: a `.cROM` or a `.cRZ`.
+editor: a `.cROM` or a `.cRZ`. `File -> Open Unpacked Project...` opens a project saved as a
+folder (see "Saving").
 
 Each kind of file dialog starts in the folder that kind of file was last opened from, also after
 a restart: projects, frame dumps (`New Project From Dump...`, `Add Frames From Dump...` and the

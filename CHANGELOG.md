@@ -14,6 +14,11 @@ tagged; the changes since the last tag are listed under *Next version*.
   areas, a frame's sprite slots), palettes and color sets, color rotations, PUP and monochrome
   triggers, DOF events, speaker lights and light effects, `Brightness...` and pasting frames
   onto frames.
+- `File -> Save Unpacked As...` saves a project as a folder with a file per frame, mask,
+  background and sprite, for git and other version control; a save changes only the files that
+  changed. `File -> Open Unpacked Project...` opens such a folder.
+- `File -> Save to GitHub...` saves the project and commits it to a private GitHub repository,
+  optionally with every `Save`; each commit lists the steps since the last save.
 
 ## 4.0.0
 

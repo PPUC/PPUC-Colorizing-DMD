@@ -7,6 +7,7 @@
 #include <QUrl>
 
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -147,12 +148,35 @@ public:
                        std::function<void(QString state, std::vector<IssueComment>, QString error)>
                            done);
 
+    // ---- Pushing a commit (Save to GitHub, team/GitPush.h) --------------------------------
+    // The repository's default branch ("main" for most).
+    void defaultBranch(const QString& repository,
+                       std::function<void(QString branch, QString error)> done);
+    // The branch's commit, as the repository's git-receive-pack advertises it (hex; empty for
+    // a branch or repository without commits yet).
+    void branchHead(const QString& repository,
+                    const QString& branch,
+                    std::function<void(QByteArray commitHex, QString error)> done);
+    // The files of the commit's tree, all folders down: path -> blob ID (hex), and the tree's
+    // ID. truncated: GitHub left files out (a very large tree).
+    void commitFiles(const QString& repository,
+                     const QByteArray& commitHex,
+                     std::function<void(std::map<QString, QByteArray> blobs, QByteArray treeHex,
+                                        bool truncated, QString error)> done);
+    // Sends a git-receive-pack request (receivePackRequest()); the error of its report.
+    void receivePack(const QString& repository,
+                     const QByteArray& request,
+                     std::function<void(QString error)> done);
+
     // The API's address; tests and GitHub Enterprise use another.
     void setApiBase(QUrl api, QUrl web);
 
 private:
     [[nodiscard]] HttpRequest apiRequest(const QByteArray& method, const QString& path) const;
     [[nodiscard]] static QString errorOf(const HttpReply& reply);
+    // A request to the repository's git endpoint, with the token as git's password.
+    [[nodiscard]] HttpRequest gitRequest(const QByteArray& method, const QString& repository,
+                                         const QString& path) const;
 
     HttpTransport& m_transport;
     QString m_clientId;

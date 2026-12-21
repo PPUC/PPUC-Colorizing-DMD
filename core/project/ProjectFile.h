@@ -18,7 +18,8 @@ namespace colorizing::project {
 // (frames, comparison masks, backgrounds, sprites, palettes) are identified by their UUID
 // (document/ComponentId.h) and refer to each other by it, never by their position; each has
 // its own entry, so that a save, a package or a merge can handle one without the others.
-// Metadata is JSON (project/Json.h), pictures and masks are binary.
+// Metadata is JSON (project/Json.h), pictures and masks are binary. The same entries as files of
+// a folder make an unpacked project (project/ProjectFolder.h); a path that is a folder is one.
 //
 // Entries:
 //   manifest.json    format, formatVersion (kProjectFormatVersion; a reader refuses a newer

@@ -1,0 +1,155 @@
+#include "team/GitHubSave.h"
+
+#include <QStringList>
+
+#include <algorithm>
+#include <memory>
+#include <utility>
+
+#include "project/ProjectFolder.h"
+
+namespace colorizing::app {
+
+namespace {
+
+// What one push needs between its requests.
+struct SaveRun {
+    GitHubClient* client = nullptr;
+    QString repository;
+    QString branch;
+    std::map<QString, QByteArray> files;
+    GitAuthor author;
+    QString message;
+    std::function<void(GitHubSaveResult)> done;
+
+    void fail(const QString& error)
+    {
+        GitHubSaveResult result;
+        result.error = error;
+        result.branch = branch;
+        done(std::move(result));
+    }
+};
+
+void push(const std::shared_ptr<SaveRun>& run,
+          const QByteArray& head,
+          const std::map<QString, QByteArray>& remote,
+          const QByteArray& headTree)
+{
+    const GitCommitPlan plan = planGitCommit(
+        run->files, remote,
+        [](const QString& path) { return project::isProjectEntryName(path.toStdString()); },
+        head, headTree, run->author, run->message);
+    if (plan.unchanged) {
+        GitHubSaveResult result;
+        result.branch = run->branch;
+        run->done(std::move(result));
+        return;
+    }
+    const QByteArray oldHex = head.isEmpty() ? QByteArray(40, '0') : head;
+    const QByteArray request = receivePackRequest("refs/heads/" + run->branch.toUtf8(), oldHex,
+                                                  plan.commitId, gitPack(plan.objects));
+    run->client->receivePack(run->repository, request,
+                             [run, commit = plan.commitId](QString error) {
+                                 if (!error.isEmpty()) {
+                                     run->fail(error);
+                                     return;
+                                 }
+                                 GitHubSaveResult result;
+                                 result.commitHex = commit;
+                                 result.branch = run->branch;
+                                 run->done(std::move(result));
+                             });
+}
+
+}  // namespace
+
+void saveToGitHub(GitHubClient& client,
+                  const QString& repository,
+                  std::map<QString, QByteArray> files,
+                  GitAuthor author,
+                  QString message,
+                  std::function<void(GitHubSaveResult)> done)
+{
+    auto run = std::make_shared<SaveRun>();
+    run->client = &client;
+    run->repository = repository;
+    run->files = std::move(files);
+    run->author = std::move(author);
+    run->message = std::move(message);
+    run->done = std::move(done);
+    client.defaultBranch(repository, [run](QString branch, QString error) {
+        if (!error.isEmpty()) {
+            run->fail(error);
+            return;
+        }
+        run->branch = branch;
+        run->client->branchHead(run->repository, branch, [run](QByteArray head, QString error) {
+            if (!error.isEmpty()) {
+                run->fail(error);
+                return;
+            }
+            if (head.isEmpty()) {
+                push(run, head, {}, QByteArray());
+                return;
+            }
+            run->client->commitFiles(
+                run->repository, head,
+                [run, head](std::map<QString, QByteArray> remote, QByteArray tree, bool truncated,
+                            QString error) {
+                    if (!error.isEmpty()) {
+                        run->fail(error);
+                        return;
+                    }
+                    if (truncated) {
+                        // Without the whole tree the files kept would be lost.
+                        run->fail(QStringLiteral("the repository has too many files for GitHub "
+                                                 "to list them all"));
+                        return;
+                    }
+                    push(run, head, remote, tree);
+                });
+        });
+    });
+}
+
+QString gitHubCommitMessage(const QString& firstLine, const QStringList& steps, int limit)
+{
+    QStringList lines;
+    for (const QString& step : steps) {
+        if (lines.isEmpty() || lines.back() != step) {
+            lines << step;
+        }
+    }
+    QString message = firstLine;
+    if (!lines.isEmpty()) {
+        message += QStringLiteral("\n\n");
+        const int shown = std::min<int>(limit, static_cast<int>(lines.size()));
+        for (int i = 0; i < shown; ++i) {
+            message += QStringLiteral("- ") + lines[i] + QLatin1Char('\n');
+        }
+        if (lines.size() > shown) {
+            message += QStringLiteral("- ... (%1 more)\n").arg(lines.size() - shown);
+        }
+    }
+    return message;
+}
+
+QString gitHubRepositoryName(const QString& projectName)
+{
+    QString name;
+    for (const QChar c : projectName) {
+        const bool allowed = (c >= QLatin1Char('a') && c <= QLatin1Char('z')) ||
+                             (c >= QLatin1Char('A') && c <= QLatin1Char('Z')) ||
+                             (c >= QLatin1Char('0') && c <= QLatin1Char('9')) ||
+                             c == QLatin1Char('.') || c == QLatin1Char('_') ||
+                             c == QLatin1Char('-');
+        name += allowed ? c : QLatin1Char('-');
+    }
+    while (name.startsWith(QLatin1Char('.'))) {
+        name.remove(0, 1);
+    }
+    return name.isEmpty() ? QStringLiteral("colorization") : name;
+}
+
+}  // namespace colorizing::app

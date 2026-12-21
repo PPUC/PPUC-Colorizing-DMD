@@ -2600,6 +2600,45 @@ Utiliser Créer la frame %1.</translation>
     </message>
 </context>
 <context>
+    <name>GitHubSaveDialog</name>
+    <message>
+        <source>Save to GitHub</source>
+        <translation>Enregistrer sur GitHub</translation>
+    </message>
+    <message>
+        <source>The project is saved as usual and then committed to a GitHub repository, a file per frame, mask, background and sprite. Every commit lists the steps since the last save, and GitHub keeps every version.</source>
+        <translation>Le projet est enregistré comme d&apos;habitude, puis envoyé en commit dans un dépôt GitHub, un fichier par frame, masque, arrière-plan et sprite. Chaque commit liste les étapes depuis le dernier enregistrement, et GitHub conserve chaque version.</translation>
+    </message>
+    <message>
+        <source>New private repository</source>
+        <translation>Nouveau dépôt privé</translation>
+    </message>
+    <message>
+        <source>Repository</source>
+        <translation>Dépôt</translation>
+    </message>
+    <message>
+        <source>owner/name</source>
+        <translation>propriétaire/nom</translation>
+    </message>
+    <message>
+        <source>Every Save commits to this repository too</source>
+        <translation>Chaque enregistrement fait aussi un commit dans ce dépôt</translation>
+    </message>
+    <message>
+        <source>Message (optional):</source>
+        <translation>Message (facultatif) :</translation>
+    </message>
+    <message>
+        <source>The steps since the last save, listed in the commit:</source>
+        <translation>Les étapes depuis le dernier enregistrement, listées dans le commit :</translation>
+    </message>
+    <message>
+        <source>(none)</source>
+        <translation>(aucune)</translation>
+    </message>
+</context>
+<context>
     <name>HandbookWindow</name>
     <message>
         <source>ColorizingDMD Handbook</source>
@@ -4600,6 +4639,30 @@ Utiliser Créer la frame %1.</translation>
         <translation>Un parcours guidé du dump de frames à la colorisation publiée, pour les nouveaux auteurs</translation>
     </message>
     <message>
+        <source>Open Unpacked Project...</source>
+        <translation>Ouvrir un projet décompressé...</translation>
+    </message>
+    <message>
+        <source>Open a project saved as a folder of files</source>
+        <translation>Ouvrir un projet enregistré comme dossier de fichiers</translation>
+    </message>
+    <message>
+        <source>Save to GitHub...</source>
+        <translation>Enregistrer sur GitHub...</translation>
+    </message>
+    <message>
+        <source>Save the project and commit it to a private GitHub repository, with the steps since the last save as the message</source>
+        <translation>Enregistrer le projet et l&apos;envoyer en commit dans un dépôt GitHub privé, avec les étapes depuis le dernier enregistrement comme message</translation>
+    </message>
+    <message>
+        <source>Save Unpacked As...</source>
+        <translation>Enregistrer décompressé sous...</translation>
+    </message>
+    <message>
+        <source>Save the project as a folder with a file per frame, mask, background and sprite, for version control such as git</source>
+        <translation>Enregistrer le projet comme dossier avec un fichier par frame, masque, arrière-plan et sprite, pour un gestionnaire de versions comme git</translation>
+    </message>
+    <message>
         <source>Write the project&apos;s .cROMc as libserum generates it on a machine (for projects made for libserum 3.0; one for 2.8 ships its .cRZ)</source>
         <translation>Écrire le .cROMc du projet tel que libserum le génère sur une machine (pour les projets destinés à libserum 3.0 ; un projet pour 2.8 livre son .cRZ)</translation>
     </message>
@@ -4650,6 +4713,30 @@ Utiliser Créer la frame %1.</translation>
     <message>
         <source>Transparent pixels are painted with the point and shape tools</source>
         <translation>Les pixels transparents se peignent avec les outils point et forme</translation>
+    </message>
+    <message>
+        <source>Open Unpacked Project</source>
+        <translation>Ouvrir un projet décompressé</translation>
+    </message>
+    <message>
+        <source>%1 holds no unpacked project: its manifest.json is missing.</source>
+        <translation>%1 ne contient pas de projet décompressé : son fichier manifest.json manque.</translation>
+    </message>
+    <message>
+        <source>Save Unpacked Project As</source>
+        <translation>Enregistrer le projet décompressé sous</translation>
+    </message>
+    <message>
+        <source>Unpacked project folder (*.cdmd)</source>
+        <translation>Dossier de projet décompressé (*.cdmd)</translation>
+    </message>
+    <message>
+        <source>%1 is a project file. An unpacked project needs a folder: choose another name.</source>
+        <translation>%1 est un fichier de projet. Un projet décompressé a besoin d&apos;un dossier : choisissez un autre nom.</translation>
+    </message>
+    <message>
+        <source>%1 is a folder. Save Unpacked As... saves into a folder.</source>
+        <translation>%1 est un dossier. « Enregistrer décompressé sous... » enregistre dans un dossier.</translation>
     </message>
     <message>
         <source>Copied frame %1: Paste puts it onto every selected frame, Paste Frames adds it in this or another editor window</source>
@@ -5297,6 +5384,66 @@ Utiliser Créer la frame %1.</translation>
     <message>
         <source>Changed the license</source>
         <translation>Licence modifiée</translation>
+    </message>
+    <message>
+        <source>Not saved, so nothing was committed to GitHub</source>
+        <translation>Non enregistré, donc aucun commit sur GitHub</translation>
+    </message>
+    <message>
+        <source>Creating the repository %1 on GitHub...</source>
+        <translation>Création du dépôt %1 sur GitHub...</translation>
+    </message>
+    <message>
+        <source>A colorization made with PPUC Colorizing DMD</source>
+        <translation>Une colorisation faite avec PPUC Colorizing DMD</translation>
+    </message>
+    <message>
+        <source>Save to GitHub</source>
+        <translation>Enregistrer sur GitHub</translation>
+    </message>
+    <message>
+        <source>The repository could not be created: %1</source>
+        <translation>Le dépôt n&apos;a pas pu être créé : %1</translation>
+    </message>
+    <message>
+        <source>Not committed to GitHub: sign in first (Team -&gt; Sign In To GitHub...)</source>
+        <translation>Aucun commit sur GitHub : connectez-vous d&apos;abord (Équipe -&gt; Se connecter à GitHub...)</translation>
+    </message>
+    <message>
+        <source>Not committed to GitHub: %1</source>
+        <translation>Aucun commit sur GitHub : %1</translation>
+    </message>
+    <message>
+        <source>Save %1</source>
+        <translation>Enregistrement de %1</translation>
+    </message>
+    <message>
+        <source>Committing to %1 on GitHub...</source>
+        <translation>Commit dans %1 sur GitHub...</translation>
+    </message>
+    <message>
+        <source>The project is saved here, but not committed to %1: %2</source>
+        <translation>Le projet est enregistré ici, mais aucun commit dans %1 : %2</translation>
+    </message>
+    <message>
+        <source>Nothing to commit: %1 on GitHub has this version already</source>
+        <translation>Rien à committer : %1 sur GitHub a déjà cette version</translation>
+    </message>
+    <message>
+        <source>Committed to %1 (%2) on GitHub</source>
+        <translation>Commit dans %1 (%2) sur GitHub</translation>
+    </message>
+    <message>
+        <source>drawing</source>
+        <translation>dessin</translation>
+    </message>
+    <message>
+        <source> (frame %1)</source>
+        <translation> (frame %1)</translation>
+    </message>
+    <message>
+        <source> (%1 frames)</source>
+        <translation> (%1 frames)</translation>
     </message>
     <message>
         <source>%1 (one step of %2 changes)</source>
