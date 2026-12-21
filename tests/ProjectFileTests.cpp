@@ -518,8 +518,9 @@ void testFolder()
     // Saved again unchanged, no file is written: a marker in a file's time stays.
     const fs::path frame0 =
         folder / "frames" / (snapshot.frames[0].meta.id.toString() + ".bin");
-    const auto marked = fs::file_time_type::clock::now() - std::chrono::hours(24);
-    fs::last_write_time(frame0, marked);
+    fs::last_write_time(frame0, fs::file_time_type::clock::now() - std::chrono::hours(24));
+    // As the file system keeps it: Windows rounds a time it is given.
+    const fs::file_time_type marked = fs::last_write_time(frame0);
     saved = project::saveProjectFile(utf8, snapshot, {"test"});
     expect(saved.ok && fs::last_write_time(frame0) == marked, "an unchanged entry is not written");
 
