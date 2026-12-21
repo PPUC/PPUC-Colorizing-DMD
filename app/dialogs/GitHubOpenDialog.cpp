@@ -64,7 +64,7 @@ GitHubOpenDialog::GitHubOpenDialog(GitHubClient& client,
 
     // Where the project goes on this computer: shown, so that nothing is asked after Open.
     auto* folderRow = new QHBoxLayout();
-    folderRow->addWidget(new QLabel(tr("Folder on this computer:"), this));
+    folderRow->addWidget(new QLabel(tr("The project goes into:"), this));
     m_folderLabel = new QLabel(this);
     m_folderLabel->setObjectName(QStringLiteral("folder"));
     m_folderLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
@@ -73,6 +73,10 @@ GitHubOpenDialog::GitHubOpenDialog(GitHubClient& client,
     auto* changeButton = new QPushButton(tr("Change..."), this);
     folderRow->addWidget(changeButton);
     layout->addLayout(folderRow);
+    m_folderState = new QLabel(this);
+    m_folderState->setObjectName(QStringLiteral("folderState"));
+    m_folderState->setWordWrap(true);
+    layout->addWidget(m_folderState);
     connect(changeButton, &QPushButton::clicked, this, [this]() {
         // A folder picker: Windows' save dialog cannot choose a folder that exists.
         const QString chosen = QFileDialog::getExistingDirectory(
@@ -235,8 +239,25 @@ void GitHubOpenDialog::setFolder(const QString& folder)
 void GitHubOpenDialog::updateState()
 {
     const int row = m_versions->currentRow();
-    // A project file of the folder's name: the folder cannot be made there.
-    const bool fileThere = QFileInfo(m_folder).isFile();
+    // What happens with the folder, so that a folder that is not there yet reads as one that
+    // Open makes.
+    const QFileInfo place(m_folder);
+    const bool fileThere = place.isFile();
+    if (m_folder.isEmpty()) {
+        m_folderState->clear();
+    } else if (fileThere) {
+        m_folderState->setText(tr("A project file has this name, so the folder cannot be made "
+                                  "there."));
+    } else if (QFileInfo::exists(QDir(m_folder).filePath(QStringLiteral("manifest.json")))) {
+        m_folderState->setText(tr("This folder holds the project already: Open brings it to the "
+                                  "version chosen, or opens it as it is when it holds that "
+                                  "version."));
+    } else if (place.isDir() && !QDir(m_folder).isEmpty()) {
+        m_folderState->setText(tr("This folder exists: the project's files go into it, its "
+                                  "other files stay."));
+    } else {
+        m_folderState->setText(tr("A new folder, made when you open the project."));
+    }
     m_okButton->setEnabled(row >= 0 && !m_commits.empty() && !m_folder.isEmpty() && !fileThere);
     if (fileThere) {
         m_note->setText(tr("%1 is a project file, not a folder: choose another folder with "

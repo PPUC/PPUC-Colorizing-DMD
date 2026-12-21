@@ -183,8 +183,9 @@ yours (the ones you may push to), or type or paste it: `owner/name` or its addre
 commits of its default branch, newest first, with time, author and the first line of their
 message. The newest is marked `[newest]`, the earlier ones `[restore point]`.
 
-The window also shows the folder on this computer the project goes into: the one it was opened
-into before, else a new `<name>.cdmd` in the projects folder (`<name>_unpacked.cdmd` when the
+The window also shows where the project goes on this computer (`The project goes into:`), and
+below it whether that folder is new (made on `Open`), holds the project already, or exists with
+other files: the one it was opened into before, else a new `<name>.cdmd` in the projects folder (`<name>_unpacked.cdmd` when the
 project file `<name>.cdmd` is there: a folder cannot have its name). `Change...` chooses another: a
 folder that holds the project is used as it is, any other gets the project's folder in it. The
 project opens as an unpacked project and commits to the repository from then on.

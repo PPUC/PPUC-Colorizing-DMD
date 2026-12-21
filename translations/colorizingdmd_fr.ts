@@ -2622,6 +2622,10 @@ Utiliser Créer la frame %1.</translation>
         <translation>Afficher les versions</translation>
     </message>
     <message>
+        <source>The project goes into:</source>
+        <translation>Le projet va dans :</translation>
+    </message>
+    <message>
         <source>Open</source>
         <translation>Ouvrir</translation>
     </message>
@@ -2635,7 +2639,7 @@ Utiliser Créer la frame %1.</translation>
     </message>
     <message>
         <source>Folder on this computer:</source>
-        <translation>Dossier sur cet ordinateur :</translation>
+        <translation type="vanished">Dossier sur cet ordinateur :</translation>
     </message>
     <message>
         <source>Change...</source>
@@ -2675,6 +2679,22 @@ Utiliser Créer la frame %1.</translation>
             <numerusform>%n version ; c&apos;est la plus récente.</numerusform>
             <numerusform>%n versions ; la première est la plus récente.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>A project file has this name, so the folder cannot be made there.</source>
+        <translation>Un fichier de projet porte ce nom, le dossier ne peut donc pas y être créé.</translation>
+    </message>
+    <message>
+        <source>This folder holds the project already: Open brings it to the version chosen, or opens it as it is when it holds that version.</source>
+        <translation>Ce dossier contient déjà le projet : Ouvrir le met à la version choisie, ou l&apos;ouvre tel quel s&apos;il contient cette version.</translation>
+    </message>
+    <message>
+        <source>This folder exists: the project&apos;s files go into it, its other files stay.</source>
+        <translation>Ce dossier existe : les fichiers du projet y vont, ses autres fichiers restent.</translation>
+    </message>
+    <message>
+        <source>A new folder, made when you open the project.</source>
+        <translation>Un nouveau dossier, créé à l&apos;ouverture du projet.</translation>
     </message>
     <message>
         <source>%1 is a project file, not a folder: choose another folder with Change....</source>

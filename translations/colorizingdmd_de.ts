@@ -2622,6 +2622,10 @@ Use Create %1 Frame.</source>
         <translation>Versionen zeigen</translation>
     </message>
     <message>
+        <source>The project goes into:</source>
+        <translation>Das Projekt kommt in:</translation>
+    </message>
+    <message>
         <source>Open</source>
         <translation>Öffnen</translation>
     </message>
@@ -2635,7 +2639,7 @@ Use Create %1 Frame.</source>
     </message>
     <message>
         <source>Folder on this computer:</source>
-        <translation>Ordner auf diesem Computer:</translation>
+        <translation type="vanished">Ordner auf diesem Computer:</translation>
     </message>
     <message>
         <source>Change...</source>
@@ -2675,6 +2679,22 @@ Use Create %1 Frame.</source>
             <numerusform>%n Version; sie ist die neueste.</numerusform>
             <numerusform>%n Versionen; die erste ist die neueste.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>A project file has this name, so the folder cannot be made there.</source>
+        <translation>Eine Projektdatei hat diesen Namen, daher kann der Ordner dort nicht angelegt werden.</translation>
+    </message>
+    <message>
+        <source>This folder holds the project already: Open brings it to the version chosen, or opens it as it is when it holds that version.</source>
+        <translation>Dieser Ordner enthält das Projekt schon: Öffnen bringt es auf die gewählte Version oder öffnet es, wie es ist, wenn es diese Version enthält.</translation>
+    </message>
+    <message>
+        <source>This folder exists: the project&apos;s files go into it, its other files stay.</source>
+        <translation>Dieser Ordner existiert: Die Dateien des Projekts kommen hinein, seine anderen Dateien bleiben.</translation>
+    </message>
+    <message>
+        <source>A new folder, made when you open the project.</source>
+        <translation>Ein neuer Ordner, angelegt beim Öffnen des Projekts.</translation>
     </message>
     <message>
         <source>%1 is a project file, not a folder: choose another folder with Change....</source>

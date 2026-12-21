@@ -203,8 +203,9 @@ sa branche par défaut, la plus récente en premier, avec l'heure, l'auteur et l
 de leur message. La plus récente est marquée `[la plus récente]`, les plus anciennes
 `[point de restauration]`.
 
-La fenêtre montre aussi le dossier de cet ordinateur qui reçoit le projet : celui d'une
-ouverture précédente, sinon un nouveau `<nom>.cdmd` dans le dossier des projets
+La fenêtre montre aussi où va le projet sur cet ordinateur (`Le projet va dans :`), et en
+dessous si ce dossier est nouveau (créé par `Ouvrir`), contient déjà le projet ou existe avec
+d'autres fichiers : celui d'une ouverture précédente, sinon un nouveau `<nom>.cdmd` dans le dossier des projets
 (`<nom>_unpacked.cdmd` si le fichier de projet `<nom>.cdmd` s'y trouve : un dossier ne peut pas
 porter son nom). `Changer...` en
 choisit un autre : un dossier qui contient le projet est utilisé tel quel, tout autre reçoit le

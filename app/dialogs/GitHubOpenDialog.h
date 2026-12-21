@@ -61,6 +61,7 @@ private:
     // The folder was chosen with Change...: a new repository keeps it.
     bool m_folderChosen = false;
     QLabel* m_folderLabel = nullptr;
+    QLabel* m_folderState = nullptr;
     QPushButton* m_okButton = nullptr;
 };
 

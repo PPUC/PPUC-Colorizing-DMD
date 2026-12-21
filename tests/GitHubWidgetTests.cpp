@@ -506,6 +506,9 @@ void testOpenFromGitHub()
     expect(dialog.folder() == QStringLiteral("/projects/afm.cdmd") && ok->isEnabled() &&
                ok->text() == QStringLiteral("Open"),
            "the folder on this computer shown, nothing asked after Open");
+    expect(dialog.findChild<QLabel*>(QStringLiteral("folderState"))->text() ==
+               QStringLiteral("A new folder, made when you open the project."),
+           "a folder that is not there yet is one Open makes");
     versions->setCurrentRow(1);
     expect(dialog.version().sha == "d699b154139d2df78ad4095ff7101709e5304146" &&
                dialog.newest() == "e99f32ae618732733d08510cc9c107af519d32b2" &&
