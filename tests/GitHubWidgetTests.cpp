@@ -16,6 +16,7 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLabel>
 #include <QListWidget>
 #include <QTemporaryDir>
 #include <QUrlQuery>
@@ -511,6 +512,23 @@ void testOpenFromGitHub()
                ok->text() == QStringLiteral("Restore This Version") &&
                versions->item(1)->text().startsWith(QStringLiteral("[restore point]")),
            "an earlier version is a restore point, and the button says so");
+
+    // A project file where the folder would go (the project saved as a file): no Open.
+    const QString packed = folder.filePath(QStringLiteral("afm.cdmd"));
+    {
+        QFile file(packed);
+        expect(file.open(QIODevice::WriteOnly) && file.write("zip") == 3, "a project file");
+    }
+    transport.answer(200, "[]");
+    transport.answer(200, R"({"default_branch":"main"})");
+    transport.answer(200, R"([{"sha":"e99f32ae618732733d08510cc9c107af519d32b2",
+        "commit":{"message":"Save","author":{"name":"Tester","date":"2026-12-21T20:00:00Z"}}}])");
+    app::GitHubOpenDialog blocked(client, QStringLiteral("author/afm"),
+                                  [&](const QString&) { return packed; });
+    auto* note = blocked.findChild<QLabel*>(QStringLiteral("note"));
+    expect(!blocked.findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->isEnabled() &&
+               note && note->text().contains(QStringLiteral("is a project file")),
+           "a folder where a project file is cannot be opened into, and the window says why");
 }
 
 }  // namespace

@@ -14823,9 +14823,11 @@ void MainWindow::openFromGitHub(bool restore)
         if (!remembered.isEmpty() && !QFileInfo(remembered).isFile()) {
             return remembered;
         }
+        // Never where a project file is: the project saved as a file has that name.
         const QString name = repository.section(QLatin1Char('/'), 1);
-        return QDir(RecentFolders::folder(RecentFolders::kProjects, projectFolder()))
-            .absoluteFilePath(name + QStringLiteral(".cdmd"));
+        return QString::fromStdString(project::unpackedProjectFolderFor(
+            RecentFolders::folder(RecentFolders::kProjects, projectFolder()).toStdString(),
+            name.toStdString()));
     };
     GitHubOpenDialog dialog(
         m_team->gitHub(),

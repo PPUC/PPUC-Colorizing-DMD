@@ -184,7 +184,8 @@ commits of its default branch, newest first, with time, author and the first lin
 message. The newest is marked `[newest]`, the earlier ones `[restore point]`.
 
 The window also shows the folder on this computer the project goes into: the one it was opened
-into before, else a new `<name>.cdmd` in the projects folder. `Change...` chooses another: a
+into before, else a new `<name>.cdmd` in the projects folder (`<name>_unpacked.cdmd` when the
+project file `<name>.cdmd` is there: a folder cannot have its name). `Change...` chooses another: a
 folder that holds the project is used as it is, any other gets the project's folder in it. The
 project opens as an unpacked project and commits to the repository from then on.
 

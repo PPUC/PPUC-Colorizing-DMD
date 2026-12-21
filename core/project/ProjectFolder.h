@@ -34,7 +34,8 @@ namespace colorizing::project {
 // The project folder for a folder the user chose (a folder picker, not a file dialog: Windows'
 // save dialog cannot choose a folder that exists): the chosen folder itself when it holds an
 // unpacked project (its manifest.json) or is an empty or new folder named like a project
-// file, else the folder `<name>.cdmd` in it.
+// file, else the folder `<name>.cdmd` in it (`<name>_unpacked.cdmd` when a project file has
+// that name there).
 [[nodiscard]] std::string unpackedProjectFolderFor(const std::string& chosen,
                                                    const std::string& name);
 

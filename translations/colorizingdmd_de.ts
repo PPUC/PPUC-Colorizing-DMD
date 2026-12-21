@@ -2677,6 +2677,10 @@ Use Create %1 Frame.</source>
         </translation>
     </message>
     <message>
+        <source>%1 is a project file, not a folder: choose another folder with Change....</source>
+        <translation>%1 ist eine Projektdatei, kein Ordner: Wählen Sie mit Ändern... einen anderen Ordner.</translation>
+    </message>
+    <message>
         <source>Restore This Version</source>
         <translation>Diese Version wiederherstellen</translation>
     </message>

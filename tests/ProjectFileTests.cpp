@@ -554,6 +554,13 @@ void testFolder()
     expect(project::unpackedProjectFolderFor(platform::utf8FromPath(parent), "acd") ==
                platform::utf8FromPath(parent / "acd.cdmd"),
            "in another folder, <name>.cdmd");
+    const fs::path file = parent / "packed_project_beside.cdmd";
+    std::ofstream(file) << "zip";
+    expect(project::unpackedProjectFolderFor(platform::utf8FromPath(parent),
+                                             "packed_project_beside") ==
+               platform::utf8FromPath(parent / "packed_project_beside_unpacked.cdmd"),
+           "beside a project file of the name, <name>_unpacked.cdmd");
+    fs::remove(file);
     const std::string fresh = platform::utf8FromPath(parent / "fresh_project_folder.cdmd");
     expect(project::unpackedProjectFolderFor(fresh, "acd") == fresh,
            "a new folder named like a project file");

@@ -106,7 +106,13 @@ std::string unpackedProjectFolderFor(const std::string& chosen, const std::strin
                                         fs::is_empty(folder, error)))) {
         return chosen;
     }
-    return platform::utf8FromPath(folder / platform::pathFromUtf8(name + ".cdmd"));
+    // A folder cannot have the name of the project file beside it (the project saved as a
+    // file, as it usually is).
+    const fs::path inside = folder / platform::pathFromUtf8(name + ".cdmd");
+    if (fs::exists(inside, error) && !fs::is_directory(inside, error)) {
+        return platform::utf8FromPath(folder / platform::pathFromUtf8(name + "_unpacked.cdmd"));
+    }
+    return platform::utf8FromPath(inside);
 }
 
 ProjectEntryReader::ProjectEntryReader(const std::string& path)

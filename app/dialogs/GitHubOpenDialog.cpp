@@ -235,7 +235,15 @@ void GitHubOpenDialog::setFolder(const QString& folder)
 void GitHubOpenDialog::updateState()
 {
     const int row = m_versions->currentRow();
-    m_okButton->setEnabled(row >= 0 && !m_commits.empty() && !m_folder.isEmpty());
+    // A project file of the folder's name: the folder cannot be made there.
+    const bool fileThere = QFileInfo(m_folder).isFile();
+    m_okButton->setEnabled(row >= 0 && !m_commits.empty() && !m_folder.isEmpty() && !fileThere);
+    if (fileThere) {
+        m_note->setText(tr("%1 is a project file, not a folder: choose another folder with "
+                           "Change....")
+                            .arg(QDir::toNativeSeparators(m_folder)));
+        return;
+    }
     // An earlier version is a restore: said on the button and below the list.
     const bool restore = row > 0;
     m_okButton->setText(restore ? tr("Restore This Version") : tr("Open"));
