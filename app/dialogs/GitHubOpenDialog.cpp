@@ -3,6 +3,9 @@
 #include <QComboBox>
 #include <QDateTime>
 #include <QDialogButtonBox>
+#include <QDir>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -13,15 +16,18 @@
 #include <QTimer>
 #include <QVBoxLayout>
 
+#include "project/ProjectFolder.h"
 #include "team/GitHubSave.h"
 
 namespace colorizing::app {
 
 GitHubOpenDialog::GitHubOpenDialog(GitHubClient& client,
                                    const QString& repository,
+                                   std::function<QString(const QString&)> folderFor,
                                    QWidget* parent)
     : QDialog(parent),
-      m_client(client)
+      m_client(client),
+      m_folderFor(std::move(folderFor))
 {
     setWindowTitle(tr("Open from GitHub"));
     resize(560, 420);
@@ -56,6 +62,31 @@ GitHubOpenDialog::GitHubOpenDialog(GitHubClient& client,
     m_note->setWordWrap(true);
     layout->addWidget(m_note);
 
+    // Where the project goes on this computer: shown, so that nothing is asked after Open.
+    auto* folderRow = new QHBoxLayout();
+    folderRow->addWidget(new QLabel(tr("Folder on this computer:"), this));
+    m_folderLabel = new QLabel(this);
+    m_folderLabel->setObjectName(QStringLiteral("folder"));
+    m_folderLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    m_folderLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    folderRow->addWidget(m_folderLabel, 1);
+    auto* changeButton = new QPushButton(tr("Change..."), this);
+    folderRow->addWidget(changeButton);
+    layout->addLayout(folderRow);
+    connect(changeButton, &QPushButton::clicked, this, [this]() {
+        // A folder picker: Windows' save dialog cannot choose a folder that exists.
+        const QString chosen = QFileDialog::getExistingDirectory(
+            this, tr("Folder for the Project"), QFileInfo(m_folder).absolutePath());
+        if (chosen.isEmpty()) {
+            return;
+        }
+        const QString name = this->repository().section(QLatin1Char('/'), 1);
+        m_folderChosen = true;
+        setFolder(QString::fromStdString(project::unpackedProjectFolderFor(
+            chosen.toStdString(), (name.isEmpty() ? QStringLiteral("project") : name)
+                                      .toStdString())));
+    });
+
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     m_okButton = buttons->button(QDialogButtonBox::Ok);
     m_okButton->setText(tr("Open"));
@@ -80,6 +111,9 @@ GitHubOpenDialog::GitHubOpenDialog(GitHubClient& client,
             return;
         }
         ++m_request;
+        if (!m_folderChosen && !this->repository().isEmpty()) {
+            setFolder(m_folderFor(this->repository()));
+        }
         m_shown.clear();
         m_commits.clear();
         m_versions->clear();
@@ -93,6 +127,9 @@ GitHubOpenDialog::GitHubOpenDialog(GitHubClient& client,
             accept();
         }
     });
+    if (!this->repository().isEmpty()) {
+        setFolder(m_folderFor(this->repository()));
+    }
     updateState();
 
     // The user's repositories to choose from; typing one works as well.
@@ -163,12 +200,14 @@ void GitHubOpenDialog::loadVersions()
                     return;
                 }
                 self->m_commits = std::move(commits);
-                for (const GitHubClient::Commit& commit : self->m_commits) {
+                for (std::size_t index = 0; index < self->m_commits.size(); ++index) {
+                    const GitHubClient::Commit& commit = self->m_commits[index];
                     const QDateTime when =
                         QDateTime::fromString(commit.date, Qt::ISODate).toLocalTime();
                     self->m_versions->addItem(
-                        QStringLiteral("%1  %2  %3  %4")
-                            .arg(QLocale().toString(when, QLocale::ShortFormat),
+                        QStringLiteral("%1  %2  %3  %4  %5")
+                            .arg(index == 0 ? tr("[newest]") : tr("[restore point]"),
+                                 QLocale().toString(when, QLocale::ShortFormat),
                                  QString::fromLatin1(commit.sha.left(7)), commit.author,
                                  commit.message.section(QLatin1Char('\n'), 0, 0)));
                 }
@@ -185,9 +224,28 @@ void GitHubOpenDialog::loadVersions()
     });
 }
 
+void GitHubOpenDialog::setFolder(const QString& folder)
+{
+    m_folder = folder;
+    m_folderLabel->setText(QDir::toNativeSeparators(folder));
+    m_folderLabel->setToolTip(QDir::toNativeSeparators(folder));
+    updateState();
+}
+
 void GitHubOpenDialog::updateState()
 {
-    m_okButton->setEnabled(m_versions->currentRow() >= 0 && !m_commits.empty());
+    const int row = m_versions->currentRow();
+    m_okButton->setEnabled(row >= 0 && !m_commits.empty() && !m_folder.isEmpty());
+    // An earlier version is a restore: said on the button and below the list.
+    const bool restore = row > 0;
+    m_okButton->setText(restore ? tr("Restore This Version") : tr("Open"));
+    if (restore) {
+        m_note->setText(tr("Restores the project as it was in this version. It opens with "
+                           "unsaved changes; the next save makes it the newest version on "
+                           "GitHub, and the versions after it stay in the history."));
+    } else if (row == 0 && m_commits.size() > 1) {
+        m_note->setText(tr("The newest version. Choose an earlier one to go back to it."));
+    }
 }
 
 }  // namespace colorizing::app

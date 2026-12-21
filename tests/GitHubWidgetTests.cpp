@@ -11,6 +11,8 @@
 
 #include <QComboBox>
 #include <QCryptographicHash>
+#include <QDialogButtonBox>
+#include <QPushButton>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -484,7 +486,13 @@ void testOpenFromGitHub()
         "commit":{"message":"Save afm","author":{"name":"Tester","date":"2026-12-21T20:00:00Z"}}},
         {"sha":"d699b154139d2df78ad4095ff7101709e5304146",
         "commit":{"message":"Save afm","author":{"name":"Tester","date":"2026-12-20T20:00:00Z"}}}])json");
-    app::GitHubOpenDialog dialog(client, QStringLiteral("https://github.com/author/afm.git"));
+    app::GitHubOpenDialog dialog(
+        client, QStringLiteral("https://github.com/author/afm.git"),
+        [](const QString& repository) {
+            return QStringLiteral("/projects/") + repository.section(QLatin1Char('/'), 1) +
+                   QStringLiteral(".cdmd");
+        });
+    auto* ok = dialog.findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok);
     auto* repositories = dialog.findChild<QComboBox*>(QStringLiteral("repository"));
     auto* versions = dialog.findChild<QListWidget*>(QStringLiteral("versions"));
     expect(repositories && repositories->count() == 1 &&
@@ -494,10 +502,15 @@ void testOpenFromGitHub()
                versions->count() == 2 && versions->currentRow() == 0 &&
                dialog.version().sha == dialog.newest() && dialog.branch() == QStringLiteral("main"),
            "a pasted address shows the versions, the newest chosen");
+    expect(dialog.folder() == QStringLiteral("/projects/afm.cdmd") && ok->isEnabled() &&
+               ok->text() == QStringLiteral("Open"),
+           "the folder on this computer shown, nothing asked after Open");
     versions->setCurrentRow(1);
     expect(dialog.version().sha == "d699b154139d2df78ad4095ff7101709e5304146" &&
-               dialog.newest() == "e99f32ae618732733d08510cc9c107af519d32b2",
-           "an earlier version chosen, the newest still known");
+               dialog.newest() == "e99f32ae618732733d08510cc9c107af519d32b2" &&
+               ok->text() == QStringLiteral("Restore This Version") &&
+               versions->item(1)->text().startsWith(QStringLiteral("[restore point]")),
+           "an earlier version is a restore point, and the button says so");
 }
 
 }  // namespace

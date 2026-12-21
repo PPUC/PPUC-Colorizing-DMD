@@ -31,6 +31,13 @@ namespace colorizing::project {
 // masks/, backgrounds/, sprites/, team/ and unsupported/.
 [[nodiscard]] bool isProjectEntryName(const std::string& name);
 
+// The project folder for a folder the user chose (a folder picker, not a file dialog: Windows'
+// save dialog cannot choose a folder that exists): the chosen folder itself when it holds an
+// unpacked project (its manifest.json) or is an empty or new folder named like a project
+// file, else the folder `<name>.cdmd` in it.
+[[nodiscard]] std::string unpackedProjectFolderFor(const std::string& chosen,
+                                                   const std::string& name);
+
 // The entries of a project file or a project folder, by the path.
 class ProjectEntryReader {
 public:

@@ -546,6 +546,18 @@ void testFolder()
                !project::isProjectEntryName("README.md") &&
                !project::isProjectEntryName(".git/HEAD"),
            "the project's own entries");
+    // The project folder for a chosen folder: the project folder itself, the folder of another
+    // name in which it is made, or a new folder named like a project file.
+    const fs::path parent = folder.parent_path();
+    expect(project::unpackedProjectFolderFor(utf8, "other") == utf8,
+           "a folder with a project is the project folder");
+    expect(project::unpackedProjectFolderFor(platform::utf8FromPath(parent), "acd") ==
+               platform::utf8FromPath(parent / "acd.cdmd"),
+           "in another folder, <name>.cdmd");
+    const std::string fresh = platform::utf8FromPath(parent / "fresh_project_folder.cdmd");
+    expect(project::unpackedProjectFolderFor(fresh, "acd") == fresh,
+           "a new folder named like a project file");
+
     std::error_code ignored;
     fs::remove_all(folder, ignored);
 }

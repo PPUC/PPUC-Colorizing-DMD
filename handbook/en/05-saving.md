@@ -126,8 +126,10 @@ project closes the window.
 
 ## Unpacked projects
 
-Use `File -> Save Unpacked As...` to save the project as a folder instead of a file: a folder
-named like a project file (`<name>.cdmd`), with the same parts the project file holds, each a
+Use `File -> Save Unpacked As...` to save the project as a folder instead of a file. It asks
+for a folder: one that holds an unpacked project already takes this project (the editor asks
+first), any other gets the project's folder `<name>.cdmd` in it. The project's folder is named
+like a project file (`<name>.cdmd`), with the same parts the project file holds, each a
 file of its own: `manifest.json`, `order.json`, a file per frame in `frames/`, per comparison
 mask in `masks/`, per background in `backgrounds/` and per sprite in `sprites/`. Such a folder
 is made for version control such as git: commit the folder, and every change can be followed
@@ -179,14 +181,25 @@ a second computer, or after a version was lost here. Choose the repository from 
 yours (the ones you may push to), or type or paste it: `owner/name` or its address
 (`https://github.com/owner/name`). Its versions show at once (`Show Versions` asks again): the
 commits of its default branch, newest first, with time, author and the first line of their
-message. Then choose the folder for the
-project: it is opened as an unpacked project and commits to the repository from then on. A
-folder of an earlier open takes the version: its project files are replaced, other files stay.
+message. The newest is marked `[newest]`, the earlier ones `[restore point]`.
 
-- The newest version is the project as it was saved last.
-- An older version restores the project as it was then: it opens with unsaved changes, and the
-  next save commits it as the newest version, with `Restore the version ...` in its message.
-  The versions after it stay in the repository's history.
+The window also shows the folder on this computer the project goes into: the one it was opened
+into before, else a new `<name>.cdmd` in the projects folder. `Change...` chooses another: a
+folder that holds the project is used as it is, any other gets the project's folder in it. The
+project opens as an unpacked project and commits to the repository from then on.
+
+- When the folder holds the chosen version already (it was opened or committed from there),
+  it is opened as it is, without a download.
+- Otherwise the version is downloaded into the folder: its project files are replaced (the
+  editor asks first; what was saved there and not committed is lost), other files stay.
+- `Open` opens the newest version, the project as it was saved last.
+- `Restore This Version` (for a `[restore point]`) restores the project as it was then: it
+  opens with unsaved changes, and the next save commits it as the newest version, with
+  `Restore the version ...` in its message. The versions after it stay in the repository's
+  history, so a restore can be undone by restoring the newer one.
+
+`File -> Restore an Earlier Version...` is the same window for the open project: its
+repository and folder are set, choose the version to go back to.
 
 The editor remembers which version of the repository the project on this computer is based on:
 

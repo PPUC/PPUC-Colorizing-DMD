@@ -1,6 +1,7 @@
 #include "project/ProjectFolder.h"
 
 #include <algorithm>
+#include <cctype>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -88,6 +89,24 @@ bool isProjectEntryName(const std::string& name)
         }
     }
     return false;
+}
+
+std::string unpackedProjectFolderFor(const std::string& chosen, const std::string& name)
+{
+    std::error_code error;
+    const fs::path folder = platform::pathFromUtf8(chosen);
+    if (fs::is_regular_file(folder / "manifest.json", error)) {
+        return chosen;
+    }
+    std::string extension = platform::utf8FromPath(folder.extension());
+    std::transform(extension.begin(), extension.end(), extension.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    if (extension == ".cdmd" &&
+        (!fs::exists(folder, error) || (fs::is_directory(folder, error) &&
+                                        fs::is_empty(folder, error)))) {
+        return chosen;
+    }
+    return platform::utf8FromPath(folder / platform::pathFromUtf8(name + ".cdmd"));
 }
 
 ProjectEntryReader::ProjectEntryReader(const std::string& path)

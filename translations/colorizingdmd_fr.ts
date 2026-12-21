@@ -2634,6 +2634,18 @@ Utiliser Créer la frame %1.</translation>
         <translation>propriétaire/nom ou https://github.com/propriétaire/nom</translation>
     </message>
     <message>
+        <source>Folder on this computer:</source>
+        <translation>Dossier sur cet ordinateur :</translation>
+    </message>
+    <message>
+        <source>Change...</source>
+        <translation>Changer...</translation>
+    </message>
+    <message>
+        <source>Folder for the Project</source>
+        <translation>Dossier du projet</translation>
+    </message>
+    <message>
         <source>Enter the repository as owner/name, or its address.</source>
         <translation>Saisissez le dépôt sous la forme propriétaire/nom, ou son adresse.</translation>
     </message>
@@ -2646,6 +2658,14 @@ Utiliser Créer la frame %1.</translation>
         <translation>GitHub n&apos;a pas répondu : %1</translation>
     </message>
     <message>
+        <source>[newest]</source>
+        <translation>[la plus récente]</translation>
+    </message>
+    <message>
+        <source>[restore point]</source>
+        <translation>[point de restauration]</translation>
+    </message>
+    <message>
         <source>The repository has no versions yet.</source>
         <translation>Le dépôt n&apos;a pas encore de version.</translation>
     </message>
@@ -2655,6 +2675,18 @@ Utiliser Créer la frame %1.</translation>
             <numerusform>%n version ; c&apos;est la plus récente.</numerusform>
             <numerusform>%n versions ; la première est la plus récente.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Restore This Version</source>
+        <translation>Restaurer cette version</translation>
+    </message>
+    <message>
+        <source>Restores the project as it was in this version. It opens with unsaved changes; the next save makes it the newest version on GitHub, and the versions after it stay in the history.</source>
+        <translation>Restaure le projet tel qu&apos;il était dans cette version. Il s&apos;ouvre avec des modifications non enregistrées ; le prochain enregistrement en fait la version la plus récente sur GitHub, et les versions suivantes restent dans l&apos;historique.</translation>
+    </message>
+    <message>
+        <source>The newest version. Choose an earlier one to go back to it.</source>
+        <translation>La version la plus récente. Choisissez-en une plus ancienne pour y revenir.</translation>
     </message>
 </context>
 <context>
@@ -4798,7 +4830,7 @@ Utiliser Créer la frame %1.</translation>
     </message>
     <message>
         <source>Unpacked project folder (*.cdmd)</source>
-        <translation>Dossier de projet décompressé (*.cdmd)</translation>
+        <translation type="vanished">Dossier de projet décompressé (*.cdmd)</translation>
     </message>
     <message>
         <source>%1 is a project file. An unpacked project needs a folder: choose another name.</source>
@@ -5492,12 +5524,20 @@ Utiliser Créer la frame %1.</translation>
         <translation>Commit dans %1 sur GitHub...</translation>
     </message>
     <message>
+        <source>Restore an Earlier Version</source>
+        <translation>Restaurer une version antérieure</translation>
+    </message>
+    <message>
+        <source>The project is not saved to GitHub yet: File -&gt; Save to GitHub... does that, and every save is a version to restore then.</source>
+        <translation>Le projet n&apos;est pas encore enregistré sur GitHub : Fichier -&gt; Enregistrer sur GitHub... le fait, et chaque enregistrement est alors une version à restaurer.</translation>
+    </message>
+    <message>
         <source>Open from GitHub</source>
         <translation>Ouvrir depuis GitHub</translation>
     </message>
     <message>
         <source>Open from GitHub: Folder for the Project</source>
-        <translation>Ouvrir depuis GitHub : dossier du projet</translation>
+        <translation type="vanished">Ouvrir depuis GitHub : dossier du projet</translation>
     </message>
     <message>
         <source>%1 is not empty. Its project files are replaced by the version from GitHub; other files in it stay.</source>
@@ -7154,6 +7194,22 @@ Utiliser Créer la frame %1.</translation>
         </translation>
     </message>
     <message>
+        <source>Restore an Earlier Version...</source>
+        <translation>Restaurer une version antérieure...</translation>
+    </message>
+    <message>
+        <source>Go back to a version of the project saved to GitHub before</source>
+        <translation>Revenir à une version du projet enregistrée auparavant sur GitHub</translation>
+    </message>
+    <message>
+        <source>Save Unpacked Project As: Folder</source>
+        <translation>Enregistrer le projet décompressé sous : dossier</translation>
+    </message>
+    <message>
+        <source>%1 holds a project. Replace it with this one? Other files in the folder stay.</source>
+        <translation>%1 contient un projet. Le remplacer par celui-ci ? Les autres fichiers du dossier restent.</translation>
+    </message>
+    <message>
         <source>The ambient lighting is up to date</source>
         <translation>L&apos;éclairage d&apos;ambiance est à jour</translation>
     </message>
@@ -7338,6 +7394,18 @@ Peignez son image uniquement dans les couleurs originales simples (les %3 couleu
     <message>
         <source>Not changed: %1. Merge the partners&apos; changes first, or ask them.</source>
         <translation>Non modifié : %1. Fusionnez d&apos;abord les modifications des partenaires, ou demandez-leur.</translation>
+    </message>
+    <message>
+        <source>%1 is a project file. An unpacked project needs a folder: choose another one.</source>
+        <translation>%1 est un fichier de projet. Un projet décompressé a besoin d&apos;un dossier : choisissez-en un autre.</translation>
+    </message>
+    <message>
+        <source>Opened %1: the folder holds this version from GitHub already</source>
+        <translation>%1 ouvert : le dossier contient déjà cette version de GitHub</translation>
+    </message>
+    <message>
+        <source>%1 holds the project in another version. It is replaced by the version from GitHub; what was saved there and not committed is lost.</source>
+        <translation>%1 contient le projet dans une autre version. Il est remplacé par la version de GitHub ; ce qui y a été enregistré sans commit est perdu.</translation>
     </message>
     <message>
         <source>Undo</source>

@@ -769,7 +769,12 @@ private:
                           const QByteArray& basedOn,
                           const document::ComponentId& projectId);
     // File -> Open from GitHub...: a version of a repository as an unpacked project here.
-    void openFromGitHub();
+    // restore: File -> Restore an Earlier Version..., the project's own repository and folder.
+    void openFromGitHub(bool restore = false);
+    // The version of the repository a project folder holds (opened or committed from it), so
+    // that opening it again needs no download.
+    [[nodiscard]] static QByteArray folderGitHubVersion(const QString& folder);
+    static void setFolderGitHubVersion(const QString& folder, const QByteArray& commit);
     // After a project with a repository opened: says so when GitHub has a newer version.
     void checkGitHubVersion();
     // Every push goes through here: one user action is one undo step (UndoHistories groups).

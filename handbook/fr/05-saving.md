@@ -139,7 +139,9 @@ prend les proportions de la nouvelle sélection. Ouvrir un autre projet ferme la
 ## Projets décompressés
 
 Utilisez `Fichier -> Enregistrer décompressé sous...` pour enregistrer le projet comme un
-dossier au lieu d'un fichier : un dossier nommé comme un fichier de projet (`<nom>.cdmd`), avec
+dossier au lieu d'un fichier. Il demande un dossier : un dossier qui contient déjà un projet
+décompressé reçoit ce projet (l'éditeur demande d'abord), tout autre reçoit le dossier du projet
+`<nom>.cdmd`. Le dossier du projet est nommé comme un fichier de projet (`<nom>.cdmd`), avec
 les mêmes parties que le fichier de projet, chacune dans son propre fichier : `manifest.json`,
 `order.json`, un fichier par frame dans `frames/`, par masque de comparaison dans `masks/`, par
 arrière-plan dans `backgrounds/` et par sprite dans `sprites/`. Un tel dossier est fait pour un
@@ -198,16 +200,29 @@ dépôt dans la liste des vôtres (ceux dans lesquels vous pouvez pousser), ou s
 collez-le : `propriétaire/nom` ou son adresse (`https://github.com/propriétaire/nom`). Ses
 versions s'affichent aussitôt (`Afficher les versions` les demande de nouveau) : les commits de
 sa branche par défaut, la plus récente en premier, avec l'heure, l'auteur et la première ligne
-de leur message. Choisissez ensuite le dossier du projet : il est ouvert comme
-projet décompressé et fait ensuite ses commits dans le dépôt. Un dossier d'une ouverture
-précédente reçoit la version : ses fichiers de projet sont remplacés, les autres fichiers
-restent.
+de leur message. La plus récente est marquée `[la plus récente]`, les plus anciennes
+`[point de restauration]`.
 
-- La version la plus récente est le projet tel qu'il a été enregistré en dernier.
-- Une version plus ancienne restaure le projet tel qu'il était alors : il s'ouvre avec des
-  modifications non enregistrées, et le prochain enregistrement en fait la version la plus
-  récente, avec `Restauration de la version ...` dans son message. Les versions suivantes
-  restent dans l'historique du dépôt.
+La fenêtre montre aussi le dossier de cet ordinateur qui reçoit le projet : celui d'une
+ouverture précédente, sinon un nouveau `<nom>.cdmd` dans le dossier des projets. `Changer...` en
+choisit un autre : un dossier qui contient le projet est utilisé tel quel, tout autre reçoit le
+dossier du projet. Le projet s'ouvre comme projet décompressé et fait ensuite ses commits dans le
+dépôt.
+
+- Si le dossier contient déjà la version choisie (elle y a été ouverte ou y a fait son commit),
+  il est ouvert tel quel, sans téléchargement.
+- Sinon la version est téléchargée dans le dossier : ses fichiers de projet sont remplacés
+  (l'éditeur demande d'abord ; ce qui y a été enregistré sans commit est perdu), les autres
+  fichiers restent.
+- `Ouvrir` ouvre la version la plus récente, le projet tel qu'il a été enregistré en dernier.
+- `Restaurer cette version` (pour un `[point de restauration]`) restaure le projet tel qu'il
+  était alors : il s'ouvre avec des modifications non enregistrées, et le prochain
+  enregistrement en fait la version la plus récente, avec `Restauration de la version ...` dans
+  son message. Les versions suivantes restent dans l'historique du dépôt, si bien qu'une
+  restauration s'annule en restaurant la plus récente.
+
+`Fichier -> Restaurer une version antérieure...` est la même fenêtre pour le projet ouvert : son
+dépôt et son dossier sont fixés, choisissez la version à laquelle revenir.
 
 L'éditeur retient sur quelle version du dépôt le projet de cet ordinateur est basé :
 

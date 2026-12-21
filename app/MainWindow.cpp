@@ -761,6 +761,14 @@ void MainWindow::createActions()
         openFromGitHub();
     });
 
+    QAction* restoreFromGitHubAction = withShortcutId(
+        fileMenu->addAction(tr("Restore an Earlier Version...")), "restore-from-github");
+    restoreFromGitHubAction->setToolTip(
+        tr("Go back to a version of the project saved to GitHub before"));
+    connect(restoreFromGitHubAction, &QAction::triggered, this, [this]() {
+        openFromGitHub(true);
+    });
+
     QAction* saveToGitHubAction =
         withShortcutId(fileMenu->addAction(tr("Save to GitHub...")), "save-to-github");
     saveToGitHubAction->setToolTip(
@@ -3151,29 +3159,46 @@ bool MainWindow::saveProjectAs(bool unpacked)
     // A new project is offered under its ROM name, which is the name the runtime looks for,
     // beside the dump it was made of; a converted one beside the files it came from. An
     // unpacked project is a folder named like a project file.
-    const bool sameKind = !untitled && project::isProjectFolder(m_projectPath.toStdString()) ==
-                                           unpacked;
-    QString proposed =
-        proposedFilePath(untitled || !sameKind ? QStringLiteral(".cdmd")
-                                               : QStringLiteral("_copy.cdmd"));
-    // A folder cannot have the name of the project file beside it, and the other way round.
-    if (QFileInfo(proposed).exists() && QFileInfo(proposed).isDir() != unpacked) {
-        proposed = proposedFilePath(unpacked ? QStringLiteral("_unpacked.cdmd")
-                                             : QStringLiteral("_packed.cdmd"));
-    }
-    QString targetPath = QFileDialog::getSaveFileName(
-        this,
-        unpacked   ? tr("Save Unpacked Project As")
-        : untitled ? tr("Save New Project As")
-                   : tr("Save Project As"),
-        proposed,
-        unpacked ? tr("Unpacked project folder (*.cdmd)")
-                 : tr("Colorizing DMD project (*.cdmd);;All files (*)"));
-    if (targetPath.isEmpty()) {
-        return false;
-    }
-    if (!isProjectFilePath(targetPath)) {
-        targetPath += QStringLiteral(".cdmd");
+    QString targetPath;
+    if (unpacked) {
+        // A folder picker: Windows' save dialog cannot choose a folder that exists. The
+        // project's folder is the chosen one when it holds a project or is a new one named
+        // like a project file, else <name>.cdmd in it.
+        const QString chosen = QFileDialog::getExistingDirectory(
+            this, tr("Save Unpacked Project As: Folder"),
+            RecentFolders::folder(RecentFolders::kProjects, projectFolder()));
+        if (chosen.isEmpty()) {
+            return false;
+        }
+        targetPath = QString::fromStdString(project::unpackedProjectFolderFor(
+            chosen.toStdString(), projectBaseName().toStdString()));
+        const bool holdsProject =
+            QFileInfo::exists(QDir(targetPath).filePath(QStringLiteral("manifest.json")));
+        if (holdsProject && targetPath != m_projectPath &&
+            QMessageBox::question(this, tr("Save Unpacked Project As"),
+                                  tr("%1 holds a project. Replace it with this one? Other files "
+                                     "in the folder stay.")
+                                      .arg(QDir::toNativeSeparators(targetPath)),
+                                  QMessageBox::Ok | QMessageBox::Cancel) != QMessageBox::Ok) {
+            return false;
+        }
+    } else {
+        const bool sameKind = !untitled && !project::isProjectFolder(m_projectPath.toStdString());
+        QString proposed = proposedFilePath(untitled || !sameKind ? QStringLiteral(".cdmd")
+                                                                  : QStringLiteral("_copy.cdmd"));
+        // A file cannot have the name of the project folder beside it.
+        if (QFileInfo(proposed).isDir()) {
+            proposed = proposedFilePath(QStringLiteral("_packed.cdmd"));
+        }
+        targetPath = QFileDialog::getSaveFileName(
+            this, untitled ? tr("Save New Project As") : tr("Save Project As"), proposed,
+            tr("Colorizing DMD project (*.cdmd);;All files (*)"));
+        if (targetPath.isEmpty()) {
+            return false;
+        }
+        if (!isProjectFilePath(targetPath)) {
+            targetPath += QStringLiteral(".cdmd");
+        }
     }
     const QFileInfo target(targetPath);
     if (unpacked && target.exists() && !target.isDir()) {
@@ -14771,50 +14796,87 @@ void MainWindow::commitToGitHub(const QString& repository,
     });
 }
 
-void MainWindow::openFromGitHub()
+void MainWindow::openFromGitHub(bool restore)
 {
-    if (!confirmClosingProject(tr("Open from GitHub")) || !m_team->requireSignIn()) {
+    // Restore: the project's own repository and folder, an earlier version.
+    const QString linked = restore ? gitHubRepository() : QString();
+    const QString linkedFolder =
+        restore && project::isProjectFolder(m_projectPath.toStdString()) ? m_projectPath
+                                                                          : QString();
+    if (restore && linked.isEmpty()) {
+        QMessageBox::information(this, tr("Restore an Earlier Version"),
+                                 tr("The project is not saved to GitHub yet: File -> Save to "
+                                    "GitHub... does that, and every save is a version to "
+                                    "restore then."));
         return;
     }
-    GitHubOpenDialog dialog(m_team->gitHub(),
-                            QSettings().value(QStringLiteral("gitHub/lastOpened")).toString(),
-                            this);
+    const QString title = restore ? tr("Restore an Earlier Version") : tr("Open from GitHub");
+    if (!confirmClosingProject(title) || !m_team->requireSignIn()) {
+        return;
+    }
+    const auto folderFor = [this, linked, linkedFolder](const QString& repository) {
+        if (!linkedFolder.isEmpty() && repository == linked) {
+            return linkedFolder;
+        }
+        const QString remembered =
+            QSettings().value(QStringLiteral("gitHub/folder/") + repository).toString();
+        if (!remembered.isEmpty() && !QFileInfo(remembered).isFile()) {
+            return remembered;
+        }
+        const QString name = repository.section(QLatin1Char('/'), 1);
+        return QDir(RecentFolders::folder(RecentFolders::kProjects, projectFolder()))
+            .absoluteFilePath(name + QStringLiteral(".cdmd"));
+    };
+    GitHubOpenDialog dialog(
+        m_team->gitHub(),
+        restore ? linked : QSettings().value(QStringLiteral("gitHub/lastOpened")).toString(),
+        folderFor, this);
+    dialog.setWindowTitle(title);
     if (dialog.exec() != QDialog::Accepted) {
         return;
     }
     const QString repository = dialog.repository();
     const GitHubClient::Commit version = dialog.version();
     const QByteArray newest = dialog.newest();
-    QSettings().setValue(QStringLiteral("gitHub/lastOpened"), repository);
+    const QString folder = dialog.folder();
+    QSettings settings;
+    settings.setValue(QStringLiteral("gitHub/lastOpened"), repository);
+    settings.setValue(QStringLiteral("gitHub/folder/") + repository, folder);
 
-    // Where it goes on this computer: a project folder, a new one or the one of an earlier
-    // open, which takes the version.
-    const QString name = repository.section(QLatin1Char('/'), 1);
-    QString folder = QFileDialog::getSaveFileName(
-        this, tr("Open from GitHub: Folder for the Project"),
-        QDir(RecentFolders::folder(RecentFolders::kProjects, projectFolder()))
-            .absoluteFilePath(name + QStringLiteral(".cdmd")),
-        tr("Unpacked project folder (*.cdmd)"));
-    if (folder.isEmpty()) {
+    const QFileInfo target(folder);
+    if (target.isFile()) {
+        QMessageBox::warning(this, title,
+                             tr("%1 is a project file. An unpacked project needs a folder: "
+                                "choose another one.")
+                                 .arg(QDir::toNativeSeparators(folder)));
         return;
     }
-    if (!isProjectFilePath(folder)) {
-        folder += QStringLiteral(".cdmd");
-    }
-    const QFileInfo target(folder);
-    if (target.exists() && !target.isDir()) {
-        QMessageBox::warning(this, tr("Open from GitHub"),
-                             tr("%1 is a project file. An unpacked project needs a folder: "
-                                "choose another name.")
-                                 .arg(QDir::toNativeSeparators(folder)));
+    const bool hasProject = QFileInfo::exists(QDir(folder).filePath(QStringLiteral("manifest.json")));
+    // The folder holds this version already (opened or committed from here): it is opened as
+    // it is, without a download; what was saved there since is kept.
+    if (hasProject && folderGitHubVersion(folder) == version.sha.toLower()) {
+        RecentFolders::remember(RecentFolders::kProjects, folder);
+        loadProject(folder);
+        if (m_document && m_projectPath == folder) {
+            setGitHubRepository(repository, gitHubEverySave());
+            setGitHubBase(m_document->projectId(), newest);
+            statusBar()->showMessage(
+                tr("Opened %1: the folder holds this version from GitHub already")
+                    .arg(QDir::toNativeSeparators(folder)),
+                8000);
+        }
         return;
     }
     if (target.isDir() && !QDir(folder).isEmpty() &&
         QMessageBox::question(
-            this, tr("Open from GitHub"),
-            tr("%1 is not empty. Its project files are replaced by the version from GitHub; "
-               "other files in it stay.")
-                .arg(QDir::toNativeSeparators(folder)),
+            this, title,
+            hasProject
+                ? tr("%1 holds the project in another version. It is replaced by the version "
+                     "from GitHub; what was saved there and not committed is lost.")
+                      .arg(QDir::toNativeSeparators(folder))
+                : tr("%1 is not empty. Its project files are replaced by the version from "
+                     "GitHub; other files in it stay.")
+                      .arg(QDir::toNativeSeparators(folder)),
             QMessageBox::Ok | QMessageBox::Cancel) != QMessageBox::Ok) {
         return;
     }
@@ -14839,6 +14901,7 @@ void MainWindow::openFromGitHub()
                                          .arg(repository, error));
                 return;
             }
+            setFolderGitHubVersion(folder, version.sha);
             RecentFolders::remember(RecentFolders::kProjects, folder);
             loadProject(folder);
             if (!m_document || m_projectPath != folder) {
@@ -14862,6 +14925,20 @@ void MainWindow::openFromGitHub()
                     tr("Opened the newest version from %1").arg(repository), 6000);
             }
         });
+}
+
+QByteArray MainWindow::folderGitHubVersion(const QString& folder)
+{
+    return QSettings()
+        .value(QStringLiteral("gitHub/folderVersion/") + QDir::cleanPath(folder))
+        .toByteArray()
+        .toLower();
+}
+
+void MainWindow::setFolderGitHubVersion(const QString& folder, const QByteArray& commit)
+{
+    QSettings().setValue(QStringLiteral("gitHub/folderVersion/") + QDir::cleanPath(folder),
+                         commit.toLower());
 }
 
 void MainWindow::checkGitHubVersion()
@@ -14960,8 +15037,13 @@ void MainWindow::pushGitHubCommit(const QString& repository,
                 statusBar()->clearMessage();
                 return;
             }
-            setGitHubBase(projectId,
-                          result.commitHex.isEmpty() ? result.headHex : result.commitHex);
+            const QByteArray committed =
+                result.commitHex.isEmpty() ? result.headHex : result.commitHex;
+            setGitHubBase(projectId, committed);
+            if (m_document && m_document->projectId() == projectId &&
+                project::isProjectFolder(m_projectPath.toStdString())) {
+                setFolderGitHubVersion(m_projectPath, committed);
+            }
             statusBar()->showMessage(
                 result.commitHex.isEmpty()
                     ? tr("Nothing to commit: %1 on GitHub has this version already")

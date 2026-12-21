@@ -3,6 +3,7 @@
 #include <QCoreApplication>
 #include <QDialog>
 
+#include <functional>
 #include <vector>
 
 #include "team/GitHub.h"
@@ -23,17 +24,25 @@ class GitHubOpenDialog final : public QDialog {
     Q_DECLARE_TR_FUNCTIONS(GitHubOpenDialog)
 
 public:
-    GitHubOpenDialog(GitHubClient& client, const QString& repository, QWidget* parent = nullptr);
+    // folderFor: the folder on this computer proposed for a repository ("owner/name"): the one
+    // it was opened into before, else a new one.
+    GitHubOpenDialog(GitHubClient& client,
+                     const QString& repository,
+                     std::function<QString(const QString& repository)> folderFor,
+                     QWidget* parent = nullptr);
 
     [[nodiscard]] QString repository() const;
     [[nodiscard]] QString branch() const { return m_branch; }
     // The version chosen, and the newest of the branch.
     [[nodiscard]] GitHubClient::Commit version() const;
     [[nodiscard]] QByteArray newest() const;
+    // The project folder on this computer (project::unpackedProjectFolderFor()).
+    [[nodiscard]] QString folder() const { return m_folder; }
 
 private:
     void loadVersions();
     void updateState();
+    void setFolder(const QString& folder);
 
     GitHubClient& m_client;
     QString m_branch;
@@ -47,6 +56,11 @@ private:
     QPushButton* m_showButton = nullptr;
     QListWidget* m_versions = nullptr;
     QLabel* m_note = nullptr;
+    std::function<QString(const QString&)> m_folderFor;
+    QString m_folder;
+    // The folder was chosen with Change...: a new repository keeps it.
+    bool m_folderChosen = false;
+    QLabel* m_folderLabel = nullptr;
     QPushButton* m_okButton = nullptr;
 };
 
