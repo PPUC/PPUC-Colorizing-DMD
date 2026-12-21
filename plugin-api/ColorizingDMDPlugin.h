@@ -1,14 +1,15 @@
 // license:GPLv3+
 //
-// ColorizingDMD editor API for plugins, version 14 (version 13 without
-// CDMDPI_SCENE_START_WITH_NEXT_FRAME, version 12 without SetFrameDuration either,
-// version 11 without the editor's actions either, version 10 without the language and the theme
-// either, version 9 without radio buttons either, version 8 without live forms and scenes
+// ColorizingDMD editor API for plugins, version 15 (version 14 without sprites, palettes, color
+// sets, color rotations, triggers, DOF events, speaker lights, brightness and pasted frames,
+// version 13 without CDMDPI_SCENE_START_WITH_NEXT_FRAME either, version 12 without SetFrameDuration
+// either, version 11 without the editor's actions either, version 10 without the language and the
+// theme either, version 9 without radio buttons either, version 8 without live forms and scenes
 // either, version 7 without Create HD, deleting frames and sections either, version 6 without
 // CopyFrameSettings either, version 5 without AddFrame, MoveFrames and EndEdit's refusal either,
-// version 4 without identification and the runtime either, version 3 without ShowForm and the
-// file, note and consent fields either, version 2 without the pictures and the author's windows
-// either, version 1 without the editing part either).
+// version 4 without identification and the runtime either, version 3 without ShowForm and the file,
+// note and consent fields either, version 2 without the pictures and the author's windows either,
+// version 1 without the editing part either).
 //
 // The editor hosts plugins on the VPX plugin bus (libvpxhost, the plugin SDK's MsgPlugin.h).
 // A plugin in the editor's plugin folder, enabled under Settings -> Plugins, is loaded at the
@@ -294,9 +295,113 @@ typedef struct ColorizingDMDScene
    uint32_t flags;            // CDMDPI_SCENE_...
 } ColorizingDMDScene;
 
+// ---- Sprites (version 15) ---------------------------------------------------------------------
+// A sprite has up to this many detection areas, and a frame this many sprite slots.
+#define CDMDPI_SPRITE_DETECTION_AREAS 4
+#define CDMDPI_SPRITE_SLOTS 128
+
+// A rectangle: x, y, width and height; all CDMDPI_NONE for none.
+typedef struct ColorizingDMDRect
+{
+   uint32_t x;
+   uint32_t y;
+   uint32_t width;
+   uint32_t height;
+} ColorizingDMDRect;
+
+// A sprite as the sprite panel shows it.
+typedef struct ColorizingDMDSpriteInfo
+{
+   char name[32];             // 1 to 31 bytes, unique among the sprites
+   uint32_t shapeMode;        // 1: libserum looks for its shape (lit or not), not its shades
+   uint32_t hasHd;            // it has an HD picture
+   uint32_t sourceFrame;      // the frame it was taken from
+   // Where libserum looks for the sprite's detection word (four of its pixels in a row), in
+   // sprite pixels of the original (SD) sprite; an unused area is all CDMDPI_NONE.
+   ColorizingDMDRect detectionAreas[CDMDPI_SPRITE_DETECTION_AREAS];
+} ColorizingDMDSpriteInfo;
+
+// A sprite slot of a frame, as the Frame Sprites list shows it: the sprite libserum looks for,
+// the bounds it looks in (original frame pixels, minX to maxX and minY to maxY inclusive) and
+// where it draws what it finds, relative to where it found it.
+typedef struct ColorizingDMDSpriteSlot
+{
+   uint32_t sprite;
+   uint32_t minX;
+   uint32_t minY;
+   uint32_t maxX;
+   uint32_t maxY;
+   int32_t offsetX;
+   int32_t offsetY;
+} ColorizingDMDSpriteSlot;
+
+// ---- Color rotations (version 15) -------------------------------------------------------------
+// A frame has this many rotations on each plane, each of up to this many colors.
+#define CDMDPI_COLOR_ROTATIONS 4
+#define CDMDPI_COLOR_ROTATION_COLORS 62
+
+// One color rotation, as the Color Rotation section shows it: the pixels of the frame in one of
+// its first `length` colors step through them every delayMs. length 0: an unused rotation.
+typedef struct ColorizingDMDColorRotation
+{
+   uint32_t length;  // 0 .. CDMDPI_COLOR_ROTATION_COLORS
+   uint32_t delayMs; // 0 .. 65535
+   uint16_t colors[CDMDPI_COLOR_ROTATION_COLORS]; // RGB565; those beyond length are kept
+} ColorizingDMDColorRotation;
+
+// ---- Triggers and DOF events (version 15) ----------------------------------------------------
+// The highest PUP trigger; the scenes have their IDs above it.
+#define CDMDPI_LAST_PUP_TRIGGER 49999
+// What the monochrome trigger of a frame asks of libserum from this frame on.
+#define CDMDPI_MONOCHROME_NONE 0
+#define CDMDPI_MONOCHROME_GRAY 1    // the frames in monochrome (trigger 65432)
+#define CDMDPI_MONOCHROME_PALETTE 2 // in the colors of this frame's palette (trigger 65431)
+
+// A DOF event: what a frame passes to the DirectOutput Framework (libdof) when it shows, as the
+// Frame section's DOF field writes it ("S5=255;0": type, number, value, turn-off value).
+typedef struct ColorizingDMDDofEvent
+{
+   uint32_t type;        // a table element type, a capital letter: 'S' solenoid, 'L' lamp ...
+   int32_t number;
+   int32_t value;
+   uint32_t hasOffValue; // 1: offValue is given to the element when the next frame shows,
+                         // unless that frame sets the element itself
+   int32_t offValue;
+} ColorizingDMDDofEvent;
+
+// ---- Speaker lights (version 15) --------------------------------------------------------------
+// The LED strips of a PPUC/DMD a frame drives, each a channel.
+#define CDMDPI_LIGHT_CHANNELS 4
+// What a frame does to a channel when it shows.
+#define CDMDPI_LIGHT_UNCHANGED 0 // the channel keeps what it plays
+#define CDMDPI_LIGHT_EFFECT 1    // starts the effect effectId
+#define CDMDPI_LIGHT_COLOR 2     // shows the color
+#define CDMDPI_LIGHT_OFF 3
+typedef struct ColorizingDMDLightAction
+{
+   uint32_t kind;     // CDMDPI_LIGHT_...
+   uint32_t effectId; // CDMDPI_LIGHT_EFFECT: the effect's id
+   uint32_t color;    // CDMDPI_LIGHT_COLOR: 0xWWRRGGBB (white for RGBW strips only)
+} ColorizingDMDLightAction;
+
+// A light effect of the project, as the Light Effects section sets it: a WS2812FX segment's
+// settings, named and shared by the frames that start it.
+typedef struct ColorizingDMDLightEffect
+{
+   uint32_t id;          // 1 .. 65535, unique in the project
+   char name[64];
+   uint32_t mode;        // a WS2812FX FX_MODE_* value
+   uint32_t options;     // WS2812FX's option bits: 0x80 reverse, 0x70 fade, 0x08 gamma,
+                         // 0x06 size
+   uint32_t speed;       // the length of one cycle in ms, 2 .. 65535 (lower is faster)
+   uint32_t durationMs;  // how long it plays before the channel's default; 0 until the next
+   uint32_t colors[3];   // 0xWWRRGGBB
+   uint32_t brightness;  // 0 .. 255, a scale of the brightness set on the device
+} ColorizingDMDLightEffect;
+
 typedef struct ColorizingDMDEditorAPI
 {
-   int version; // 12
+   int version; // 15
 
    // ---- The project ----------------------------------------------------------------------
    // Returns 0 when no project is open.
@@ -648,5 +753,146 @@ typedef struct ColorizingDMDEditorAPI
    // its duration for the editor's playback and the frame tester. Refused for a frame that is
    // not there, a duration out of range and CDMDPI_NONE for a frame of the game.
    int(MSGPIAPI* SetFrameDuration)(uint32_t endpointId, uint32_t frame, uint32_t durationMs);
+
+   // ---- Sprites (version 15) ---------------------------------------------------------------
+   // Returns 0 for a sprite that does not exist.
+   int(MSGPIAPI* GetSpriteInfo)(uint32_t sprite, ColorizingDMDSpriteInfo* info);
+   // The frame's sprite slots up to its last slot with a sprite, in order: libserum draws a
+   // later slot's sprite over an earlier one's. A slot without a sprite (sprite CDMDPI_NONE)
+   // only stands before a used one in a project from elsewhere; libserum stops at it.
+   uint32_t(MSGPIAPI* GetFrameSpriteSlots)(uint32_t frame, ColorizingDMDSpriteSlot* slots,
+                                           uint32_t capacity);
+
+   // Changes of an edit batch, as those of version 2.
+   //
+   // Captures a sprite from the frame, as the canvas's sprite capture does: from the area x, y,
+   // width, height of the original frame (select null), or from the pixels where select (the
+   // original's size, count = width * height of the original) is not 0, the area then being
+   // the smallest rectangle around them. The sprite takes the original's shades and the
+   // colorized picture of the frame (GetColorizedFrame, on the plane of the original's size)
+   // there; its first detection area becomes the whole capture and the others are cleared, and
+   // the frame becomes its source frame. sprite: the sprite to replace, or CDMDPI_NONE for a
+   // new one named `name` (1 to 31 bytes, not another sprite's), added behind the others;
+   // *spriteOut, unless null, gets its index. The frame's sprite slots stay: SetFrameSpriteSlots
+   // puts the sprite on frames. Refused for an area or a selection outside the frame or empty,
+   // a name not usable, at the project's limit of sprites, and for a frame of a scene.
+   int(MSGPIAPI* CaptureSprite)(uint32_t endpointId, uint32_t sprite, const char* name,
+                                uint32_t frame, uint32_t x, uint32_t y, uint32_t width,
+                                uint32_t height, const uint8_t* select, uint32_t count,
+                                uint32_t* spriteOut);
+   // Deletes the sprite: the frames lose it from their slots, and the later sprites move down
+   // by one (delete from the last to the first to delete several).
+   int(MSGPIAPI* DeleteSprite)(uint32_t endpointId, uint32_t sprite);
+   // Renames the sprite: 1 to 31 bytes, not another sprite's.
+   int(MSGPIAPI* SetSpriteName)(uint32_t endpointId, uint32_t sprite, const char* name);
+   // Whether libserum looks for the sprite's shape (1) or its shades (0).
+   int(MSGPIAPI* SetSpriteShapeMode)(uint32_t endpointId, uint32_t sprite, uint32_t shapeMode);
+   // The sprite's detection areas (count of them, at most CDMDPI_SPRITE_DETECTION_AREAS), in
+   // sprite pixels of the original sprite; the areas beyond count are cleared. Refused for an
+   // area outside the sprite or without four of its pixels in a row, which libserum could never
+   // find.
+   int(MSGPIAPI* SetSpriteDetectionAreas)(uint32_t endpointId, uint32_t sprite,
+                                          const ColorizingDMDRect* areas, uint32_t count);
+   // The frame's sprite slots: the slots given (count of them, at most CDMDPI_SPRITE_SLOTS),
+   // each with a sprite, in the order libserum draws them; the slots behind are emptied. A
+   // sprite can be in several slots, each with bounds of its own. Refused for a sprite that does
+   // not exist, bounds outside the original frame or with min above max, an offset out of
+   // -32768 .. 32767, and sprites on a frame of a scene (which takes none).
+   int(MSGPIAPI* SetFrameSpriteSlots)(uint32_t endpointId, uint32_t frame,
+                                      const ColorizingDMDSpriteSlot* slots, uint32_t count);
+
+   // ---- Palettes and color sets (version 15) -------------------------------------------------
+   // A palette of the project (ColorizingDMDProjectInfo.paletteCount of them; palettes come
+   // with the files a project was made of): its 64 colors (RGB565) into colors, its name into
+   // name (at most nameCapacity bytes with the NUL; null for none). Returns 64, or 0 for a
+   // palette that does not exist.
+   uint32_t(MSGPIAPI* GetPalette)(uint32_t palette, uint16_t* colors, uint32_t capacity,
+                                  char* name, uint32_t nameCapacity);
+   // One of the 64 color sets of the Colors section: its 16 colors (RGB565; the first
+   // colorCount are used), its name and whether it is active (*active, unless null). Returns 16,
+   // or 0 for a set out of range.
+   uint32_t(MSGPIAPI* GetColorSet)(uint32_t set, uint16_t* colors, uint32_t capacity,
+                                   char* name, uint32_t nameCapacity, uint32_t* active);
+
+   // Changes of an edit batch, as those of version 2.
+   // The palette's colors from the first on (count of them, at most 64), RGB565.
+   int(MSGPIAPI* SetPaletteColors)(uint32_t endpointId, uint32_t palette,
+                                   const uint16_t* colors, uint32_t count);
+   // The color set's colors from the first on (count of them, at most 16; colors null keeps
+   // them), its name (at most 63 bytes; null keeps it) and whether it is active.
+   int(MSGPIAPI* SetColorSet)(uint32_t endpointId, uint32_t set, const uint16_t* colors,
+                              uint32_t count, const char* name, uint32_t active);
+
+   // ---- Color rotations (version 15) ---------------------------------------------------------
+   // The frame's CDMDPI_COLOR_ROTATIONS rotations on the plane (hd 1: the HD plane). Returns
+   // their number, or 0 for a frame without a picture on the plane.
+   uint32_t(MSGPIAPI* GetColorRotations)(uint32_t frame, int hd,
+                                         ColorizingDMDColorRotation* rotations,
+                                         uint32_t capacity);
+   // A change of an edit batch, as those of version 2: the frame's rotations on the plane, the
+   // first count of them (at most CDMDPI_COLOR_ROTATIONS) as given, the others cleared.
+   int(MSGPIAPI* SetColorRotations)(uint32_t endpointId, uint32_t frame, int hd,
+                                    const ColorizingDMDColorRotation* rotations,
+                                    uint32_t count);
+
+   // ---- Triggers and DOF events (version 15) -------------------------------------------------
+   // The frame's three triggers, as the Frame section shows them (each unless null): the PUP
+   // trigger it fires (0 .. CDMDPI_LAST_PUP_TRIGGER), the scene it starts (see SetFrameScene),
+   // each CDMDPI_NONE for none, and its monochrome trigger (CDMDPI_MONOCHROME_...).
+   // ColorizingDMDFrameInfo.triggerId gives only one of them. Returns 0 for a frame that does
+   // not exist.
+   int(MSGPIAPI* GetFrameTriggers)(uint32_t frame, uint32_t* pupTrigger, uint32_t* scene,
+                                   uint32_t* monochrome);
+   // The frame's DOF events, in the order libserum passes them on.
+   uint32_t(MSGPIAPI* GetDofEvents)(uint32_t frame, ColorizingDMDDofEvent* events,
+                                    uint32_t capacity);
+
+   // Changes of an edit batch, as those of version 2. A frame of a scene takes no trigger.
+   // The PUP trigger the frame fires; CDMDPI_NONE for none.
+   int(MSGPIAPI* SetFramePupTrigger)(uint32_t endpointId, uint32_t frame, uint32_t trigger);
+   // The frame's monochrome trigger (CDMDPI_MONOCHROME_...).
+   int(MSGPIAPI* SetFrameMonochrome)(uint32_t endpointId, uint32_t frame, uint32_t monochrome);
+   // The frame's DOF events (count of them, none for 0). Refused for a type that is not a
+   // capital letter.
+   int(MSGPIAPI* SetDofEvents)(uint32_t endpointId, uint32_t frame,
+                               const ColorizingDMDDofEvent* events, uint32_t count);
+
+   // ---- Speaker lights (version 15) ----------------------------------------------------------
+   // What the frame does to each of the CDMDPI_LIGHT_CHANNELS channels. Returns their number,
+   // or 0 for a frame that does not exist.
+   uint32_t(MSGPIAPI* GetFrameLights)(uint32_t frame, ColorizingDMDLightAction* actions,
+                                      uint32_t capacity);
+   // The project's light effects, by their place in the list (0 on); 0 past the last.
+   int(MSGPIAPI* GetLightEffect)(uint32_t index, ColorizingDMDLightEffect* effect);
+
+   // Changes of an edit batch, as those of version 2.
+   // What the frame does to the channels, CDMDPI_LIGHT_CHANNELS actions (count of them).
+   // Refused for an effect the project does not have.
+   int(MSGPIAPI* SetFrameLights)(uint32_t endpointId, uint32_t frame,
+                                 const ColorizingDMDLightAction* actions, uint32_t count);
+   // Changes the effect of the id, or adds the effect with id 0 under the next free id;
+   // *id, unless null, gets it. Refused for an id the project does not have, a mode WS2812FX
+   // does not have and values out of range.
+   int(MSGPIAPI* SetLightEffect)(uint32_t endpointId, const ColorizingDMDLightEffect* effect,
+                                 uint32_t* id);
+
+   // ---- Brightness and pasting frames (version 15) -------------------------------------------
+   // Changes of an edit batch, as those of version 2.
+   //
+   // Brightness... on the frame's picture on the plane (hd 1: the HD plane): each color channel
+   // multiplied by percent / 100 (0 .. 2000), rounded down; a channel the factor leaves as it is
+   // still moves by one step, up above 100 and down below. Only where select (the plane's
+   // size, count = width * height) is not 0; select null: the whole picture. A frame without
+   // HD is left alone on the HD plane.
+   int(MSGPIAPI* SetBrightness)(uint32_t endpointId, uint32_t frame, int hd,
+                                const uint8_t* select, uint32_t count, uint32_t percent);
+   // Edit -> Paste Frames Onto Selected Frames: the frames `sources` put onto the frames
+   // `targets`, one source onto every target, else the first onto the first and so on for as
+   // many as both have. Each target takes its source's colorized pictures (and its HD, or loses
+   // its own when the source has none) and the parts of its settings given (CDMDPI_SETTINGS_*,
+   // 0 for none), as CopyFrameSettings copies them; it keeps its original. Refused for a frame
+   // that does not exist and for a target that is the source of another target.
+   int(MSGPIAPI* PasteFrames)(uint32_t endpointId, const uint32_t* sources, uint32_t sourceCount,
+                              const uint32_t* targets, uint32_t targetCount, uint32_t parts);
 
 } ColorizingDMDEditorAPI;

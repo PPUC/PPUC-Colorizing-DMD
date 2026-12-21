@@ -2,6 +2,7 @@
 // answered by EditorPlugins over a project; and EditorPlugins' menu and notifications.
 
 #include <cstdlib>
+#include <cstring>
 #include <iostream>
 #include <map>
 #include <string>
@@ -27,9 +28,11 @@
 #include "EditorPlugins.h"
 #include "Translations.h"
 #include "RuntimeFixtures.h"
+#include "document/DofEvents.h"
 #include "document/ProjectDocument.h"
 #include "document/Scene.h"
 #include "edit/EditBatch.h"
+#include "edit/RecolorHelpers.h"
 #include "edit/UndoHistories.h"
 #include "vpx/EditorApi.h"
 
@@ -978,6 +981,280 @@ void testScenes()
                document.frameDurationMs(3) == 40 && document.frameDurationMs(1) == gameDuration,
            "one undo takes the durations back");
 }
+// Version 15: sprites, palettes and color sets, color rotations, triggers, DOF events, speaker
+// lights, brightness and pasted frames, on the full project (RuntimeFixtures::makeFullProject:
+// frame 4 looks for sprites 1 and 0 in its first two slots, frame 5 has color rotations),
+// with a palette as a project made of a package has them.
+void testVersion15()
+{
+    document::ProjectSnapshot snapshot =
+        runtime_fixtures::makeFullProject(render::PlaneLayout::Ordinary);
+    document::PaletteRecord imported;
+    imported.colors.assign(document::kPaletteColorCount, 0x0841);
+    imported.name = "Imported";
+    snapshot.palettes.push_back(imported);
+    document::ProjectDocument document = document::ProjectDocument::fromSnapshot(snapshot);
+    edit::UndoHistories histories;
+    std::vector<std::string> recorded;
+    QMenu menu;
+    app::EditorPlugins::Window window;
+    window.menu = &menu;
+    window.document = [&document]() { return &document; };
+    window.editableDocument = [&document]() { return &document; };
+    window.recordEdit = [&](std::unique_ptr<edit::EditCommand> command) {
+        const auto* batch = dynamic_cast<const edit::EditBatchCommand*>(command.get());
+        recorded.push_back(batch ? batch->name() : std::string());
+        histories.push(edit::structureHistoryKey(), std::move(command));
+        return true;
+    };
+    window.currentFrame = []() { return std::optional<std::size_t>(0); };
+    window.selectedFrames = []() { return std::vector<std::size_t>{0}; };
+    app::EditorPlugins plugins(std::move(window));
+    const auto* api = static_cast<const ColorizingDMDEditorAPI*>(vpx::editorApiTable());
+    const uint32_t plugin = 7;
+    const auto undo = [&]() { return histories.undo(edit::structureHistoryKey(), document); };
+
+    // Sprites: what the sprite panel and the Frame Sprites list show.
+    ColorizingDMDSpriteInfo sprite{};
+    expect(api->GetSpriteInfo(0, &sprite) == 1 &&
+               std::string(sprite.name) == document.sprite(0).name &&
+               api->GetSpriteInfo(99, &sprite) == 0,
+           "a sprite's name, not of a sprite that is not there");
+    std::vector<ColorizingDMDSpriteSlot> slots(CDMDPI_SPRITE_SLOTS);
+    expect(api->GetFrameSpriteSlots(4, slots.data(), CDMDPI_SPRITE_SLOTS) == 2 &&
+               slots[0].sprite == 1 && slots[0].minX == 80 && slots[0].maxY == 30 &&
+               slots[1].sprite == 0 && api->GetFrameSpriteSlots(0, nullptr, 0) == 0,
+           "a frame's slots up to the last used one");
+
+    const std::size_t sprites = document.spriteCount();
+    uint32_t captured = 0;
+    expect(api->CaptureSprite(plugin, CDMDPI_NONE, "Ball", 4, 10, 2, 8, 6, nullptr, 0,
+                              &captured) == 0,
+           "no capture without a batch");
+    expect(api->BeginEdit(plugin, "Sprites") == 1, "a batch");
+    expect(api->CaptureSprite(plugin, CDMDPI_NONE, document.sprite(0).name.c_str(), 4, 10, 2, 8,
+                              6, nullptr, 0, &captured) == 0 &&
+               api->CaptureSprite(plugin, CDMDPI_NONE, "Ball", 4, 125, 2, 8, 6, nullptr, 0,
+                                  &captured) == 0 &&
+               document.spriteCount() == sprites,
+           "a name taken and an area outside the frame are refused");
+    expect(api->CaptureSprite(plugin, CDMDPI_NONE, "Ball", 4, 10, 2, 8, 6, nullptr, 0,
+                              &captured) == 1 &&
+               captured == sprites && document.spriteCount() == sprites + 1 &&
+               document.sprite(captured).name == "Ball" &&
+               document.spriteSourceFrame(captured) == 4,
+           "a new sprite captured from an area of the frame");
+    expect(api->GetSpriteInfo(captured, &sprite) == 1 && sprite.detectionAreas[0].x == 0 &&
+               sprite.detectionAreas[0].width == 8 && sprite.detectionAreas[0].height == 6 &&
+               sprite.detectionAreas[1].x == CDMDPI_NONE,
+           "its first detection area is the whole capture");
+    std::vector<uint8_t> select(128 * 32, 0);
+    select[3 * 128 + 12] = 1;
+    select[4 * 128 + 15] = 1;
+    expect(api->CaptureSprite(plugin, captured, nullptr, 4, 0, 0, 0, 0, select.data(),
+                              static_cast<uint32_t>(select.size()), nullptr) == 1 &&
+               api->GetSpriteInfo(captured, &sprite) == 1 &&
+               sprite.detectionAreas[0].width == 4 && sprite.detectionAreas[0].height == 2,
+           "a sprite replaced from selected pixels, the area their bounds");
+    expect(api->SetSpriteName(plugin, captured, "Saucer") == 1 &&
+               api->SetSpriteName(plugin, captured, "") == 0 &&
+               api->SetSpriteShapeMode(plugin, captured, 1) == 1 &&
+               api->SetSpriteShapeMode(plugin, captured, 2) == 0 &&
+               document.sprite(captured).name == "Saucer" &&
+               document.sprite(captured).shapeMode == 1,
+           "a sprite renamed and set to its shape");
+    const ColorizingDMDRect outside{250, 0, 10, 2};
+    expect(api->SetSpriteDetectionAreas(plugin, 0, &outside, 1) == 0,
+           "a detection area outside the sprite is refused");
+    const ColorizingDMDRect slot0 = {0, 0, 4, 1};
+    const bool word = document.spriteDetectionAreaHasWord(
+        0, document::SpriteDetectionArea{0, 0, 4, 1});
+    expect(api->SetSpriteDetectionAreas(plugin, 0, &slot0, 1) == (word ? 1 : 0),
+           "one with four pixels of the sprite in a row is taken, one without refused");
+    const ColorizingDMDSpriteSlot onFrame[] = {{captured, 0, 0, 127, 31, 0, 0},
+                                               {1, 80, 10, 110, 30, -2, 3}};
+    const ColorizingDMDSpriteSlot badSlot[] = {{captured, 10, 0, 5, 31, 0, 0}};
+    const ColorizingDMDSpriteSlot noSprite[] = {{999, 0, 0, 127, 31, 0, 0}};
+    expect(api->SetFrameSpriteSlots(plugin, 4, badSlot, 1) == 0 &&
+               api->SetFrameSpriteSlots(plugin, 4, noSprite, 1) == 0,
+           "bounds with min above max and a sprite that is not there are refused");
+    expect(api->SetFrameSpriteSlots(plugin, 4, onFrame, 2) == 1 &&
+               api->GetFrameSpriteSlots(4, slots.data(), CDMDPI_SPRITE_SLOTS) == 2 &&
+               slots[0].sprite == captured && slots[1].offsetX == -2 && slots[1].offsetY == 3,
+           "a frame's slots set, in order");
+    expect(api->SetFrameSpriteSlots(plugin, 3, nullptr, 0) == 1 &&
+               api->GetFrameSpriteSlots(3, nullptr, 0) == 0,
+           "and emptied");
+    expect(api->EndEdit(plugin, 1) == 1 && undo() && document.spriteCount() == sprites &&
+               document.frameSpriteReferences(4)[0].spriteId == 1 &&
+               document.frameSpriteReferences(3)[0].spriteId == 2,
+           "one undo takes the sprite and the slots back");
+    expect(api->BeginEdit(plugin, "Delete") == 1 && api->DeleteSprite(plugin, 2) == 1 &&
+               document.spriteCount() == sprites - 1 && api->DeleteSprite(plugin, 99) == 0 &&
+               api->EndEdit(plugin, 1) == 1 && undo() && document.spriteCount() == sprites,
+           "a sprite deleted, and back");
+
+    // Palettes and color sets.
+    std::vector<uint16_t> colors(64, 1);
+    char name[64] = {};
+    const uint32_t palettes = static_cast<uint32_t>(document.paletteCount());
+    {
+        expect(api->GetPalette(0, colors.data(), 64, name, sizeof(name)) == 64 &&
+                   colors[3] == 0x0841 && std::string(name) == "Imported",
+               "a palette's colors and name");
+        const uint16_t mine[] = {0xf800, 0x07e0};
+        expect(api->BeginEdit(plugin, "Palette") == 1 &&
+                   api->SetPaletteColors(plugin, 0, mine, 2) == 1 &&
+                   api->SetPaletteColors(plugin, palettes, mine, 2) == 0 &&
+                   document.paletteColor(0, 1) == 0x07e0 && api->EndEdit(plugin, 1) == 1 &&
+                   undo() && document.paletteColor(0, 1) == colors[1],
+               "a palette's colors set, and back");
+    }
+    expect(api->GetPalette(palettes, nullptr, 0, nullptr, 0) == 0,
+           "no palette that is not there");
+    uint32_t active = 9;
+    expect(api->GetColorSet(5, colors.data(), 16, name, sizeof(name), &active) == 16 &&
+               active == 0 && api->GetColorSet(64, nullptr, 0, nullptr, 0, nullptr) == 0,
+           "a color set, not one out of range");
+    const uint16_t set[] = {0x001f, 0xffff, 0xf81f};
+    expect(api->BeginEdit(plugin, "Set") == 1 &&
+               api->SetColorSet(plugin, 5, set, 3, "Blues", 1) == 1 &&
+               api->SetColorSet(plugin, 5, set, 17, nullptr, 1) == 0 &&
+               api->GetColorSet(5, colors.data(), 16, name, sizeof(name), &active) == 16 &&
+               colors[2] == 0xf81f && std::string(name) == "Blues" && active == 1 &&
+               api->EndEdit(plugin, 1) == 1 && undo() &&
+               api->GetColorSet(5, colors.data(), 16, name, sizeof(name), &active) == 16 &&
+               active == 0 && std::string(name) != "Blues",
+           "a color set's colors, name and state set, and back");
+
+    // Color rotations.
+    std::vector<ColorizingDMDColorRotation> rotations(CDMDPI_COLOR_ROTATIONS);
+    const uint16_t firstLength = document.colorRotationLength(5, render::Resolution::Sd, 0);
+    expect(api->GetColorRotations(5, 0, rotations.data(), CDMDPI_COLOR_ROTATIONS) == 4 &&
+               rotations[0].length == firstLength &&
+               api->GetColorRotations(5, 1, nullptr, 0) == 0,
+           "a frame's rotations, none on a plane it has no picture on");
+    ColorizingDMDColorRotation rotation{};
+    rotation.length = 3;
+    rotation.delayMs = 80;
+    rotation.colors[0] = 0x1111;
+    rotation.colors[2] = 0x3333;
+    ColorizingDMDColorRotation tooLong = rotation;
+    tooLong.length = 63;
+    expect(api->BeginEdit(plugin, "Rotate") == 1 &&
+               api->SetColorRotations(plugin, 5, 0, &tooLong, 1) == 0 &&
+               api->SetColorRotations(plugin, 5, 1, &rotation, 1) == 0 &&
+               api->SetColorRotations(plugin, 0, 0, &rotation, 1) == 1 &&
+               document.colorRotationLength(0, render::Resolution::Sd, 0) == 3 &&
+               document.colorRotationDelayMs(0, render::Resolution::Sd, 0) == 80 &&
+               document.colorRotationColor(0, render::Resolution::Sd, 0, 2) == 0x3333 &&
+               api->SetColorRotations(plugin, 5, 0, nullptr, 0) == 1 &&
+               document.colorRotationLength(5, render::Resolution::Sd, 0) == 0 &&
+               api->EndEdit(plugin, 1) == 1 && undo() &&
+               document.colorRotationLength(0, render::Resolution::Sd, 0) == 0 &&
+               document.colorRotationLength(5, render::Resolution::Sd, 0) == firstLength,
+           "rotations set and cleared, refused beyond 62 colors and on a plane without "
+           "a picture, and back");
+
+    // Triggers and DOF events.
+    uint32_t pup = 0;
+    uint32_t scene = 0;
+    uint32_t monochrome = 9;
+    const ColorizingDMDDofEvent events[] = {{'S', 5, 255, 1, 0}, {'L', 12, 1, 0, 0}};
+    const ColorizingDMDDofEvent badEvent[] = {{'s', 5, 255, 0, 0}};
+    expect(api->BeginEdit(plugin, "Triggers") == 1 &&
+               api->SetFramePupTrigger(plugin, 1, 4711) == 1 &&
+               api->SetFramePupTrigger(plugin, 1, 50000) == 0 &&
+               api->SetFrameMonochrome(plugin, 1, CDMDPI_MONOCHROME_PALETTE) == 1 &&
+               api->SetFrameMonochrome(plugin, 1, 3) == 0 &&
+               api->SetDofEvents(plugin, 1, events, 2) == 1 &&
+               api->SetDofEvents(plugin, 1, badEvent, 1) == 0,
+           "a PUP trigger, a monochrome trigger and DOF events set; out of range refused");
+    std::vector<ColorizingDMDDofEvent> read(4);
+    expect(api->GetFrameTriggers(1, &pup, &scene, &monochrome) == 1 && pup == 4711 &&
+               scene == CDMDPI_NONE && monochrome == CDMDPI_MONOCHROME_PALETTE &&
+               api->GetDofEvents(1, read.data(), 4) == 2 && read[0].type == 'S' &&
+               read[0].hasOffValue == 1 && read[1].number == 12 &&
+               document::formatDofEvents(document.frameDofEvents(1)) == "S5=255;0 L12=1",
+           "as the frame keeps them");
+    expect(api->EndEdit(plugin, 1) == 1 && undo() &&
+               document.pupTriggerId(1) == document::kNoTriggerId &&
+               document.monochromeTriggerId(1) == document::kNoTriggerId &&
+               document.frameDofEvents(1).empty(),
+           "and back");
+
+    // Speaker lights.
+    ColorizingDMDLightEffect effect{};
+    std::strncpy(effect.name, "Pulse", sizeof(effect.name) - 1);
+    effect.mode = 1;
+    effect.speed = 500;
+    effect.colors[0] = 0x00ff0000;
+    effect.brightness = 200;
+    uint32_t effectId = 0;
+    ColorizingDMDLightEffect badEffect = effect;
+    badEffect.speed = 1;
+    expect(api->BeginEdit(plugin, "Lights") == 1 &&
+               api->SetLightEffect(plugin, &badEffect, nullptr) == 0 &&
+               api->SetLightEffect(plugin, &effect, &effectId) == 1 && effectId >= 1,
+           "a light effect added, one out of range refused");
+    ColorizingDMDLightEffect readEffect{};
+    expect(api->GetLightEffect(0, &readEffect) == 1 && readEffect.id == effectId &&
+               std::string(readEffect.name) == "Pulse" && readEffect.speed == 500 &&
+               api->GetLightEffect(1, &readEffect) == 0,
+           "the project's effects");
+    effect.id = effectId;
+    effect.speed = 900;
+    expect(api->SetLightEffect(plugin, &effect, nullptr) == 1 &&
+               document.speakerLights().effects.front().speed == 900,
+           "an effect changed by its id");
+    const ColorizingDMDLightAction lights[] = {{CDMDPI_LIGHT_EFFECT, effectId, 0},
+                                               {CDMDPI_LIGHT_COLOR, 0, 0x000000ff},
+                                               {CDMDPI_LIGHT_OFF, 0, 0},
+                                               {CDMDPI_LIGHT_UNCHANGED, 0, 0}};
+    const ColorizingDMDLightAction missingEffect[] = {{CDMDPI_LIGHT_EFFECT, 999, 0},
+                                                      {0, 0, 0}, {0, 0, 0}, {0, 0, 0}};
+    std::vector<ColorizingDMDLightAction> frameLights(4);
+    expect(api->SetFrameLights(plugin, 2, lights, 4) == 1 &&
+               api->SetFrameLights(plugin, 2, lights, 3) == 0 &&
+               api->SetFrameLights(plugin, 2, missingEffect, 4) == 0 &&
+               api->GetFrameLights(2, frameLights.data(), 4) == 4 &&
+               frameLights[0].kind == CDMDPI_LIGHT_EFFECT &&
+               frameLights[0].effectId == effectId && frameLights[1].color == 0x000000ff &&
+               frameLights[2].kind == CDMDPI_LIGHT_OFF,
+           "what a frame does to the channels; an effect the project lacks is refused");
+    expect(api->EndEdit(plugin, 1) == 1 && undo() && document.speakerLights().effects.empty() &&
+               document::changesNothing(document.frameLights(2)),
+           "and back");
+
+    // Brightness and pasted frames.
+    const uint16_t lit = document.colorizedPixel(4, render::Resolution::Sd, 30, 8);
+    std::vector<uint8_t> area(128 * 32, 0);
+    area[8 * 128 + 30] = 1;
+    expect(api->BeginEdit(plugin, "Brighter") == 1 &&
+               api->SetBrightness(plugin, 4, 0, nullptr, 0, 2001) == 0 &&
+               api->SetBrightness(plugin, 4, 0, area.data(), 5, 50) == 0 &&
+               api->SetBrightness(plugin, 4, 0, area.data(), 128 * 32, 50) == 1 &&
+               document.colorizedPixel(4, render::Resolution::Sd, 30, 8) ==
+                   edit::brightenedColor(lit, 0.5),
+           "brightness on the selected pixels; a factor out of range and a selection of the "
+           "wrong size are refused");
+    const uint32_t from[] = {4};
+    const uint32_t onto[] = {0, 1};
+    const uint32_t overlap[] = {0};
+    const uint32_t overlapOnto[] = {4};
+    expect(api->PasteFrames(plugin, from, 1, onto, 2, CDMDPI_SETTINGS_SPRITES) == 1 &&
+               document.colorizedPixel(1, render::Resolution::Sd, 30, 8) ==
+                   document.colorizedPixel(4, render::Resolution::Sd, 30, 8) &&
+               document.frameSpriteReferences(1)[0].spriteId == 1 &&
+               api->PasteFrames(plugin, from, 1, onto, 2, 0x1000) == 0 &&
+               api->PasteFrames(plugin, overlap, 1, overlapOnto, 1, 0) == 1,
+           "one frame pasted onto two, with its sprites; an unknown part refused");
+    expect(api->EndEdit(plugin, 1) == 1 && undo() &&
+               document.colorizedPixel(4, render::Resolution::Sd, 30, 8) == lit &&
+               (document.frameSpriteReferences(1).empty() ||
+                document.frameSpriteReferences(1)[0].spriteId == document::kNoSpriteId),
+           "and back");
+}
 #endif
 
 }  // namespace
@@ -1073,7 +1350,7 @@ void runEditorPluginsWidgetTests()
 
 #ifdef COLORIZINGDMD_HAS_EDITOR_PLUGIN_API
     const auto* api = static_cast<const ColorizingDMDEditorAPI*>(vpx::editorApiTable());
-    expect(api && api->version == 14, "the API table is version 14");
+    expect(api && api->version == 15, "the API table is version 15");
 
     // Version 11 (issue #80): the language in effect and whether the theme is dark.
     char code[8] = {};
@@ -1215,6 +1492,7 @@ void runEditorPluginsWidgetTests()
     testLiveForm();
     testRadioButtons();
     testScenes();
+    testVersion15();
 #endif
     QSettings().remove(QStringLiteral("plugins"));
     QCoreApplication::setOrganizationName(QString());

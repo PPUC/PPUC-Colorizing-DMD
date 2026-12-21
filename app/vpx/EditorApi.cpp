@@ -18,13 +18,24 @@
 #include "ColorizingDMDPlugin.h"
 #include "document/ProjectDocument.h"
 #include "document/Triggers.h"
+#include "document/DofEvents.h"
+#include "document/EditorMetadata.h"
+#include "document/SpeakerLights.h"
+#include "edit/ColorSetEdits.h"
 #include "edit/EditBatch.h"
+#include "edit/EditCommand.h"
+#include "edit/FrameContentCommand.h"
 #include "edit/FrameMove.h"
 #include "edit/FrameSettingsCopy.h"
+#include "edit/PlaneSelection.h"
+#include "edit/RecolorHelpers.h"
 #include "edit/SceneEdits.h"
 #include "edit/Sections.h"
+#include "edit/SpeakerLightEdits.h"
+#include "edit/StateCommands.h"
 #include "edit/StructureCommand.h"
 #include "runtime/RuntimePreview.h"
+#include "runtime/SpeakerLightPlayer.h"
 #include "vpx/EditorApiHost.h"
 
 namespace colorizing::vpx {
@@ -981,8 +992,8 @@ int MSGPIAPI moveFrames(uint32_t endpointId, const uint32_t* frames, uint32_t co
 
 // ---- Frame settings (version 7) -------------------------------------------------------------
 
-int MSGPIAPI copyFrameSettings(uint32_t endpointId, uint32_t source, const uint32_t* frames,
-                               uint32_t count, uint32_t parts)
+// The parts of a frame's settings the bits (CDMDPI_SETTINGS_*) name; nothing for an unknown bit.
+std::optional<std::vector<edit::FrameSettingsPart>> settingsPartsOf(uint32_t parts)
 {
     // The API's bits, in the order of their values.
     static constexpr edit::FrameSettingsPart kParts[] = {
@@ -994,14 +1005,24 @@ int MSGPIAPI copyFrameSettings(uint32_t endpointId, uint32_t source, const uint3
         edit::FrameSettingsPart::Duration,       edit::FrameSettingsPart::DofEvents,
     };
     constexpr uint32_t kAllParts = (1u << std::size(kParts)) - 1;
-    if (!frames || !count || !parts || (parts & ~kAllParts)) {
-        return 0;
+    if (parts & ~kAllParts) {
+        return std::nullopt;
     }
     std::vector<edit::FrameSettingsPart> chosen;
     for (std::size_t bit = 0; bit < std::size(kParts); ++bit) {
         if (parts & (1u << bit)) {
             chosen.push_back(kParts[bit]);
         }
+    }
+    return chosen;
+}
+
+int MSGPIAPI copyFrameSettings(uint32_t endpointId, uint32_t source, const uint32_t* frames,
+                               uint32_t count, uint32_t parts)
+{
+    const std::optional<std::vector<edit::FrameSettingsPart>> chosen = settingsPartsOf(parts);
+    if (!frames || !count || !parts || !chosen) {
+        return 0;
     }
     const std::vector<std::size_t> targets(frames, frames + count);
     return change(endpointId, [&](document::ProjectDocument& document) {
@@ -1011,7 +1032,7 @@ int MSGPIAPI copyFrameSettings(uint32_t endpointId, uint32_t source, const uint3
             }
         }
         return std::unique_ptr<edit::EditCommand>(
-            edit::copyFrameSettings(document, source, targets, chosen).command);
+            edit::copyFrameSettings(document, source, targets, *chosen).command);
     });
 }
 
@@ -1405,8 +1426,826 @@ int MSGPIAPI isEditorActionEnabled(const char* actionId)
                                                                                            : 0;
 }
 
+// ---- Sprites (version 15) -------------------------------------------------------------------
+
+constexpr uint16_t kNoDetectionValue = 0xffff;
+
+bool isUsedDetectionArea(const document::SpriteDetectionArea& area)
+{
+    return area.x != kNoDetectionValue && area.y != kNoDetectionValue &&
+           area.width != kNoDetectionValue && area.height != kNoDetectionValue &&
+           area.width > 0 && area.height > 0;
+}
+
+int MSGPIAPI getSpriteInfo(uint32_t sprite, ColorizingDMDSpriteInfo* info)
+{
+    const ProjectDocument* document = openDocument();
+    if (!document || !info || sprite >= document->spriteCount()) {
+        return 0;
+    }
+    *info = ColorizingDMDSpriteInfo{};
+    const document::SpriteRecord& record = document->sprite(sprite);
+    std::strncpy(info->name, record.name.c_str(), sizeof(info->name) - 1);
+    info->shapeMode = record.shapeMode ? 1 : 0;
+    info->hasHd = document->hasHdSprite(sprite) ? 1 : 0;
+    info->sourceFrame = document->spriteSourceFrame(sprite);
+    for (std::size_t index = 0; index < CDMDPI_SPRITE_DETECTION_AREAS; ++index) {
+        ColorizingDMDRect& rect = info->detectionAreas[index];
+        rect = {CDMDPI_NONE, CDMDPI_NONE, CDMDPI_NONE, CDMDPI_NONE};
+        if (index < record.detectionAreas.size() &&
+            isUsedDetectionArea(record.detectionAreas[index])) {
+            const document::SpriteDetectionArea& area = record.detectionAreas[index];
+            rect = {area.x, area.y, area.width, area.height};
+        }
+    }
+    return 1;
+}
+
+uint32_t MSGPIAPI getFrameSpriteSlots(uint32_t frame, ColorizingDMDSpriteSlot* slots,
+                                      uint32_t capacity)
+{
+    const ProjectDocument* document = documentWithFrame(frame);
+    if (!document) {
+        return 0;
+    }
+    const std::vector<document::FrameSpriteReference>& references =
+        document->frameSpriteReferences(frame);
+    std::size_t used = 0;
+    for (std::size_t slot = 0; slot < references.size(); ++slot) {
+        if (references[slot].spriteId != document::kNoSpriteId) {
+            used = slot + 1;
+        }
+    }
+    if (slots && capacity >= used) {
+        for (std::size_t slot = 0; slot < used; ++slot) {
+            const document::FrameSpriteReference& reference = references[slot];
+            slots[slot] = ColorizingDMDSpriteSlot{
+                toApiId(reference.spriteId, document::kNoSpriteId),
+                reference.minX,
+                reference.minY,
+                reference.maxX,
+                reference.maxY,
+                reference.offsetX,
+                reference.offsetY,
+            };
+        }
+    }
+    return static_cast<uint32_t>(used);
+}
+
+// Takes the steps back, the last first, when a later one fails.
+void revertCommands(std::vector<std::unique_ptr<edit::EditCommand>>& commands,
+                    document::ProjectDocument& document)
+{
+    for (auto step = commands.rbegin(); step != commands.rend(); ++step) {
+        if (*step) {
+            (*step)->revert(document);
+        }
+    }
+}
+
+// A change of the sprite through the document's own operations, as one sprite state step; the
+// sprite is put back when the change throws.
+template <typename Edit>
+std::unique_ptr<edit::EditCommand> changeSprite(document::ProjectDocument& document,
+                                                std::size_t sprite, Edit&& edit)
+{
+    if (sprite >= document.spriteCount()) {
+        throw std::out_of_range("sprite index out of range");
+    }
+    edit::SpriteState before = edit::spriteState(document, sprite);
+    try {
+        edit(document);
+    } catch (...) {
+        document.restoreSprite(sprite, before.sprite);
+        document.setSpriteSourceFrame(sprite, before.sourceFrame);
+        throw;
+    }
+    return edit::spriteStateCommand(document, sprite, std::move(before));
+}
+
+int MSGPIAPI captureSprite(uint32_t endpointId, uint32_t sprite, const char* name,
+                           uint32_t frame, uint32_t x, uint32_t y, uint32_t width,
+                           uint32_t height, const uint8_t* select, uint32_t count,
+                           uint32_t* spriteOut)
+{
+    if (sprite == CDMDPI_NONE && !name) {
+        return 0;
+    }
+    const std::vector<uint8_t> selection =
+        select ? std::vector<uint8_t>(select, select + count) : std::vector<uint8_t>();
+    const std::string newName = name ? name : "";
+    std::size_t captured = 0;
+    const int done = change(endpointId, [&](document::ProjectDocument& document) {
+        if (frame >= document.frameCount()) {
+            throw std::out_of_range("frame index out of range");
+        }
+        if (document.sceneFrame(frame)) {
+            throw std::invalid_argument("a frame of a scene takes no sprite");
+        }
+        if (sprite != CDMDPI_NONE && sprite >= document.spriteCount()) {
+            throw std::out_of_range("sprite index out of range");
+        }
+        const document::IndexedFrame original = document.originalFrame(frame);
+        const document::Rgb565Frame colorized =
+            document.colorizedFrame(frame, document.geometry().nativePlane());
+        const render::Size size = original.size;
+        // The capture's place in the frame: the area, or the selected pixels' bounds.
+        std::vector<render::Point> points;
+        uint32_t captureWidth = width;
+        uint32_t captureHeight = height;
+        if (select) {
+            if (selection.size() != original.pixelCount()) {
+                throw std::invalid_argument("the selection has not the size of the original");
+            }
+            int minX = size.width;
+            int minY = size.height;
+            int maxX = -1;
+            int maxY = -1;
+            for (int py = 0; py < size.height; ++py) {
+                for (int px = 0; px < size.width; ++px) {
+                    if (selection[static_cast<std::size_t>(py) *
+                                      static_cast<std::size_t>(size.width) +
+                                  static_cast<std::size_t>(px)] != 0) {
+                        points.push_back(render::Point{px, py});
+                        minX = std::min(minX, px);
+                        minY = std::min(minY, py);
+                        maxX = std::max(maxX, px);
+                        maxY = std::max(maxY, py);
+                    }
+                }
+            }
+            if (points.empty()) {
+                throw std::invalid_argument("nothing is selected");
+            }
+            captureWidth = static_cast<uint32_t>(maxX - minX + 1);
+            captureHeight = static_cast<uint32_t>(maxY - minY + 1);
+        } else if (width == 0 || height == 0 || x >= static_cast<uint32_t>(size.width) ||
+                   y >= static_cast<uint32_t>(size.height) ||
+                   width > static_cast<uint32_t>(size.width) - x ||
+                   height > static_cast<uint32_t>(size.height) - y) {
+            throw std::out_of_range("the area is not in the frame");
+        }
+        if (captureWidth > document::kMaxSpriteWidth ||
+            captureHeight > document::kMaxSpriteHeight) {
+            throw std::out_of_range("the capture is larger than a sprite");
+        }
+        std::vector<std::unique_ptr<edit::EditCommand>> commands;
+        std::size_t index = sprite;
+        if (sprite == CDMDPI_NONE) {
+            // The cRP records the frame a sprite was made on, as the Win32 editor does.
+            commands.push_back(edit::addSprite(document, newName, frame));
+            index = document.spriteCount() - 1;
+        }
+        try {
+            commands.push_back(changeSprite(document, index, [&](document::ProjectDocument& doc) {
+                if (select) {
+                    doc.replaceSpriteFromFrameSelection(index, original, colorized, points);
+                } else {
+                    doc.replaceSpriteFromFrame(index, original, colorized, static_cast<int>(x),
+                                               static_cast<int>(y), static_cast<int>(width),
+                                               static_cast<int>(height));
+                }
+                doc.setSpriteDetectionArea(index, 0,
+                                           document::SpriteDetectionArea{
+                                               0, 0, static_cast<uint16_t>(captureWidth),
+                                               static_cast<uint16_t>(captureHeight)});
+                for (std::size_t area = 1; area < document::kMaxSpriteDetectAreas; ++area) {
+                    doc.setSpriteDetectionArea(index, area, document::SpriteDetectionArea{});
+                }
+                doc.setSpriteSourceFrame(index, frame);
+            }));
+        } catch (...) {
+            revertCommands(commands, document);
+            throw;
+        }
+        captured = index;
+        return edit::groupCommands(std::move(commands));
+    });
+    if (done && spriteOut) {
+        *spriteOut = static_cast<uint32_t>(captured);
+    }
+    return done;
+}
+
+int MSGPIAPI deleteSprite(uint32_t endpointId, uint32_t sprite)
+{
+    return change(endpointId, [&](document::ProjectDocument& document) {
+        return std::unique_ptr<edit::EditCommand>(edit::deleteSprite(document, sprite));
+    });
+}
+
+int MSGPIAPI setSpriteName(uint32_t endpointId, uint32_t sprite, const char* name)
+{
+    if (!name) {
+        return 0;
+    }
+    const std::string newName = name;
+    return change(endpointId, [&](document::ProjectDocument& document) {
+        if (sprite >= document.spriteCount()) {
+            throw std::out_of_range("sprite index out of range");
+        }
+        if (edit::checkSpriteName(document, newName, sprite) != edit::SpriteNameCheck::Usable) {
+            throw std::invalid_argument("the sprite name cannot be used");
+        }
+        return changeSprite(document, sprite, [&](document::ProjectDocument& doc) {
+            doc.setSpriteName(sprite, newName);
+        });
+    });
+}
+
+int MSGPIAPI setSpriteShapeMode(uint32_t endpointId, uint32_t sprite, uint32_t shapeMode)
+{
+    if (shapeMode > 1) {
+        return 0;
+    }
+    return change(endpointId, [&](document::ProjectDocument& document) {
+        return changeSprite(document, sprite, [&](document::ProjectDocument& doc) {
+            doc.setSpriteShapeMode(sprite, shapeMode != 0);
+        });
+    });
+}
+
+int MSGPIAPI setSpriteDetectionAreas(uint32_t endpointId, uint32_t sprite,
+                                     const ColorizingDMDRect* areas, uint32_t count)
+{
+    if ((count && !areas) || count > CDMDPI_SPRITE_DETECTION_AREAS) {
+        return 0;
+    }
+    const std::vector<ColorizingDMDRect> given(areas, areas + count);
+    return change(endpointId, [&](document::ProjectDocument& document) {
+        if (sprite >= document.spriteCount()) {
+            throw std::out_of_range("sprite index out of range");
+        }
+        const render::Size size = document.sprite(sprite).originalSd.size;
+        std::vector<document::SpriteDetectionArea> wanted;
+        for (const ColorizingDMDRect& rect : given) {
+            if (rect.width == 0 || rect.height == 0 ||
+                rect.x >= static_cast<uint32_t>(size.width) ||
+                rect.y >= static_cast<uint32_t>(size.height) ||
+                rect.width > static_cast<uint32_t>(size.width) - rect.x ||
+                rect.height > static_cast<uint32_t>(size.height) - rect.y) {
+                throw std::out_of_range("a detection area is not in the sprite");
+            }
+            const document::SpriteDetectionArea area{
+                static_cast<uint16_t>(rect.x), static_cast<uint16_t>(rect.y),
+                static_cast<uint16_t>(rect.width), static_cast<uint16_t>(rect.height)};
+            if (!document.spriteDetectionAreaHasWord(sprite, area)) {
+                throw std::invalid_argument("libserum would never find the sprite in the area");
+            }
+            wanted.push_back(area);
+        }
+        return changeSprite(document, sprite, [&](document::ProjectDocument& doc) {
+            for (std::size_t index = 0; index < document::kMaxSpriteDetectAreas; ++index) {
+                doc.setSpriteDetectionArea(sprite, index,
+                                           index < wanted.size()
+                                               ? wanted[index]
+                                               : document::SpriteDetectionArea{});
+            }
+        });
+    });
+}
+
+int MSGPIAPI setFrameSpriteSlots(uint32_t endpointId, uint32_t frame,
+                                 const ColorizingDMDSpriteSlot* slots, uint32_t count)
+{
+    if ((count && !slots) || count > CDMDPI_SPRITE_SLOTS) {
+        return 0;
+    }
+    const std::vector<ColorizingDMDSpriteSlot> given(slots, slots + count);
+    return change(endpointId, [&](document::ProjectDocument& document) {
+        if (frame >= document.frameCount()) {
+            throw std::out_of_range("frame index out of range");
+        }
+        if (count && document.sceneFrame(frame)) {
+            throw std::invalid_argument("a frame of a scene takes no sprite");
+        }
+        std::vector<document::FrameSpriteReference> before =
+            document.frameSpriteReferences(frame);
+        if (before.empty() && given.empty()) {
+            return std::unique_ptr<edit::EditCommand>();
+        }
+        std::vector<document::FrameSpriteReference> after =
+            before.empty() ? std::vector<document::FrameSpriteReference>(document::kSpritesPerFrame)
+                           : before;
+        const render::Size size = document.originalFrameSize();
+        for (std::size_t index = 0; index < after.size(); ++index) {
+            if (index >= given.size()) {
+                // An emptied slot keeps its bounds, as the frame list leaves them.
+                after[index].spriteId = document::kNoSpriteId;
+                continue;
+            }
+            const ColorizingDMDSpriteSlot& slot = given[index];
+            if (slot.sprite >= document.spriteCount()) {
+                throw std::out_of_range("sprite index out of range");
+            }
+            if (slot.minX > slot.maxX || slot.minY > slot.maxY ||
+                slot.maxX >= static_cast<uint32_t>(size.width) ||
+                slot.maxY >= static_cast<uint32_t>(size.height) ||
+                slot.offsetX < INT16_MIN || slot.offsetX > INT16_MAX ||
+                slot.offsetY < INT16_MIN || slot.offsetY > INT16_MAX) {
+                throw std::out_of_range("sprite slot bounds out of range");
+            }
+            after[index] = document::FrameSpriteReference{
+                static_cast<uint16_t>(slot.sprite), static_cast<uint16_t>(slot.minX),
+                static_cast<uint16_t>(slot.minY),   static_cast<uint16_t>(slot.maxX),
+                static_cast<uint16_t>(slot.maxY),   static_cast<int16_t>(slot.offsetX),
+                static_cast<int16_t>(slot.offsetY)};
+        }
+        document.restoreFrameSpriteReferences(frame, std::move(after));
+        return edit::frameSpriteSlotsCommand(document, frame, std::move(before));
+    });
+}
+
+// ---- Palettes and color sets (version 15) ---------------------------------------------------
+
+// Copies the text with its NUL into name when it fits; nothing for a null name.
+void copyName(const std::string& text, char* name, uint32_t capacity)
+{
+    if (name && capacity > text.size()) {
+        std::memcpy(name, text.c_str(), text.size() + 1);
+    } else if (name && capacity > 0) {
+        name[0] = '\0';
+    }
+}
+
+uint32_t MSGPIAPI getPalette(uint32_t palette, uint16_t* colors, uint32_t capacity, char* name,
+                             uint32_t nameCapacity)
+{
+    const ProjectDocument* document = openDocument();
+    if (!document || palette >= document->paletteCount()) {
+        return 0;
+    }
+    const document::PaletteRecord& record = document->palette(palette);
+    copyName(record.name, name, nameCapacity);
+    return copyAll(record.colors, record.colors.size(), colors, capacity);
+}
+
+uint32_t MSGPIAPI getColorSet(uint32_t set, uint16_t* colors, uint32_t capacity, char* name,
+                              uint32_t nameCapacity, uint32_t* active)
+{
+    const ProjectDocument* document = openDocument();
+    if (!document || set >= document::kMaxColorSets) {
+        return 0;
+    }
+    const document::ColorSetTables tables = document->colorSetTables();
+    copyName(edit::colorSetName(tables, set), name, nameCapacity);
+    if (active) {
+        *active = tables.activeColorSets[set] != 0 ? 1 : 0;
+    }
+    const std::vector<uint16_t> setColors = edit::colorSetColors(tables, set);
+    return copyAll(setColors, setColors.size(), colors, capacity);
+}
+
+int MSGPIAPI setPaletteColors(uint32_t endpointId, uint32_t palette, const uint16_t* colors,
+                              uint32_t count)
+{
+    if (!colors || count == 0 || count > document::kPaletteColorCount) {
+        return 0;
+    }
+    const std::vector<uint16_t> wanted(colors, colors + count);
+    return change(endpointId, [&](document::ProjectDocument& document) {
+        if (palette >= document.paletteCount()) {
+            throw std::out_of_range("palette index out of range");
+        }
+        std::vector<edit::PaletteColorChange> changes;
+        for (std::size_t index = 0; index < wanted.size(); ++index) {
+            const uint16_t before = document.paletteColor(palette, index);
+            if (before != wanted[index]) {
+                changes.push_back({index, before, wanted[index]});
+            }
+        }
+        if (changes.empty()) {
+            return std::unique_ptr<edit::EditCommand>();
+        }
+        auto command = std::make_unique<edit::PaletteEditCommand>(palette, std::move(changes));
+        command->apply(document);
+        return std::unique_ptr<edit::EditCommand>(std::move(command));
+    });
+}
+
+int MSGPIAPI setColorSet(uint32_t endpointId, uint32_t set, const uint16_t* colors,
+                         uint32_t count, const char* name, uint32_t active)
+{
+    if (set >= document::kMaxColorSets || active > 1 ||
+        (colors && (count == 0 || count > document::kColorSetColorCount)) ||
+        (name && std::strlen(name) >= document::kColorSetNameBytes)) {
+        return 0;
+    }
+    const std::vector<uint16_t> wanted =
+        colors ? std::vector<uint16_t>(colors, colors + count) : std::vector<uint16_t>();
+    const std::optional<std::string> newName =
+        name ? std::optional<std::string>(name) : std::nullopt;
+    return change(endpointId, [&](document::ProjectDocument& document) {
+        document::ColorSetTables tables = document.colorSetTables();
+        for (std::size_t index = 0; index < wanted.size(); ++index) {
+            tables.colorSets[set * document::kColorSetColorCount + index] = wanted[index];
+        }
+        if (newName) {
+            tables = edit::withColorSetName(std::move(tables), set, *newName);
+        }
+        tables = edit::withColorSetActive(std::move(tables), set, active != 0);
+        std::unique_ptr<edit::EditCommand> command =
+            edit::makeEditorColorsCommand(document, std::move(tables));
+        if (command) {
+            command->apply(document);
+        }
+        return command;
+    });
+}
+
+// ---- Color rotations (version 15) -----------------------------------------------------------
+
+// Whether the frame has a picture on the plane, and with it color rotations there.
+bool hasPictureOn(const ProjectDocument& document, std::size_t frame, Resolution plane)
+{
+    if (frame >= document.frameCount() || !document.geometry().isEditable(plane)) {
+        return false;
+    }
+    try {
+        return document.colorizedFrame(frame, plane).isValid();
+    } catch (const std::exception&) {
+        return false;
+    }
+}
+
+uint32_t MSGPIAPI getColorRotations(uint32_t frame, int hd, ColorizingDMDColorRotation* rotations,
+                                    uint32_t capacity)
+{
+    const ProjectDocument* document = openDocument();
+    const Resolution plane = hd ? Resolution::Hd : Resolution::Sd;
+    if (!document || !hasPictureOn(*document, frame, plane)) {
+        return 0;
+    }
+    if (rotations && capacity >= CDMDPI_COLOR_ROTATIONS) {
+        for (std::size_t slot = 0; slot < CDMDPI_COLOR_ROTATIONS; ++slot) {
+            ColorizingDMDColorRotation& rotation = rotations[slot];
+            rotation = ColorizingDMDColorRotation{};
+            rotation.length = document->colorRotationLength(frame, plane, slot);
+            rotation.delayMs = document->colorRotationDelayMs(frame, plane, slot);
+            for (std::size_t color = 0; color < CDMDPI_COLOR_ROTATION_COLORS; ++color) {
+                rotation.colors[color] = document->colorRotationColor(frame, plane, slot, color);
+            }
+        }
+    }
+    return CDMDPI_COLOR_ROTATIONS;
+}
+
+int MSGPIAPI setColorRotations(uint32_t endpointId, uint32_t frame, int hd,
+                               const ColorizingDMDColorRotation* rotations, uint32_t count)
+{
+    if ((count && !rotations) || count > CDMDPI_COLOR_ROTATIONS) {
+        return 0;
+    }
+    const std::vector<ColorizingDMDColorRotation> wanted(rotations, rotations + count);
+    for (const ColorizingDMDColorRotation& rotation : wanted) {
+        if (rotation.length > CDMDPI_COLOR_ROTATION_COLORS || rotation.delayMs > 65535) {
+            return 0;
+        }
+    }
+    const Resolution plane = hd ? Resolution::Hd : Resolution::Sd;
+    return change(endpointId, [&](document::ProjectDocument& document) {
+        if (!hasPictureOn(document, frame, plane)) {
+            throw std::out_of_range("the frame has no picture on the plane");
+        }
+        document::CompactArray<uint16_t> before = document.colorRotations(frame, plane);
+        try {
+            for (std::size_t slot = 0; slot < CDMDPI_COLOR_ROTATIONS; ++slot) {
+                if (slot >= wanted.size()) {
+                    document.clearColorRotationSlot(frame, plane, slot);
+                    continue;
+                }
+                const ColorizingDMDColorRotation& rotation = wanted[slot];
+                document.setColorRotationLength(frame, plane, slot,
+                                                static_cast<uint16_t>(rotation.length));
+                document.setColorRotationDelayMs(frame, plane, slot,
+                                                 static_cast<uint16_t>(rotation.delayMs));
+                for (std::size_t color = 0; color < CDMDPI_COLOR_ROTATION_COLORS; ++color) {
+                    document.setColorRotationColor(frame, plane, slot, color,
+                                                   rotation.colors[color]);
+                }
+            }
+        } catch (...) {
+            document.restoreColorRotations(frame, plane, before);
+            throw;
+        }
+        return edit::colorRotationsCommand(document, frame, plane, std::move(before));
+    });
+}
+
+// ---- Triggers and DOF events (version 15) ---------------------------------------------------
+
+int MSGPIAPI getFrameTriggers(uint32_t frame, uint32_t* pupTrigger, uint32_t* scene,
+                              uint32_t* monochrome)
+{
+    const ProjectDocument* document = documentWithFrame(frame);
+    if (!document) {
+        return 0;
+    }
+    if (pupTrigger) {
+        *pupTrigger = toApiId(document->pupTriggerId(frame), document::kNoTriggerId);
+    }
+    if (scene) {
+        *scene = toApiId(document->sceneTriggerId(frame), document::kNoTriggerId);
+    }
+    if (monochrome) {
+        const uint32_t trigger = document->monochromeTriggerId(frame);
+        *monochrome = trigger == document::kMonochromeTriggerId ? CDMDPI_MONOCHROME_GRAY
+                      : trigger == document::kPaletteMonochromeTriggerId
+                          ? CDMDPI_MONOCHROME_PALETTE
+                          : CDMDPI_MONOCHROME_NONE;
+    }
+    return 1;
+}
+
+uint32_t MSGPIAPI getDofEvents(uint32_t frame, ColorizingDMDDofEvent* events, uint32_t capacity)
+{
+    const ProjectDocument* document = documentWithFrame(frame);
+    if (!document) {
+        return 0;
+    }
+    const document::DofEvents& frameEvents = document->frameDofEvents(frame);
+    if (events && capacity >= frameEvents.size()) {
+        for (std::size_t index = 0; index < frameEvents.size(); ++index) {
+            const document::DofEvent& event = frameEvents[index];
+            events[index] = ColorizingDMDDofEvent{
+                static_cast<uint32_t>(static_cast<unsigned char>(event.type)), event.number,
+                event.value, event.offValue ? 1u : 0u, event.offValue.value_or(0)};
+        }
+    }
+    return static_cast<uint32_t>(frameEvents.size());
+}
+
+// One trigger of the frame as the Frame section sets it; a frame of a scene takes none.
+int setTrigger(uint32_t endpointId, uint32_t frame, edit::FrameAttribute attribute,
+               uint32_t triggerId)
+{
+    return change(endpointId, [&](document::ProjectDocument& document) {
+        if (frame >= document.frameCount()) {
+            throw std::out_of_range("frame index out of range");
+        }
+        if (triggerId != document::kNoTriggerId && document.sceneFrame(frame)) {
+            throw std::invalid_argument("a frame of a scene takes no trigger");
+        }
+        const uint32_t before = edit::frameAttributeValue(document, frame, attribute);
+        if (before == triggerId) {
+            return std::unique_ptr<edit::EditCommand>();
+        }
+        auto command =
+            std::make_unique<edit::FrameAttributeEditCommand>(frame, attribute, before, triggerId);
+        command->apply(document);
+        return std::unique_ptr<edit::EditCommand>(std::move(command));
+    });
+}
+
+int MSGPIAPI setFramePupTrigger(uint32_t endpointId, uint32_t frame, uint32_t trigger)
+{
+    if (trigger != CDMDPI_NONE && trigger > document::kLastPupTriggerId) {
+        return 0;
+    }
+    return setTrigger(endpointId, frame, edit::FrameAttribute::PupTriggerId,
+                      trigger == CDMDPI_NONE ? document::kNoTriggerId : trigger);
+}
+
+int MSGPIAPI setFrameMonochrome(uint32_t endpointId, uint32_t frame, uint32_t monochrome)
+{
+    uint32_t triggerId = document::kNoTriggerId;
+    if (monochrome == CDMDPI_MONOCHROME_GRAY) {
+        triggerId = document::kMonochromeTriggerId;
+    } else if (monochrome == CDMDPI_MONOCHROME_PALETTE) {
+        triggerId = document::kPaletteMonochromeTriggerId;
+    } else if (monochrome != CDMDPI_MONOCHROME_NONE) {
+        return 0;
+    }
+    return setTrigger(endpointId, frame, edit::FrameAttribute::MonochromeTriggerId, triggerId);
+}
+
+int MSGPIAPI setDofEvents(uint32_t endpointId, uint32_t frame,
+                          const ColorizingDMDDofEvent* events, uint32_t count)
+{
+    if (count && !events) {
+        return 0;
+    }
+    document::DofEvents after;
+    for (uint32_t index = 0; index < count; ++index) {
+        const ColorizingDMDDofEvent& event = events[index];
+        if (event.type > 0x7f || event.hasOffValue > 1 ||
+            !document::isDofEventType(static_cast<char>(event.type))) {
+            return 0;
+        }
+        document::DofEvent made;
+        made.type = static_cast<char>(event.type);
+        made.number = event.number;
+        made.value = event.value;
+        if (event.hasOffValue) {
+            made.offValue = event.offValue;
+        }
+        after.push_back(made);
+    }
+    return change(endpointId, [&](document::ProjectDocument& document) {
+        if (frame >= document.frameCount()) {
+            throw std::out_of_range("frame index out of range");
+        }
+        document::DofEvents before = document.frameDofEvents(frame);
+        if (before == after) {
+            return std::unique_ptr<edit::EditCommand>();
+        }
+        auto command =
+            std::make_unique<edit::FrameDofEventsCommand>(frame, std::move(before), after);
+        command->apply(document);
+        return std::unique_ptr<edit::EditCommand>(std::move(command));
+    });
+}
+
+// ---- Speaker lights (version 15) ------------------------------------------------------------
+
+uint32_t MSGPIAPI getFrameLights(uint32_t frame, ColorizingDMDLightAction* actions,
+                                 uint32_t capacity)
+{
+    const ProjectDocument* document = documentWithFrame(frame);
+    if (!document) {
+        return 0;
+    }
+    const document::LightActions& lights = document->frameLights(frame);
+    if (actions && capacity >= lights.size()) {
+        for (std::size_t channel = 0; channel < lights.size(); ++channel) {
+            const document::LightAction& action = lights[channel];
+            actions[channel] = ColorizingDMDLightAction{static_cast<uint32_t>(action.kind),
+                                                        action.effectId, action.color};
+        }
+    }
+    return static_cast<uint32_t>(lights.size());
+}
+
+int MSGPIAPI getLightEffect(uint32_t index, ColorizingDMDLightEffect* effect)
+{
+    const ProjectDocument* document = openDocument();
+    if (!document || !effect || index >= document->speakerLights().effects.size()) {
+        return 0;
+    }
+    const document::LightEffect& light = document->speakerLights().effects[index];
+    *effect = ColorizingDMDLightEffect{};
+    effect->id = light.id;
+    std::strncpy(effect->name, light.name.c_str(), sizeof(effect->name) - 1);
+    effect->mode = light.mode;
+    effect->options = light.options;
+    effect->speed = light.speed;
+    effect->durationMs = light.durationMs;
+    for (std::size_t color = 0; color < light.colors.size(); ++color) {
+        effect->colors[color] = light.colors[color];
+    }
+    effect->brightness = light.brightness;
+    return 1;
+}
+
+int MSGPIAPI setFrameLights(uint32_t endpointId, uint32_t frame,
+                            const ColorizingDMDLightAction* actions, uint32_t count)
+{
+    if (!actions || count != CDMDPI_LIGHT_CHANNELS) {
+        return 0;
+    }
+    document::LightActions after{};
+    for (std::size_t channel = 0; channel < after.size(); ++channel) {
+        const ColorizingDMDLightAction& action = actions[channel];
+        if (action.kind > CDMDPI_LIGHT_OFF ||
+            (action.kind == CDMDPI_LIGHT_EFFECT && action.effectId > 0xffff)) {
+            return 0;
+        }
+        after[channel].kind = static_cast<document::LightActionKind>(action.kind);
+        if (action.kind == CDMDPI_LIGHT_EFFECT) {
+            after[channel].effectId = static_cast<uint16_t>(action.effectId);
+        } else if (action.kind == CDMDPI_LIGHT_COLOR) {
+            after[channel].color = action.color;
+        }
+    }
+    return change(endpointId, [&](document::ProjectDocument& document) {
+        if (frame >= document.frameCount()) {
+            throw std::out_of_range("frame index out of range");
+        }
+        const document::LightActions before = document.frameLights(frame);
+        if (before == after) {
+            return std::unique_ptr<edit::EditCommand>();
+        }
+        auto command = std::make_unique<edit::FrameLightsCommand>(frame, before, after);
+        command->apply(document);
+        return std::unique_ptr<edit::EditCommand>(std::move(command));
+    });
+}
+
+int MSGPIAPI setLightEffect(uint32_t endpointId, const ColorizingDMDLightEffect* effect,
+                            uint32_t* id)
+{
+    constexpr uint32_t kOptions = document::kLightReverse | document::kLightFadeMask |
+                                  document::kLightGamma | document::kLightSizeMask;
+    if (!effect || effect->id > 0xffff || effect->mode >= runtime::lightModeCount() ||
+        (effect->options & ~kOptions) || effect->speed < 2 || effect->speed > 65535 ||
+        effect->brightness > 255 ||
+        std::find(std::begin(effect->name), std::end(effect->name), '\0') ==
+            std::end(effect->name)) {
+        return 0;
+    }
+    uint16_t madeId = 0;
+    const int done = change(endpointId, [&](document::ProjectDocument& document) {
+        document::SpeakerLightSettings settings = document.speakerLights();
+        document::LightEffect* light = nullptr;
+        if (effect->id == 0) {
+            document::LightEffect added;
+            added.id = settings.nextEffectId();
+            if (added.id == 0) {
+                throw std::length_error("every light effect ID is taken");
+            }
+            settings.effects.push_back(added);
+            light = &settings.effects.back();
+        } else {
+            for (document::LightEffect& candidate : settings.effects) {
+                if (candidate.id == effect->id) {
+                    light = &candidate;
+                }
+            }
+            if (!light) {
+                throw std::out_of_range("no such light effect");
+            }
+        }
+        light->name = effect->name;
+        light->mode = static_cast<uint8_t>(effect->mode);
+        light->options = static_cast<uint8_t>(effect->options);
+        light->speed = static_cast<uint16_t>(effect->speed);
+        light->durationMs = effect->durationMs;
+        for (std::size_t color = 0; color < light->colors.size(); ++color) {
+            light->colors[color] = effect->colors[color];
+        }
+        light->brightness = static_cast<uint8_t>(effect->brightness);
+        madeId = light->id;
+        return std::unique_ptr<edit::EditCommand>(
+            edit::setSpeakerLights(document, std::move(settings)));
+    });
+    if (done && id) {
+        *id = madeId;
+    }
+    return done;
+}
+
+// ---- Brightness and pasting frames (version 15) ---------------------------------------------
+
+int MSGPIAPI setBrightness(uint32_t endpointId, uint32_t frame, int hd, const uint8_t* select,
+                           uint32_t count, uint32_t percent)
+{
+    if (percent > 2000) {
+        return 0;
+    }
+    const std::vector<uint8_t> selection =
+        select ? std::vector<uint8_t>(select, select + count) : std::vector<uint8_t>();
+    const Resolution plane = hd ? Resolution::Hd : Resolution::Sd;
+    return change(endpointId, [&](document::ProjectDocument& document) {
+        if (frame >= document.frameCount()) {
+            throw std::out_of_range("frame index out of range");
+        }
+        if (!document.geometry().isEditable(plane)) {
+            throw std::logic_error("the project does not edit this plane");
+        }
+        std::optional<edit::PlaneSelection> area;
+        if (select) {
+            area.emplace(plane, document.geometry().planeSize(plane));
+            area->assignMask(selection);
+        }
+        edit::FrameContentChanges changes = edit::makeBrightnessChanges(
+            document, frame, plane, area ? &*area : nullptr, static_cast<double>(percent) / 100.0);
+        if (changes.isEmpty()) {
+            return std::unique_ptr<edit::EditCommand>();
+        }
+        auto command = std::make_unique<edit::FrameContentCommand>(frame, document.dynamicPlane(),
+                                                                   std::move(changes));
+        command->apply(document);
+        return std::unique_ptr<edit::EditCommand>(std::move(command));
+    });
+}
+
+int MSGPIAPI pasteFrames(uint32_t endpointId, const uint32_t* sources, uint32_t sourceCount,
+                         const uint32_t* targets, uint32_t targetCount, uint32_t parts)
+{
+    const std::optional<std::vector<edit::FrameSettingsPart>> chosen = settingsPartsOf(parts);
+    if (!sources || !sourceCount || !targets || !targetCount || !chosen) {
+        return 0;
+    }
+    const std::vector<std::size_t> from = framesOf(sources, sourceCount);
+    const std::vector<std::size_t> onto = framesOf(targets, targetCount);
+    return change(endpointId, [&](document::ProjectDocument& document) {
+        for (const std::vector<std::size_t>* frames : {&from, &onto}) {
+            for (const std::size_t frame : *frames) {
+                if (frame >= document.frameCount()) {
+                    throw std::out_of_range("frame index out of range");
+                }
+            }
+        }
+        if (edit::pastedFramesOverlap(from, onto)) {
+            throw std::invalid_argument("a target is the source of another frame");
+        }
+        return edit::pasteFramesOnto(document, from, onto, *chosen);
+    });
+}
+
 const ColorizingDMDEditorAPI kApi{
-    14,
+    15,
     &getProjectInfo,
     &getFrameInfo,
     &getOriginalFrame,
@@ -1469,6 +2308,31 @@ const ColorizingDMDEditorAPI kApi{
     &runEditorAction,
     &isEditorActionEnabled,
     &setFrameDuration,
+    &getSpriteInfo,
+    &getFrameSpriteSlots,
+    &captureSprite,
+    &deleteSprite,
+    &setSpriteName,
+    &setSpriteShapeMode,
+    &setSpriteDetectionAreas,
+    &setFrameSpriteSlots,
+    &getPalette,
+    &getColorSet,
+    &setPaletteColors,
+    &setColorSet,
+    &getColorRotations,
+    &setColorRotations,
+    &getFrameTriggers,
+    &getDofEvents,
+    &setFramePupTrigger,
+    &setFrameMonochrome,
+    &setDofEvents,
+    &getFrameLights,
+    &getLightEffect,
+    &setFrameLights,
+    &setLightEffect,
+    &setBrightness,
+    &pasteFrames,
 };
 
 void MSGPIAPI onGetApi(const unsigned int, void*, void* msgData)

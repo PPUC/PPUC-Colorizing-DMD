@@ -1327,6 +1327,18 @@ optional): menu entries by shortcut id, chosen by the author and kept in QSettin
 (menu entries of plugins would need ids), an order the author sets in Choose...
 v13 (2026-11-22): SetFrameDuration, a FrameAttributeEditCommand on DurationMs in an edit batch:
 0 .. 65535, not 0 for a frame of a scene, CDMDPI_NONE for a frame of a scene its scene's duration.
+v15 (2026-12-21, for the AI assistant plugin): the editor's remaining data. CaptureSprite is
+`edit::addSprite` (new) plus the canvas capture's document calls (`replaceSpriteFromFrame` or
+`...Selection` on the native plane's colorized frame, detection area 0 the whole capture, the
+others cleared, source frame) as a SpriteStateCommand; SetSpriteName/ShapeMode/DetectionAreas
+also go through SpriteStateCommand (areas without a detection word refused); SetFrameSpriteSlots
+writes the whole slot list (emptied slots keep their bounds) as a FrameSpriteSlotsCommand.
+SetPaletteColors is a PaletteEditCommand (palette names stay outside the API: renaming a palette
+is not undoable in the editor); SetColorSet an EditorColorsCommand. SetColorRotations runs the
+document's slot setters into a ColorRotationsCommand; the triggers are FrameAttributeEditCommands
+(the monochrome ones as CDMDPI_MONOCHROME_* values), DOF events a FrameDofEventsCommand, frame
+lights a FrameLightsCommand and SetLightEffect `edit::setSpeakerLights`. SetBrightness is
+`edit::makeBrightnessChanges` on one plane, PasteFrames `edit::pasteFramesOnto`.
 The plugin API tests only build with plugin hosting (`COLORIZINGDMD_LIBVPXHOST_DIR`,
 `COLORIZINGDMD_VPINBALL_DIR`): a build without them skips `EditorApi.cpp` and the API part of
 `EditorPluginsWidgetTests.cpp`. Locally, use libvpxhost and the vpinball SDK at CI's pins.

@@ -119,4 +119,16 @@ plays (see "Scenes and Scaling", "Frame durations"), so a plugin can give a scen
 animation; `CDMDPI_NONE` gives such a frame the scene's duration again.
 Version 14 adds `CDMDPI_SCENE_START_WITH_NEXT_FRAME` for `CreateScene`: the scene starts with the
 game's next frame (see "Scenes and Scaling", the setting `Starts`).
+Version 15 reaches what was left to the editor's windows. It reads a sprite (name, shape mode,
+HD, source frame, detection areas, `GetSpriteInfo`) and a frame's sprite slots
+(`GetFrameSpriteSlots`), the palettes and the 64 `Color Sets`, a frame's color rotations, its
+three triggers apart (PUP, scene, monochrome), its DOF events and what it does to the speaker
+lights, and the project's `Light Effects`. In edit batches it captures a sprite from an area or
+from selected pixels of a frame, new or in place of one (`CaptureSprite`, as the canvas's
+`Capture`), deletes and renames sprites, sets their shape mode and detection areas, and sets a
+frame's sprite slots with bounds and offsets as `Frame Sprites` does; sets palette colors and a
+color set's colors, name and state; sets a frame's color rotations, PUP trigger, monochrome
+trigger and DOF events, what it does to the speaker lights, and adds or changes light effects;
+runs `Brightness...` on a frame's picture, on selected pixels or the whole of it, and
+`Edit -> Paste Frames Onto Selected Frames...` with the parts of the frame settings to take.
 Its functions run on the editor's main thread; a plugin thread goes through `RunOnMainThread`.

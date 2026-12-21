@@ -10,6 +10,10 @@ tagged; the changes since the last tag are listed under *Next version*.
   `Ctrl/Cmd`+drag on the colorized picture selects instead of painting. `Undo Here` takes back
   such a paste in these modes.
 - The PuP tester runs VPX's current PUP plugin, with its fixes to overlays and playlists.
+- Editor API version 15 for plugins: sprites (capture, delete, rename, shape mode, detection
+  areas, a frame's sprite slots), palettes and color sets, color rotations, PUP and monochrome
+  triggers, DOF events, speaker lights and light effects, `Brightness...` and pasting frames
+  onto frames.
 
 ## 4.0.0
 

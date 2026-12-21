@@ -136,5 +136,20 @@ s'affiche alors pendant ce temps quand la scène est jouée (voir "Scènes et mi
 `CDMDPI_NONE` redonne à une telle frame la durée de la scène.
 La version 14 ajoute `CDMDPI_SCENE_START_WITH_NEXT_FRAME` pour `CreateScene` : la scène démarre
 avec la frame suivante du jeu (voir "Scènes et mise à l'échelle", le réglage `Démarre`).
+La version 15 atteint ce qui restait réservé aux fenêtres de l'éditeur. Elle lit un sprite
+(nom, mode forme, HD, frame source, zones de détection, `GetSpriteInfo`) et les emplacements de
+sprites d'une frame (`GetFrameSpriteSlots`), les palettes et les 64 `Jeux de couleurs`, les
+rotations de couleurs d'une frame, ses trois déclencheurs séparément (PUP, scène, monochrome), ses
+événements DOF et ce qu'elle fait des lumières de haut-parleur, ainsi que les `Effets lumineux`
+du projet. Dans les lots d'édition, elle capture un sprite depuis une zone ou des pixels
+sélectionnés d'une frame, nouveau ou à la place d'un autre (`CaptureSprite`, comme `Capturer` du
+canevas), supprime et renomme des sprites, définit leur mode forme et leurs zones de détection,
+et définit les emplacements de sprites d'une frame avec leurs limites et décalages comme
+`Sprites de la frame` ; définit des couleurs de palette ainsi que les couleurs, le nom et l'état
+d'un jeu de couleurs ; définit les rotations de couleurs d'une frame, son déclencheur PUP, son
+déclencheur monochrome et ses événements DOF, ce qu'elle fait des lumières de haut-parleur, et
+ajoute ou modifie des effets lumineux ; applique `Luminosité...` à l'image d'une frame, sur des
+pixels sélectionnés ou sur toute l'image, et `Édition -> Coller les frames sur les frames
+sélectionnées...` avec les parties des réglages de frame à reprendre.
 Ses fonctions s'exécutent sur le thread principal de l'éditeur ; un thread de plugin passe par
 `RunOnMainThread`.
