@@ -2615,7 +2615,7 @@ Utiliser Créer la frame %1.</translation>
     </message>
     <message>
         <source>owner/name</source>
-        <translation>propriétaire/nom</translation>
+        <translation type="vanished">propriétaire/nom</translation>
     </message>
     <message>
         <source>Show Versions</source>
@@ -2627,7 +2627,15 @@ Utiliser Créer la frame %1.</translation>
     </message>
     <message>
         <source>Enter the repository as owner/name.</source>
-        <translation>Saisissez le dépôt sous la forme propriétaire/nom.</translation>
+        <translation type="vanished">Saisissez le dépôt sous la forme propriétaire/nom.</translation>
+    </message>
+    <message>
+        <source>owner/name or https://github.com/owner/name</source>
+        <translation>propriétaire/nom ou https://github.com/propriétaire/nom</translation>
+    </message>
+    <message>
+        <source>Enter the repository as owner/name, or its address.</source>
+        <translation>Saisissez le dépôt sous la forme propriétaire/nom, ou son adresse.</translation>
     </message>
     <message>
         <source>Asking GitHub...</source>
@@ -2668,8 +2676,12 @@ Utiliser Créer la frame %1.</translation>
         <translation>Dépôt</translation>
     </message>
     <message>
+        <source>owner/name or https://github.com/owner/name</source>
+        <translation>propriétaire/nom ou https://github.com/propriétaire/nom</translation>
+    </message>
+    <message>
         <source>owner/name</source>
-        <translation>propriétaire/nom</translation>
+        <translation type="vanished">propriétaire/nom</translation>
     </message>
     <message>
         <source>Every Save commits to this repository too</source>

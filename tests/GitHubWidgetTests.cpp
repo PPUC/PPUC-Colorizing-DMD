@@ -9,14 +9,17 @@
 #include <string>
 #include <vector>
 
+#include <QComboBox>
 #include <QCryptographicHash>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QListWidget>
 #include <QTemporaryDir>
 #include <QUrlQuery>
 
 #include "project/ZipArchive.h"
+#include "dialogs/GitHubOpenDialog.h"
 #include "team/CertificateRequest.h"
 #include "team/GitHub.h"
 #include "team/GitHubSave.h"
@@ -456,6 +459,45 @@ void testOpenFromGitHub()
            "the project's entries, without the folder and the other files: " +
                error.toStdString());
     expect(!app::projectEntriesOfArchive("no zip", error), "a download that is no archive");
+
+    // The repository as typed or pasted.
+    for (const char* input :
+         {"PastorL69/acd_170h", "https://github.com/PastorL69/acd_170h",
+          "https://github.com/PastorL69/acd_170h.git", "github.com/PastorL69/acd_170h/",
+          " https://www.github.com/PastorL69/acd_170h/tree/main "}) {
+        expect(app::gitHubRepositoryFromInput(QString::fromLatin1(input)) ==
+                   QStringLiteral("PastorL69/acd_170h"),
+               std::string("a repository from ") + input);
+    }
+    expect(app::gitHubRepositoryFromInput(QStringLiteral("acd_170h")).isEmpty() &&
+               app::gitHubRepositoryFromInput(QStringLiteral("https://example.com/a/b/c"))
+                   .isEmpty(),
+           "no repository from a name alone or another site");
+
+    // The window: the user's repositories to choose from, the versions loading by themselves
+    // for a pasted address, Open with the newest chosen.
+    transport.requests.clear();
+    transport.answer(200, R"([{"full_name":"author/afm","permissions":{"push":true}},
+        {"full_name":"other/readonly","permissions":{"push":false}}])");
+    transport.answer(200, R"({"default_branch":"main"})");
+    transport.answer(200, R"json([{"sha":"e99f32ae618732733d08510cc9c107af519d32b2",
+        "commit":{"message":"Save afm","author":{"name":"Tester","date":"2026-12-21T20:00:00Z"}}},
+        {"sha":"d699b154139d2df78ad4095ff7101709e5304146",
+        "commit":{"message":"Save afm","author":{"name":"Tester","date":"2026-12-20T20:00:00Z"}}}])json");
+    app::GitHubOpenDialog dialog(client, QStringLiteral("https://github.com/author/afm.git"));
+    auto* repositories = dialog.findChild<QComboBox*>(QStringLiteral("repository"));
+    auto* versions = dialog.findChild<QListWidget*>(QStringLiteral("versions"));
+    expect(repositories && repositories->count() == 1 &&
+               repositories->itemText(0) == QStringLiteral("author/afm"),
+           "the repositories the user may push to are listed");
+    expect(dialog.repository() == QStringLiteral("author/afm") && versions &&
+               versions->count() == 2 && versions->currentRow() == 0 &&
+               dialog.version().sha == dialog.newest() && dialog.branch() == QStringLiteral("main"),
+           "a pasted address shows the versions, the newest chosen");
+    versions->setCurrentRow(1);
+    expect(dialog.version().sha == "d699b154139d2df78ad4095ff7101709e5304146" &&
+               dialog.newest() == "e99f32ae618732733d08510cc9c107af519d32b2",
+           "an earlier version chosen, the newest still known");
 }
 
 }  // namespace

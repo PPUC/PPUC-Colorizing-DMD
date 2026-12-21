@@ -58,6 +58,11 @@ void saveToGitHub(GitHubClient& client,
                                           const QStringList& steps,
                                           int limit = 100);
 
+// A repository as "owner/name" from what the user typed or pasted: "owner/name", or its
+// address ("https://github.com/owner/name", with ".git" or a path behind it, or
+// "github.com/owner/name"); empty for anything else.
+[[nodiscard]] QString gitHubRepositoryFromInput(const QString& input);
+
 // A repository name GitHub takes, from a project's name: letters, digits, '.', '_' and '-',
 // other characters as '-'.
 [[nodiscard]] QString gitHubRepositoryName(const QString& projectName);

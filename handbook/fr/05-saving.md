@@ -168,8 +168,8 @@ privé sur GitHub, avec le compte GitHub auquel l'éditeur se connecte pour les 
 lui-même le commit à GitHub.
 
 - La fenêtre demande le dépôt : `Nouveau dépôt privé` en crée un dans votre compte sous le nom
-  donné (le nom du projet est proposé), `Dépôt` en prend un qui existe déjà (`propriétaire/nom`)
-  et dans lequel vous pouvez pousser.
+  donné (le nom du projet est proposé), `Dépôt` en prend un qui existe déjà (`propriétaire/nom`
+  ou son adresse) et dans lequel vous pouvez pousser.
 - `Chaque enregistrement fait aussi un commit dans ce dépôt` : dès lors, chaque `Enregistrer`
   (et `Enregistrer sous...`) fait aussi un commit du projet là-bas. Sans cette option, seul
   `Enregistrer sur GitHub...` fait un commit. Les sauvegardes automatiques ne font jamais de
@@ -193,10 +193,12 @@ lui-même le commit à GitHub.
 ### Ouvrir depuis GitHub, autres ordinateurs et versions antérieures
 
 `Fichier -> Ouvrir depuis GitHub...` ouvre sur cet ordinateur un projet enregistré sur GitHub,
-par exemple sur un deuxième ordinateur, ou après la perte d'une version ici. Saisissez le dépôt
-(`propriétaire/nom`) et choisissez `Afficher les versions` : la liste contient ses versions, les
-commits de sa branche par défaut, la plus récente en premier, avec l'heure, l'auteur et la
-première ligne de leur message. Choisissez ensuite le dossier du projet : il est ouvert comme
+par exemple sur un deuxième ordinateur, ou après la perte d'une version ici. Choisissez le
+dépôt dans la liste des vôtres (ceux dans lesquels vous pouvez pousser), ou saisissez-le ou
+collez-le : `propriétaire/nom` ou son adresse (`https://github.com/propriétaire/nom`). Ses
+versions s'affichent aussitôt (`Afficher les versions` les demande de nouveau) : les commits de
+sa branche par défaut, la plus récente en premier, avec l'heure, l'auteur et la première ligne
+de leur message. Choisissez ensuite le dossier du projet : il est ouvert comme
 projet décompressé et fait ensuite ses commits dans le dépôt. Un dossier d'une ouverture
 précédente reçoit la version : ses fichiers de projet sont remplacés, les autres fichiers
 restent.

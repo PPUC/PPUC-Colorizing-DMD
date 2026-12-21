@@ -11,6 +11,8 @@
 #include <QRegularExpression>
 #include <QVBoxLayout>
 
+#include "team/GitHubSave.h"
+
 namespace colorizing::app {
 
 GitHubSaveDialog::GitHubSaveDialog(const QString& linked,
@@ -38,7 +40,7 @@ GitHubSaveDialog::GitHubSaveDialog(const QString& linked,
     m_existingButton = new QRadioButton(tr("Repository"), this);
     m_existingName = new QLineEdit(linked, this);
     m_existingName->setObjectName(QStringLiteral("existingRepository"));
-    m_existingName->setPlaceholderText(tr("owner/name"));
+    m_existingName->setPlaceholderText(tr("owner/name or https://github.com/owner/name"));
     form->addRow(m_existingButton, m_existingName);
     layout->addLayout(form);
     (linked.isEmpty() ? m_newButton : m_existingButton)->setChecked(true);
@@ -78,7 +80,8 @@ GitHubSaveDialog::Choice GitHubSaveDialog::choice() const
 {
     Choice choice;
     choice.create = m_newButton->isChecked();
-    choice.repository = (choice.create ? m_newName : m_existingName)->text().trimmed();
+    choice.repository = choice.create ? m_newName->text().trimmed()
+                                      : gitHubRepositoryFromInput(m_existingName->text());
     choice.everySave = m_everySave->isChecked();
     choice.message = m_message->text().trimmed();
     return choice;
@@ -87,12 +90,11 @@ GitHubSaveDialog::Choice GitHubSaveDialog::choice() const
 void GitHubSaveDialog::updateState()
 {
     static const QRegularExpression name(QStringLiteral("^[A-Za-z0-9._-]+$"));
-    static const QRegularExpression fullName(QStringLiteral("^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$"));
     m_newName->setEnabled(m_newButton->isChecked());
     m_existingName->setEnabled(m_existingButton->isChecked());
     const bool valid = m_newButton->isChecked()
                            ? name.match(m_newName->text().trimmed()).hasMatch()
-                           : fullName.match(m_existingName->text().trimmed()).hasMatch();
+                           : !gitHubRepositoryFromInput(m_existingName->text()).isEmpty();
     m_okButton->setEnabled(valid);
 }
 

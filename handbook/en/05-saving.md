@@ -152,7 +152,7 @@ Nothing has to be installed besides the editor: it sends the commit to GitHub it
 
 - The window asks for the repository: `New private repository` creates one in your account
   under the name given (the project's name proposed), `Repository` takes one there already
-  (`owner/name`) that you may push to.
+  (`owner/name` or its address) that you may push to.
 - `Every Save commits to this repository too`: from then on every `Save` (and `Save As...`)
   also commits the project there. Without it only `Save to GitHub...` commits. Autosaves are
   never committed.
@@ -175,9 +175,11 @@ Nothing has to be installed besides the editor: it sends the commit to GitHub it
 ### Opening from GitHub, other computers and earlier versions
 
 `File -> Open from GitHub...` opens a project saved to GitHub on this computer, for example on
-a second computer, or after a version was lost here. Enter the repository (`owner/name`) and
-choose `Show Versions`: the list holds its versions, the commits of its default branch, newest
-first, with time, author and the first line of their message. Then choose the folder for the
+a second computer, or after a version was lost here. Choose the repository from the list of
+yours (the ones you may push to), or type or paste it: `owner/name` or its address
+(`https://github.com/owner/name`). Its versions show at once (`Show Versions` asks again): the
+commits of its default branch, newest first, with time, author and the first line of their
+message. Then choose the folder for the
 project: it is opened as an unpacked project and commits to the repository from then on. A
 folder of an earlier open takes the version: its project files are replaced, other files stay.
 

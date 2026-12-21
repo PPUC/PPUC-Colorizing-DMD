@@ -1,5 +1,6 @@
 #include "dialogs/GitHubOpenDialog.h"
 
+#include <QComboBox>
 #include <QDateTime>
 #include <QDialogButtonBox>
 #include <QHBoxLayout>
@@ -8,8 +9,11 @@
 #include <QListWidget>
 #include <QPointer>
 #include <QPushButton>
-#include <QRegularExpression>
+#include <QSignalBlocker>
+#include <QTimer>
 #include <QVBoxLayout>
+
+#include "team/GitHubSave.h"
 
 namespace colorizing::app {
 
@@ -32,9 +36,13 @@ GitHubOpenDialog::GitHubOpenDialog(GitHubClient& client,
 
     auto* row = new QHBoxLayout();
     row->addWidget(new QLabel(tr("Repository"), this));
-    m_repository = new QLineEdit(repository, this);
+    m_repository = new QComboBox(this);
     m_repository->setObjectName(QStringLiteral("repository"));
-    m_repository->setPlaceholderText(tr("owner/name"));
+    m_repository->setEditable(true);
+    m_repository->setInsertPolicy(QComboBox::NoInsert);
+    m_repository->lineEdit()->setPlaceholderText(
+        tr("owner/name or https://github.com/owner/name"));
+    m_repository->setEditText(repository);
     row->addWidget(m_repository, 1);
     m_showButton = new QPushButton(tr("Show Versions"), this);
     row->addWidget(m_showButton);
@@ -44,6 +52,7 @@ GitHubOpenDialog::GitHubOpenDialog(GitHubClient& client,
     m_versions->setObjectName(QStringLiteral("versions"));
     layout->addWidget(m_versions, 1);
     m_note = new QLabel(this);
+    m_note->setObjectName(QStringLiteral("note"));
     m_note->setWordWrap(true);
     layout->addWidget(m_note);
 
@@ -54,14 +63,29 @@ GitHubOpenDialog::GitHubOpenDialog(GitHubClient& client,
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     layout->addWidget(buttons);
 
+    m_typing = new QTimer(this);
+    m_typing->setSingleShot(true);
+    m_typing->setInterval(600);
+    connect(m_typing, &QTimer::timeout, this, [this]() {
+        if (!this->repository().isEmpty()) {
+            loadVersions();
+        }
+    });
     connect(m_showButton, &QPushButton::clicked, this, [this]() { loadVersions(); });
-    connect(m_repository, &QLineEdit::returnPressed, this, [this]() { loadVersions(); });
-    connect(m_repository, &QLineEdit::textChanged, this, [this]() {
+    connect(m_repository->lineEdit(), &QLineEdit::returnPressed, this,
+            [this]() { loadVersions(); });
+    connect(m_repository, &QComboBox::activated, this, [this]() { loadVersions(); });
+    connect(m_repository, &QComboBox::editTextChanged, this, [this]() {
+        if (this->repository() == m_shown && !m_shown.isEmpty()) {
+            return;
+        }
         ++m_request;
+        m_shown.clear();
         m_commits.clear();
         m_versions->clear();
         m_note->clear();
         updateState();
+        m_typing->start();
     });
     connect(m_versions, &QListWidget::currentRowChanged, this, [this]() { updateState(); });
     connect(m_versions, &QListWidget::itemDoubleClicked, this, [this]() {
@@ -70,14 +94,26 @@ GitHubOpenDialog::GitHubOpenDialog(GitHubClient& client,
         }
     });
     updateState();
-    if (!repository.isEmpty()) {
+
+    // The user's repositories to choose from; typing one works as well.
+    const QPointer<GitHubOpenDialog> self(this);
+    m_client.listRepositories([self](QStringList names, QString) {
+        if (!self || names.isEmpty()) {
+            return;
+        }
+        const QString typed = self->m_repository->currentText();
+        const QSignalBlocker blocker(self->m_repository);
+        self->m_repository->addItems(names);
+        self->m_repository->setEditText(typed);
+    });
+    if (!this->repository().isEmpty()) {
         loadVersions();
     }
 }
 
 QString GitHubOpenDialog::repository() const
 {
-    return m_repository->text().trimmed();
+    return gitHubRepositoryFromInput(m_repository->currentText());
 }
 
 GitHubClient::Commit GitHubOpenDialog::version() const
@@ -94,13 +130,14 @@ QByteArray GitHubOpenDialog::newest() const
 
 void GitHubOpenDialog::loadVersions()
 {
-    static const QRegularExpression fullName(QStringLiteral("^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$"));
+    m_typing->stop();
     const QString name = repository();
-    if (!fullName.match(name).hasMatch()) {
-        m_note->setText(tr("Enter the repository as owner/name."));
+    if (name.isEmpty()) {
+        m_note->setText(tr("Enter the repository as owner/name, or its address."));
         return;
     }
     const int request = ++m_request;
+    m_shown = name;
     m_commits.clear();
     m_versions->clear();
     m_note->setText(tr("Asking GitHub..."));

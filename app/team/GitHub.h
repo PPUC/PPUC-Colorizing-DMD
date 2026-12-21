@@ -4,6 +4,7 @@
 #include <QList>
 #include <QPair>
 #include <QString>
+#include <QStringList>
 #include <QUrl>
 
 #include <functional>
@@ -163,6 +164,9 @@ public:
                      const QByteArray& commitHex,
                      std::function<void(std::map<QString, QByteArray> blobs, QByteArray treeHex,
                                         bool truncated, QString error)> done);
+    // The repositories the user may push to ("owner/name"), the ones pushed to last first (the
+    // first 100).
+    void listRepositories(std::function<void(QStringList, QString error)> done);
     // The branch's commits, newest first (the first 100): Open from GitHub's versions.
     struct Commit {
         QByteArray sha;

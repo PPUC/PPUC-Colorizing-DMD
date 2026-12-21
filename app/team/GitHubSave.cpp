@@ -1,5 +1,6 @@
 #include "team/GitHubSave.h"
 
+#include <QRegularExpression>
 #include <QStringList>
 #include <QTemporaryFile>
 
@@ -193,6 +194,18 @@ QString gitHubCommitMessage(const QString& firstLine, const QStringList& steps, 
         }
     }
     return message;
+}
+
+QString gitHubRepositoryFromInput(const QString& input)
+{
+    static const QRegularExpression pattern(
+        QStringLiteral("^(?:(?:https?://)?(?:www\\.)?github\\.com/)?([A-Za-z0-9-]+)/"
+                       "([A-Za-z0-9._-]+?)(?:\\.git)?(?:/.*)?$"));
+    const QRegularExpressionMatch match = pattern.match(input.trimmed());
+    if (!match.hasMatch()) {
+        return QString();
+    }
+    return match.captured(1) + QLatin1Char('/') + match.captured(2);
 }
 
 QString gitHubRepositoryName(const QString& projectName)

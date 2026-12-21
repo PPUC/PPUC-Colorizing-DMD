@@ -504,6 +504,30 @@ void GitHubClient::commitFiles(const QString& repository,
         });
 }
 
+void GitHubClient::listRepositories(std::function<void(QStringList, QString error)> done)
+{
+    m_transport.send(
+        apiRequest("GET", QStringLiteral("/user/repos?per_page=100&sort=pushed")),
+        [done = std::move(done)](const HttpReply& reply) {
+            if (reply.status != 200) {
+                done({}, errorOf(reply));
+                return;
+            }
+            QStringList names;
+            for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).array()) {
+                const QJsonObject item = value.toObject();
+                const bool push = item.value(QStringLiteral("permissions"))
+                                      .toObject()
+                                      .value(QStringLiteral("push"))
+                                      .toBool(true);
+                if (push) {
+                    names << item.value(QStringLiteral("full_name")).toString();
+                }
+            }
+            done(names, QString());
+        });
+}
+
 void GitHubClient::listCommits(const QString& repository,
                                const QString& branch,
                                std::function<void(std::vector<Commit>, QString error)> done)
