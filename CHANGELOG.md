@@ -19,6 +19,9 @@ tagged; the changes since the last tag are listed under *Next version*.
   changed. `File -> Open Unpacked Project...` opens such a folder.
 - `File -> Save to GitHub...` saves the project and commits it to a private GitHub repository,
   optionally with every `Save`; each commit lists the steps since the last save.
+- `File -> Open from GitHub...` opens a project from its GitHub repository, the newest version
+  or an earlier one to restore. The editor says when another computer saved a newer version,
+  and asks before a commit would replace it.
 
 ## 4.0.0
 

@@ -1,12 +1,14 @@
 #include "team/GitHubSave.h"
 
 #include <QStringList>
+#include <QTemporaryFile>
 
 #include <algorithm>
 #include <memory>
 #include <utility>
 
 #include "project/ProjectFolder.h"
+#include "project/ZipArchive.h"
 
 namespace colorizing::app {
 
@@ -20,6 +22,8 @@ struct SaveRun {
     std::map<QString, QByteArray> files;
     GitAuthor author;
     QString message;
+    QByteArray basedOn;
+    QByteArray head;
     std::function<void(GitHubSaveResult)> done;
 
     void fail(const QString& error)
@@ -27,6 +31,7 @@ struct SaveRun {
         GitHubSaveResult result;
         result.error = error;
         result.branch = branch;
+        result.headHex = head;
         done(std::move(result));
     }
 };
@@ -43,6 +48,7 @@ void push(const std::shared_ptr<SaveRun>& run,
     if (plan.unchanged) {
         GitHubSaveResult result;
         result.branch = run->branch;
+        result.headHex = head;
         run->done(std::move(result));
         return;
     }
@@ -57,6 +63,7 @@ void push(const std::shared_ptr<SaveRun>& run,
                                  }
                                  GitHubSaveResult result;
                                  result.commitHex = commit;
+                                 result.headHex = run->head;
                                  result.branch = run->branch;
                                  run->done(std::move(result));
                              });
@@ -69,6 +76,7 @@ void saveToGitHub(GitHubClient& client,
                   std::map<QString, QByteArray> files,
                   GitAuthor author,
                   QString message,
+                  QByteArray basedOn,
                   std::function<void(GitHubSaveResult)> done)
 {
     auto run = std::make_shared<SaveRun>();
@@ -77,6 +85,7 @@ void saveToGitHub(GitHubClient& client,
     run->files = std::move(files);
     run->author = std::move(author);
     run->message = std::move(message);
+    run->basedOn = basedOn.toLower();
     run->done = std::move(done);
     client.defaultBranch(repository, [run](QString branch, QString error) {
         if (!error.isEmpty()) {
@@ -87,6 +96,17 @@ void saveToGitHub(GitHubClient& client,
         run->client->branchHead(run->repository, branch, [run](QByteArray head, QString error) {
             if (!error.isEmpty()) {
                 run->fail(error);
+                return;
+            }
+            run->head = head;
+            if (!run->basedOn.isEmpty() && head != run->basedOn) {
+                GitHubSaveResult result;
+                result.outdated = true;
+                result.headHex = head;
+                result.branch = run->branch;
+                result.error = QStringLiteral("the repository has a newer version than the one "
+                                              "this project is based on");
+                run->done(std::move(result));
                 return;
             }
             if (head.isEmpty()) {
@@ -111,6 +131,46 @@ void saveToGitHub(GitHubClient& client,
                 });
         });
     });
+}
+
+std::optional<std::map<std::string, std::string>> projectEntriesOfArchive(const QByteArray& zip,
+                                                                          QString& error)
+{
+    // The zip reader opens files.
+    QTemporaryFile file;
+    if (!file.open() || file.write(zip) != zip.size() || !file.flush()) {
+        error = QStringLiteral("could not keep the download: %1").arg(file.errorString());
+        return std::nullopt;
+    }
+    file.close();
+    project::ZipReader reader(file.fileName().toStdString());
+    if (!reader.isOpen()) {
+        error = QStringLiteral("the download is no zip archive: %1")
+                    .arg(QString::fromStdString(reader.error()));
+        return std::nullopt;
+    }
+    std::map<std::string, std::string> entries;
+    for (const std::string& name : reader.entryNames()) {
+        const std::size_t slash = name.find('/');
+        if (slash == std::string::npos) {
+            continue;
+        }
+        const std::string entry = name.substr(slash + 1);
+        if (!project::isProjectEntryName(entry)) {
+            continue;
+        }
+        std::optional<std::string> bytes = reader.read(name);
+        if (!bytes) {
+            error = QString::fromStdString(reader.error());
+            return std::nullopt;
+        }
+        entries[entry] = std::move(*bytes);
+    }
+    if (!entries.count("manifest.json")) {
+        error = QStringLiteral("this version of the repository holds no project");
+        return std::nullopt;
+    }
+    return entries;
 }
 
 QString gitHubCommitMessage(const QString& firstLine, const QStringList& steps, int limit)

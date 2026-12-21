@@ -182,12 +182,40 @@ lui-même le commit à GitHub.
   le projet soit enregistré comme fichier ou comme dossier. Les autres fichiers du dépôt (son
   `README`) restent tels quels. Un clone du dépôt est un projet décompressé que l'éditeur ouvre.
 - Le dépôt et le choix sont conservés sur cet ordinateur pour le projet ; un fichier de projet
-  transmis à quelqu'un d'autre ne fait de commit nulle part.
+  transmis à quelqu'un d'autre ne fait de commit nulle part. Sur un autre ordinateur,
+  `Ouvrir depuis GitHub...` (ci-dessous) relie de nouveau le projet à son dépôt.
 - Le projet est toujours enregistré d'abord ; si le commit échoue (pas de réseau, pas d'accès
   au dépôt, ou quelqu'un d'autre y a poussé entre-temps), l'éditeur dit pourquoi et le projet
   reste enregistré. Un commit sans changement n'est pas fait.
 - Sans connexion, `Enregistrer sur GitHub...` demande d'abord de se connecter, et le commit
   automatique après `Enregistrer` est omis avec une note dans la barre d'état.
+
+### Ouvrir depuis GitHub, autres ordinateurs et versions antérieures
+
+`Fichier -> Ouvrir depuis GitHub...` ouvre sur cet ordinateur un projet enregistré sur GitHub,
+par exemple sur un deuxième ordinateur, ou après la perte d'une version ici. Saisissez le dépôt
+(`propriétaire/nom`) et choisissez `Afficher les versions` : la liste contient ses versions, les
+commits de sa branche par défaut, la plus récente en premier, avec l'heure, l'auteur et la
+première ligne de leur message. Choisissez ensuite le dossier du projet : il est ouvert comme
+projet décompressé et fait ensuite ses commits dans le dépôt. Un dossier d'une ouverture
+précédente reçoit la version : ses fichiers de projet sont remplacés, les autres fichiers
+restent.
+
+- La version la plus récente est le projet tel qu'il a été enregistré en dernier.
+- Une version plus ancienne restaure le projet tel qu'il était alors : il s'ouvre avec des
+  modifications non enregistrées, et le prochain enregistrement en fait la version la plus
+  récente, avec `Restauration de la version ...` dans son message. Les versions suivantes
+  restent dans l'historique du dépôt.
+
+L'éditeur retient sur quelle version du dépôt le projet de cet ordinateur est basé :
+
+- Ouvrir un projet dont le dépôt a une version plus récente (enregistrée entre-temps sur un
+  autre ordinateur) le signale : ouvrez la plus récente avec `Ouvrir depuis GitHub...` avant de
+  modifier celle-ci.
+- Un commit est refusé tant que le dépôt a une version plus récente que celle sur laquelle le
+  projet est basé, pour que le travail de l'autre ordinateur ne soit pas remplacé sans être vu.
+  Le projet est enregistré ici ; l'éditeur demande s'il faut `Committer par-dessus` (cette
+  version devient la plus récente, l'autre reste dans l'historique) ou pas maintenant.
 
 ## Comportement de l'enregistrement
 

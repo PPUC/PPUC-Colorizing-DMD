@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -40,6 +41,7 @@
 #include "edit/StructureCommand.h"
 #include "edit/UndoHistories.h"
 #include "legacy/LegacyProjectFileReader.h"
+#include "team/GitPush.h"
 #include "team/TeamController.h"
 #include "FrameImageUtils.h"
 #include "RuntimeView.h"
@@ -756,6 +758,20 @@ private:
     // steps since the last save.
     void commitToGitHub(const QString& repository, const QString& firstLine,
                         const QStringList& steps);
+    // The commit the project was last committed to or opened from (hex), kept with the
+    // repository: a push on top of another one is refused (another computer saved meanwhile).
+    [[nodiscard]] QByteArray gitHubBase() const;
+    static void setGitHubBase(const document::ComponentId& projectId, const QByteArray& commit);
+    void pushGitHubCommit(const QString& repository,
+                          std::map<QString, QByteArray> files,
+                          const GitAuthor& author,
+                          const QString& message,
+                          const QByteArray& basedOn,
+                          const document::ComponentId& projectId);
+    // File -> Open from GitHub...: a version of a repository as an unpacked project here.
+    void openFromGitHub();
+    // After a project with a repository opened: says so when GitHub has a newer version.
+    void checkGitHubVersion();
     // Every push goes through here: one user action is one undo step (UndoHistories groups).
     std::size_t pushToHistory(const edit::HistoryKey& key,
                               std::unique_ptr<edit::EditCommand> command);

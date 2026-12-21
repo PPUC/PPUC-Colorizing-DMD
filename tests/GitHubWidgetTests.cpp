@@ -10,10 +10,13 @@
 #include <vector>
 
 #include <QCryptographicHash>
+#include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QTemporaryDir>
 #include <QUrlQuery>
 
+#include "project/ZipArchive.h"
 #include "team/CertificateRequest.h"
 #include "team/GitHub.h"
 #include "team/GitHubSave.h"
@@ -345,7 +348,7 @@ void testSaveToGitHub()
     std::optional<app::GitHubSaveResult> result;
     app::saveToGitHub(client, QStringLiteral("author/afm"), projectFiles(),
                       {QStringLiteral("Tester"), QStringLiteral("t@example.com"), 1700000000},
-                      QStringLiteral("Save"),
+                      QStringLiteral("Save"), "D699B154139D2DF78AD4095FF7101709E5304146",
                       [&](app::GitHubSaveResult answer) { result = answer; });
     expect(result && result->error.isEmpty() && result->commitHex.size() == 40 &&
                result->branch == QStringLiteral("main"),
@@ -375,10 +378,84 @@ void testSaveToGitHub()
     result.reset();
     app::saveToGitHub(client, QStringLiteral("other/afm"), projectFiles(),
                       {QStringLiteral("Tester"), QStringLiteral("t@example.com"), 1700000000},
-                      QStringLiteral("Save"),
+                      QStringLiteral("Save"), QByteArray(),
                       [&](app::GitHubSaveResult answer) { result = answer; });
     expect(result && result->error.contains(QStringLiteral("no access")),
            "a repository the user cannot push to says so");
+
+    // Another computer committed since the project was opened: nothing is pushed.
+    transport.requests.clear();
+    transport.answer(200, R"({"default_branch":"main"})");
+    transport.answer(200, app::pktLine("e99f32ae618732733d08510cc9c107af519d32b2 "
+                                       "refs/heads/main\n") +
+                              "0000");
+    result.reset();
+    app::saveToGitHub(client, QStringLiteral("author/afm"), projectFiles(),
+                      {QStringLiteral("Tester"), QStringLiteral("t@example.com"), 1700000000},
+                      QStringLiteral("Save"), "d699b154139d2df78ad4095ff7101709e5304146",
+                      [&](app::GitHubSaveResult answer) { result = answer; });
+    expect(result && result->outdated &&
+               result->headHex == "e99f32ae618732733d08510cc9c107af519d32b2" &&
+               transport.requests.size() == 2,
+           "a newer version on GitHub: refused before anything is sent");
+}
+
+// Open from GitHub: the versions of the branch, and a version's project from its archive.
+void testOpenFromGitHub()
+{
+    FakeTransport transport;
+    GitHubClient client(transport, QStringLiteral("Iv1.client"));
+    client.setToken(QStringLiteral("token"));
+    transport.answer(200, R"json([{"sha":"e99f32ae618732733d08510cc9c107af519d32b2",
+        "commit":{"message":"Save afm\n\n- drawing (frame 3)",
+                  "author":{"name":"Tester","date":"2026-12-21T20:00:00Z"}}}])json");
+    std::vector<GitHubClient::Commit> commits;
+    client.listCommits(QStringLiteral("author/afm"), QStringLiteral("main"),
+                       [&](std::vector<GitHubClient::Commit> answer, QString) {
+                           commits = std::move(answer);
+                       });
+    expect(commits.size() == 1 && commits[0].author == QStringLiteral("Tester") &&
+               commits[0].message.startsWith(QStringLiteral("Save afm")) &&
+               transport.requests[0].url.query() == QStringLiteral("sha=main&per_page=100"),
+           "the versions of the branch");
+    transport.answer(409, R"({"message":"Git Repository is empty."})");
+    QString error = QStringLiteral("none");
+    client.listCommits(QStringLiteral("author/new"), QStringLiteral("main"),
+                       [&](std::vector<GitHubClient::Commit> answer, QString message) {
+                           commits = std::move(answer);
+                           error = message;
+                       });
+    expect(commits.empty() && error.isEmpty(), "an empty repository has no versions");
+
+    // The archive as GitHub makes it: the files in a folder of the repository and commit.
+    QTemporaryDir folder;
+    const QString zipPath = folder.filePath(QStringLiteral("archive.zip"));
+    {
+        project::ZipWriter writer(zipPath.toStdString());
+        expect(writer.add("author-afm-e99f32a/manifest.json", "{}", 1) &&
+                   writer.add("author-afm-e99f32a/frames/a.bin", "frame", 1) &&
+                   writer.add("author-afm-e99f32a/README.md", "readme", 1) &&
+                   writer.finish(),
+               "an archive is written");
+    }
+    QFile file(zipPath);
+    expect(file.open(QIODevice::ReadOnly), "the archive is read");
+    const QByteArray zip = file.readAll();
+    transport.answer(200, zip);
+    QByteArray downloaded;
+    client.downloadArchive(QStringLiteral("author/afm"),
+                           "e99f32ae618732733d08510cc9c107af519d32b2",
+                           [&](QByteArray answer, QString) { downloaded = answer; });
+    expect(downloaded == zip && transport.requests.back().url.path() ==
+                                    QStringLiteral("/repos/author/afm/zipball/"
+                                                   "e99f32ae618732733d08510cc9c107af519d32b2"),
+           "a version downloaded as an archive");
+    const auto entries = app::projectEntriesOfArchive(downloaded, error);
+    expect(entries && entries->size() == 2 && entries->at("frames/a.bin") == "frame" &&
+               !entries->count("README.md"),
+           "the project's entries, without the folder and the other files: " +
+               error.toStdString());
+    expect(!app::projectEntriesOfArchive("no zip", error), "a download that is no archive");
 }
 
 }  // namespace
@@ -450,4 +527,5 @@ void runGitHubWidgetTests()
     testCertificateRequest();
     testGitObjects();
     testSaveToGitHub();
+    testOpenFromGitHub();
 }

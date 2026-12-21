@@ -504,6 +504,57 @@ void GitHubClient::commitFiles(const QString& repository,
         });
 }
 
+void GitHubClient::listCommits(const QString& repository,
+                               const QString& branch,
+                               std::function<void(std::vector<Commit>, QString error)> done)
+{
+    m_transport.send(
+        apiRequest("GET", QStringLiteral("/repos/%1/commits?sha=%2&per_page=100")
+                              .arg(encodedPath(repository),
+                                   QString::fromLatin1(QUrl::toPercentEncoding(branch)))),
+        [done = std::move(done)](const HttpReply& reply) {
+            // An empty repository has no commits; GitHub answers 409.
+            if (reply.status == 409) {
+                done({}, QString());
+                return;
+            }
+            if (reply.status != 200) {
+                done({}, errorOf(reply));
+                return;
+            }
+            std::vector<Commit> commits;
+            for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).array()) {
+                const QJsonObject item = value.toObject();
+                const QJsonObject commit = item.value(QStringLiteral("commit")).toObject();
+                const QJsonObject author = commit.value(QStringLiteral("author")).toObject();
+                Commit entry;
+                entry.sha = item.value(QStringLiteral("sha")).toString().toLatin1();
+                entry.message = commit.value(QStringLiteral("message")).toString();
+                entry.author = author.value(QStringLiteral("name")).toString();
+                entry.date = author.value(QStringLiteral("date")).toString();
+                commits.push_back(std::move(entry));
+            }
+            done(std::move(commits), QString());
+        });
+}
+
+void GitHubClient::downloadArchive(const QString& repository,
+                                   const QByteArray& commitHex,
+                                   std::function<void(QByteArray zip, QString error)> done)
+{
+    // GitHub answers with a redirect to the archive, which the transport follows.
+    m_transport.send(
+        apiRequest("GET", QStringLiteral("/repos/%1/zipball/%2")
+                              .arg(encodedPath(repository), QString::fromLatin1(commitHex))),
+        [done = std::move(done)](const HttpReply& reply) {
+            if (reply.status != 200) {
+                done(QByteArray(), errorOf(reply));
+                return;
+            }
+            done(reply.body, QString());
+        });
+}
+
 void GitHubClient::receivePack(const QString& repository,
                                const QByteArray& request,
                                std::function<void(QString error)> done)

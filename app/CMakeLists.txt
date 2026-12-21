@@ -37,6 +37,8 @@ add_library(colorizing_qt_v2_widgets STATIC
     dialogs/FrameSettingsDialog.h
     dialogs/AboutDialog.cpp
     dialogs/AboutDialog.h
+    dialogs/GitHubOpenDialog.cpp
+    dialogs/GitHubOpenDialog.h
     dialogs/GitHubSaveDialog.cpp
     dialogs/GitHubSaveDialog.h
     dialogs/HelperLineDialog.cpp

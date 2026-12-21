@@ -5,6 +5,8 @@
 
 #include <functional>
 #include <map>
+#include <optional>
+#include <string>
 
 #include "team/GitHub.h"
 #include "team/GitPush.h"
@@ -22,19 +24,33 @@ namespace colorizing::app {
 struct GitHubSaveResult {
     // Empty on success.
     QString error;
+    // The branch has a commit other than the one the project is based on: another computer
+    // committed meanwhile. Nothing was pushed; error says so.
+    bool outdated = false;
     // The new commit (hex); empty when nothing changed since the branch's commit.
     QByteArray commitHex;
+    // The branch's commit as it was found (hex; empty for a branch without one).
+    QByteArray headHex;
     QString branch;
 };
 
 // Pushes the files (entry name -> content) as a commit by the author with the message. The
-// client must be signed in.
+// client must be signed in. basedOn: the commit the project was last saved to or opened from
+// (hex); the push is refused (outdated) when the branch has another one, so that a version
+// another computer committed is not replaced unseen. Empty: on top of whatever the branch has.
 void saveToGitHub(GitHubClient& client,
                   const QString& repository,
                   std::map<QString, QByteArray> files,
                   GitAuthor author,
                   QString message,
+                  QByteArray basedOn,
                   std::function<void(GitHubSaveResult)> done);
+
+// The project's entries of a version downloaded from GitHub (downloadArchive()): the archive's
+// files of the project's layout (project::isProjectEntryName()), without the folder GitHub puts
+// them in. Nothing, with error set, for an archive that cannot be read or holds no project.
+[[nodiscard]] std::optional<std::map<std::string, std::string>> projectEntriesOfArchive(
+    const QByteArray& zip, QString& error);
 
 // The commit message: a first line, then the steps since the last save, the same steps in a
 // row once, at most `limit` of them.

@@ -2600,6 +2600,56 @@ Use Create %1 Frame.</source>
     </message>
 </context>
 <context>
+    <name>GitHubOpenDialog</name>
+    <message>
+        <source>Open from GitHub</source>
+        <translation>Von GitHub öffnen</translation>
+    </message>
+    <message>
+        <source>Opens a project saved to GitHub as an unpacked project on this computer. The newest version is the project as it was saved last; an older one restores the project as it was then, and the next save commits it as the newest.</source>
+        <translation>Öffnet ein auf GitHub gespeichertes Projekt als entpacktes Projekt auf diesem Computer. Die neueste Version ist das Projekt, wie es zuletzt gespeichert wurde; eine ältere stellt das Projekt wieder her, wie es damals war, und das nächste Speichern macht sie zur neuesten.</translation>
+    </message>
+    <message>
+        <source>Repository</source>
+        <translation>Repository</translation>
+    </message>
+    <message>
+        <source>owner/name</source>
+        <translation>besitzer/name</translation>
+    </message>
+    <message>
+        <source>Show Versions</source>
+        <translation>Versionen zeigen</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Öffnen</translation>
+    </message>
+    <message>
+        <source>Enter the repository as owner/name.</source>
+        <translation>Geben Sie das Repository als besitzer/name ein.</translation>
+    </message>
+    <message>
+        <source>Asking GitHub...</source>
+        <translation>GitHub wird gefragt...</translation>
+    </message>
+    <message>
+        <source>GitHub did not answer: %1</source>
+        <translation>GitHub hat nicht geantwortet: %1</translation>
+    </message>
+    <message>
+        <source>The repository has no versions yet.</source>
+        <translation>Das Repository hat noch keine Versionen.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n version(s); the first is the newest.</source>
+        <translation>
+            <numerusform>%n Version; sie ist die neueste.</numerusform>
+            <numerusform>%n Versionen; die erste ist die neueste.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>GitHubSaveDialog</name>
     <message>
         <source>Save to GitHub</source>
@@ -4647,6 +4697,14 @@ Use Create %1 Frame.</source>
         <translation>Ein als Ordner von Dateien gespeichertes Projekt öffnen</translation>
     </message>
     <message>
+        <source>Open from GitHub...</source>
+        <translation>Von GitHub öffnen...</translation>
+    </message>
+    <message>
+        <source>Open a project saved to GitHub, its newest version or an earlier one</source>
+        <translation>Ein auf GitHub gespeichertes Projekt öffnen, seine neueste Version oder eine frühere</translation>
+    </message>
+    <message>
         <source>Save to GitHub...</source>
         <translation>Auf GitHub speichern...</translation>
     </message>
@@ -5420,6 +5478,62 @@ Use Create %1 Frame.</source>
     <message>
         <source>Committing to %1 on GitHub...</source>
         <translation>Commit in %1 auf GitHub...</translation>
+    </message>
+    <message>
+        <source>Open from GitHub</source>
+        <translation>Von GitHub öffnen</translation>
+    </message>
+    <message>
+        <source>Open from GitHub: Folder for the Project</source>
+        <translation>Von GitHub öffnen: Ordner für das Projekt</translation>
+    </message>
+    <message>
+        <source>%1 is not empty. Its project files are replaced by the version from GitHub; other files in it stay.</source>
+        <translation>%1 ist nicht leer. Seine Projektdateien werden durch die Version von GitHub ersetzt; andere Dateien darin bleiben.</translation>
+    </message>
+    <message>
+        <source>Downloading %1 from GitHub...</source>
+        <translation>%1 wird von GitHub geladen...</translation>
+    </message>
+    <message>
+        <source>The project could not be opened from %1: %2</source>
+        <translation>Das Projekt konnte nicht aus %1 geöffnet werden: %2</translation>
+    </message>
+    <message>
+        <source>Restore the version %1 of %2</source>
+        <translation>Version %1 vom %2 wiederhergestellt</translation>
+    </message>
+    <message>
+        <source>Opened the version %1 from %2: save to make it the newest on GitHub</source>
+        <translation>Version %1 aus %2 geöffnet: Speichern macht sie zur neuesten auf GitHub</translation>
+    </message>
+    <message>
+        <source>Opened the newest version from %1</source>
+        <translation>Neueste Version aus %1 geöffnet</translation>
+    </message>
+    <message>
+        <source>Newer Version on GitHub</source>
+        <translation>Neuere Version auf GitHub</translation>
+    </message>
+    <message>
+        <source>%1 on GitHub has a newer version of this project: it was saved on another computer. Open it with File -&gt; Open from GitHub... before you change this one; a save of this one asks first.</source>
+        <translation>%1 auf GitHub hat eine neuere Version dieses Projekts: Sie wurde auf einem anderen Computer gespeichert. Öffnen Sie sie mit Datei -&gt; Von GitHub öffnen..., bevor Sie dieses ändern; ein Speichern dieses Projekts fragt zuerst.</translation>
+    </message>
+    <message>
+        <source>%1 on GitHub has a newer version of the project than the one it was opened from here: it was saved on another computer. The project is saved here, but not committed.</source>
+        <translation>%1 auf GitHub hat eine neuere Version des Projekts als die, aus der es hier geöffnet wurde: Sie wurde auf einem anderen Computer gespeichert. Das Projekt ist hier gespeichert, aber kein Commit gemacht.</translation>
+    </message>
+    <message>
+        <source>Commit it on top, and GitHub&apos;s newest version is this one (the other stays in the history), or open the newer one with File -&gt; Open from GitHub... and make the changes there.</source>
+        <translation>Committen Sie es darüber, dann ist diese Version die neueste auf GitHub (die andere bleibt im Verlauf), oder öffnen Sie die neuere mit Datei -&gt; Von GitHub öffnen... und machen Sie die Änderungen dort.</translation>
+    </message>
+    <message>
+        <source>Commit on Top</source>
+        <translation>Darüber committen</translation>
+    </message>
+    <message>
+        <source>Not Now</source>
+        <translation>Jetzt nicht</translation>
     </message>
     <message>
         <source>The project is saved here, but not committed to %1: %2</source>

@@ -164,12 +164,36 @@ Nothing has to be installed besides the editor: it sends the commit to GitHub it
   whether the project is saved as a file or as a folder. Other files of the repository (its
   `README`) stay as they are. A clone of it is an unpacked project the editor opens.
 - The repository and the choice are kept on this computer for the project; a project file
-  passed to someone else commits nowhere.
+  passed to someone else commits nowhere. On another computer, `Open from GitHub...` (below)
+  links the project to its repository again.
 - The project is always saved first; when the commit fails (no network, no access to the
   repository, or someone else pushed to it meanwhile), the editor says why and the project
   stays saved. A commit with no change is not made.
 - Signed out, `Save to GitHub...` asks to sign in first, and an automatic commit after `Save`
   is skipped with a note in the status bar.
+
+### Opening from GitHub, other computers and earlier versions
+
+`File -> Open from GitHub...` opens a project saved to GitHub on this computer, for example on
+a second computer, or after a version was lost here. Enter the repository (`owner/name`) and
+choose `Show Versions`: the list holds its versions, the commits of its default branch, newest
+first, with time, author and the first line of their message. Then choose the folder for the
+project: it is opened as an unpacked project and commits to the repository from then on. A
+folder of an earlier open takes the version: its project files are replaced, other files stay.
+
+- The newest version is the project as it was saved last.
+- An older version restores the project as it was then: it opens with unsaved changes, and the
+  next save commits it as the newest version, with `Restore the version ...` in its message.
+  The versions after it stay in the repository's history.
+
+The editor remembers which version of the repository the project on this computer is based on:
+
+- Opening a project whose repository has a newer version (saved on another computer meanwhile)
+  says so: open the newer one with `Open from GitHub...` before changing this one.
+- A commit is refused while the repository has a newer version than the project was based on,
+  so that the other computer's work is not replaced unseen. The project is saved here; the
+  editor asks whether to `Commit on Top` (this version becomes the newest, the other stays in
+  the history) or not now.
 
 ## Save behavior
 

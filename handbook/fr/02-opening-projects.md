@@ -6,7 +6,8 @@ manuel pour les détails.
 
 Utilisez `Fichier -> Ouvrir un projet...` et choisissez un fichier de projet (`.cdmd`), ou les
 fichiers d'un éditeur précédent : un `.cROM` ou un `.cRZ`. `Fichier -> Ouvrir un projet
-décompressé...` ouvre un projet enregistré comme dossier (voir « Enregistrer »).
+décompressé...` ouvre un projet enregistré comme dossier, `Fichier -> Ouvrir depuis GitHub...` un
+projet enregistré sur GitHub (voir « Enregistrer »).
 
 Chaque type de boîte de dialogue de fichier démarre dans le dossier depuis lequel ce type de
 fichier a été ouvert la dernière fois, même après un redémarrage : les projets, les dumps de

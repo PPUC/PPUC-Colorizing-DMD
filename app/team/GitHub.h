@@ -163,6 +163,22 @@ public:
                      const QByteArray& commitHex,
                      std::function<void(std::map<QString, QByteArray> blobs, QByteArray treeHex,
                                         bool truncated, QString error)> done);
+    // The branch's commits, newest first (the first 100): Open from GitHub's versions.
+    struct Commit {
+        QByteArray sha;
+        QString message;
+        QString author;
+        // ISO 8601, UTC.
+        QString date;
+    };
+    void listCommits(const QString& repository,
+                     const QString& branch,
+                     std::function<void(std::vector<Commit>, QString error)> done);
+    // The repository's files at the commit as one zip archive (GitHub's zipball: the files in
+    // a folder named after the repository and the commit).
+    void downloadArchive(const QString& repository,
+                         const QByteArray& commitHex,
+                         std::function<void(QByteArray zip, QString error)> done);
     // Sends a git-receive-pack request (receivePackRequest()); the error of its report.
     void receivePack(const QString& repository,
                      const QByteArray& request,
