@@ -1,11 +1,14 @@
 #pragma once
 
 #include <QCoreApplication>
+#include <QPoint>
+#include <QSize>
 #include <QString>
 #include <QStringList>
 #include <QWidget>
 
 #include <functional>
+#include <optional>
 #include <vector>
 
 class QFrame;
@@ -16,7 +19,9 @@ class QVBoxLayout;
 
 namespace colorizing::app {
 
+class SectionDragPreview;
 class SectionResizeHandle;
+class SectionWindow;
 
 // Sections one below the other, each with a header that opens and closes it, any number open
 // at a time (as the trays of SketchUp). The open sections share the height below the headers,
@@ -35,6 +40,13 @@ class SectionResizeHandle;
 // under the state key as well. An index is a section's place as added and stays it; only the
 // order shown changes. Hidden by the author and hidden by setSectionHidden() are separate: a
 // section shows when neither hides it.
+//
+// A section can float: dropped outside the main window (or by the header's context menu) it gets
+// a window of its own (SectionWindow), on any screen, with its header and content; the sidebar
+// then has nothing of it. It keeps its place in the order, its index and all calls: it counts as
+// open, and its window hides while the section is hidden, and with the stack (the main window).
+// Dragging its header back over the stack, closing its window or the context menu puts it back.
+// Which sections float is kept in QSettings, and each window's geometry (WindowGeometry.h).
 class SectionStack final : public QWidget {
     Q_DECLARE_TR_FUNCTIONS(SectionStack)
 
@@ -76,6 +88,17 @@ public:
     void moveSection(int index, int position);
     // The order the sections were added in, and every optional section shown again.
     void resetArrangement();
+    // The section in a window of its own, at the place it last had one; at first beside its
+    // place in the stack.
+    void floatSection(int index);
+    // The same with the window's top left corner there.
+    void floatSectionAt(int index, const QPoint& topLeft);
+    [[nodiscard]] bool isSectionFloating(int index) const;
+    [[nodiscard]] bool isAnySectionFloating() const;
+    // Back into the stack, open: at its place in the order, or at the given one.
+    void dockSection(int index);
+    void dockSection(int index, int position);
+    void dockAllSections();
     // The headers' context menu, for tests: its entries' texts.
     [[nodiscard]] QStringList contextMenuEntries(int index) const;
     // The section's share of the height among the open ones (100 each at first).
@@ -97,6 +120,12 @@ public:
 
     // After the current section changed.
     std::function<void(int index)> onCurrentChanged;
+    // After a section got a window of its own or came back.
+    std::function<void()> onFloatingChanged;
+
+protected:
+    void showEvent(QShowEvent* event) override;
+    void hideEvent(QHideEvent* event) override;
 
 private:
     struct Section {
@@ -107,7 +136,12 @@ private:
         QScrollArea* frame = nullptr;
         SectionResizeHandle* handle = nullptr;
         QLabel* badge = nullptr;
+        // Puts a floating section back; shown in its header while it floats.
+        QToolButton* dockButton = nullptr;
+        // While the section floats.
+        SectionWindow* window = nullptr;
         int badgeCount = 0;
+        QString badgeToolTip{};
         int weight = kDefaultWeight;
         bool hidden = false;
         bool optional = false;
@@ -116,11 +150,30 @@ private:
     static constexpr int kDefaultWeight = 100;
     // The smallest height a section is resized to.
     static constexpr int kMinimumHeight = 40;
-    // Open and not hidden: it has a share of the height.
+    // Open, not hidden and not floating: it has a share of the height.
     [[nodiscard]] bool isSectionShown(int index) const;
     // Hidden by the editor or by the author.
     [[nodiscard]] bool isSectionOutOfView(int index) const;
     void applyVisibility(int index);
+    // The header's tool tip: what waits in the section, or how to handle the header.
+    void updateHeaderToolTip(int index);
+    void floatSectionTo(int index, std::optional<QPoint> topLeft);
+    // Moves the header and the content into a new window, not shown yet.
+    void createWindow(int index);
+    void updateWindows();
+    // A header dragged: over the stack the line shows where the section goes; outside the main
+    // window a preview shows where its window opens. A floating section's window follows.
+    void dragTo(int index, const QPoint& globalPos);
+    void drop(int index, const QPoint& globalPos);
+    void endDrag(int index);
+    void showDropLine(int globalY);
+    [[nodiscard]] bool isOverStack(const QPoint& globalPos) const;
+    [[nodiscard]] bool isOutsideMainWindow(const QPoint& globalPos) const;
+    // The size of the window the section would get.
+    [[nodiscard]] QSize windowSize(int index) const;
+    // Its top left corner for the mouse there, dragging the header.
+    [[nodiscard]] QPoint windowPosition(const QPoint& globalPos) const;
+    [[nodiscard]] QString windowKey(int index) const;
     // The layout in the order shown; the section's place in it.
     void relayout();
     [[nodiscard]] int positionOf(int index) const;
@@ -143,7 +196,12 @@ private:
     QFrame* m_dropLine = nullptr;
     int m_dragIndex = -1;
     bool m_dragging = false;
-    int m_pressY = 0;
+    QPoint m_pressPos;
+    // The mouse in the dragged header, from its top left corner.
+    QPoint m_grabOffset;
+    // The size of the window the dragged section would get.
+    QSize m_dragSize;
+    SectionDragPreview* m_dragPreview = nullptr;
     int m_current = -1;
     QString m_stateKey;
 };

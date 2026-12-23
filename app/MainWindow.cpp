@@ -1302,6 +1302,15 @@ void MainWindow::createActions()
     });
     applyHelperLinesShown();
 
+    m_dockSectionsAction = withShortcutId(
+        viewMenu->addAction(tr("Put &All Sections Back")), "put-all-sections-back");
+    m_dockSectionsAction->setToolTip(
+        tr("Put every section that has a window of its own back into its sidebar"));
+    connect(m_dockSectionsAction, &QAction::triggered, this, [this]() {
+        m_leftBrowserTabs->dockAllSections();
+        m_inspectorSections->dockAllSections();
+    });
+
     m_runtimeViewAction = withShortcutId(viewMenu->addAction(tr("&Runtime View")), "runtime-view");
     // What the toolbar button of the action shows.
     m_runtimeViewAction->setIconText(tr("Runtime"));
@@ -2357,6 +2366,13 @@ void MainWindow::createCentralView()
     inspectorTabs->restoreOpenSections(QStringLiteral("inspector"), {QStringLiteral("Frame")});
     updateTeamSection();
     inspector->setMinimumWidth(200);
+    const auto updateDockAction = [this]() {
+        m_dockSectionsAction->setEnabled(m_leftBrowserTabs->isAnySectionFloating() ||
+                                         m_inspectorSections->isAnySectionFloating());
+    };
+    m_leftBrowserTabs->onFloatingChanged = updateDockAction;
+    m_inspectorSections->onFloatingChanged = updateDockAction;
+    updateDockAction();
     // The two sidebars can be made wider or narrower; their widths are kept.
     auto* contentSplitter = new QSplitter(Qt::Horizontal, central);
     contentSplitter->setChildrenCollapsible(false);
@@ -11922,6 +11938,12 @@ bool MainWindow::handleNonBlackKey(QObject* watched, QEvent* event)
 
 bool MainWindow::eventFilter(QObject* watched, QEvent* event)
 {
+    // The main window closes first and may refuse: the sections' windows stay with it.
+    if (event->type() == QEvent::Quit && watched == QApplication::instance() &&
+        !closeMainWindowToQuit(this)) {
+        event->ignore();
+        return true;
+    }
     // Space held over the canvas moves the shown part with the mouse, as in image editors.
     if (watched->isWidgetType() && handleSpacePanning(event)) {
         return true;

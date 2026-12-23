@@ -7226,6 +7226,14 @@ Use Create %1 Frame.</source>
         <translation>Zu einer früher auf GitHub gespeicherten Version des Projekts zurückkehren</translation>
     </message>
     <message>
+        <source>Put &amp;All Sections Back</source>
+        <translation>&amp;Alle Bereiche zurückholen</translation>
+    </message>
+    <message>
+        <source>Put every section that has a window of its own back into its sidebar</source>
+        <translation>Jeden Bereich mit eigenem Fenster zurück in seine Seitenleiste holen</translation>
+    </message>
+    <message>
         <source>Save Unpacked Project As: Folder</source>
         <translation>Entpacktes Projekt speichern unter: Ordner</translation>
     </message>
@@ -9658,7 +9666,23 @@ Malen Sie sein Bild nur in den schlichten Originalfarben (den %3 Farben eines un
     </message>
     <message>
         <source>Click to open or close; drag to move; right-click to arrange the sections</source>
-        <translation>Klicken zum Öffnen oder Schließen; ziehen zum Verschieben; Rechtsklick zum Anordnen der Bereiche</translation>
+        <translation type="vanished">Klicken zum Öffnen oder Schließen; ziehen zum Verschieben; Rechtsklick zum Anordnen der Bereiche</translation>
+    </message>
+    <message>
+        <source>Put the section back into the sidebar</source>
+        <translation>Den Bereich zurück in die Seitenleiste holen</translation>
+    </message>
+    <message>
+        <source>Drag to move the window, or back onto the sidebar; right-click for more</source>
+        <translation>Ziehen verschiebt das Fenster, auf die Seitenleiste gezogen kommt der Bereich zurück; Rechtsklick für mehr</translation>
+    </message>
+    <message>
+        <source>Click to open or close; drag to move, or out of the main window for a window of its own; right-click to arrange the sections</source>
+        <translation>Klicken zum Öffnen oder Schließen; ziehen zum Verschieben, aus dem Hauptfenster heraus für ein eigenes Fenster; Rechtsklick zum Anordnen der Bereiche</translation>
+    </message>
+    <message>
+        <source>Put Back Into the Sidebar</source>
+        <translation>Zurück in die Seitenleiste</translation>
     </message>
     <message>
         <source>Move Up</source>
@@ -9667,6 +9691,10 @@ Malen Sie sein Bild nur in den schlichten Originalfarben (den %3 Farben eines un
     <message>
         <source>Move Down</source>
         <translation>Nach unten</translation>
+    </message>
+    <message>
+        <source>Open in Its Own Window</source>
+        <translation>In eigenem Fenster öffnen</translation>
     </message>
     <message>
         <source>Hide %1</source>
@@ -9681,8 +9709,12 @@ Malen Sie sein Bild nur in den schlichten Originalfarben (den %3 Farben eines un
         <translation>Bereiche zurücksetzen</translation>
     </message>
     <message>
+        <source>The first order, every section shown and in the sidebar</source>
+        <translation>Die ursprüngliche Reihenfolge, alle Bereiche sichtbar und in der Seitenleiste</translation>
+    </message>
+    <message>
         <source>The first order, every section shown</source>
-        <translation>Die ursprüngliche Reihenfolge, alle Bereiche sichtbar</translation>
+        <translation type="vanished">Die ursprüngliche Reihenfolge, alle Bereiche sichtbar</translation>
     </message>
 </context>
 <context>

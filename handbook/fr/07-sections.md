@@ -27,8 +27,9 @@ prochain démarrage :
 - Faites glisser l'en-tête d'une section vers le haut ou le bas pour déplacer la section ; une
   ligne indique où elle va. Le glissement ne l'ouvre ni ne la ferme.
 - Un clic droit sur un en-tête propose `Monter` et `Descendre` (au-delà des sections affichées),
-  `Masquer ...` pour une section facultative, `Afficher ...` pour chaque section que vous avez
-  masquée, et `Rétablir les sections` (l'ordre initial, toutes les sections affichées).
+  `Ouvrir dans sa propre fenêtre` (voir plus bas), `Masquer ...` pour une section facultative,
+  `Afficher ...` pour chaque section que vous avez masquée, et `Rétablir les sections` (l'ordre
+  initial, toutes les sections affichées et dans la barre latérale).
 - Sont facultatives les sections que toutes les colorisations n'utilisent pas : à gauche
   `Scènes` et `Effets lumineux`, à droite `Actions rapides`, `Rotations de couleurs`,
   `Jeux de couleurs`, `Lignes d'aide`, `Lumières de haut-parleur` et `Effet lumineux`. Une
@@ -42,6 +43,29 @@ les modes du canevas) ; une section s'affiche quand ni vous ni l'éditeur ne la 
 
 Les deux colonnes peuvent être élargies ou rétrécies en faisant glisser leur bord à côté du
 canevas ; les largeurs sont conservées pour le prochain démarrage.
+
+## Des sections dans leur propre fenêtre
+
+Une section peut quitter sa colonne pour une fenêtre à elle, par exemple sur un second écran :
+
+- Faites glisser son en-tête hors de la fenêtre principale. Un aperçu indique où la fenêtre
+  s'ouvrira ; elle s'ouvre là où vous relâchez. Quand la fenêtre principale remplit l'écran,
+  faites un clic droit sur l'en-tête et choisissez `Ouvrir dans sa propre fenêtre`.
+- Faites glisser l'en-tête, en haut de la fenêtre, pour déplacer la fenêtre, et un bord ou un coin
+  pour la redimensionner. Une telle section est toujours ouverte.
+- Pour remettre la section, faites glisser son en-tête sur la colonne d'où elle vient : la fenêtre
+  devient translucide et une ligne indique où va la section. Le bouton de fermeture de l'en-tête,
+  la fermeture de la fenêtre et `Remettre dans la barre latérale` (clic droit sur l'en-tête) la
+  remettent à son ancienne place.
+- `Affichage -> Remettre toutes les sections` remet toutes les sections des deux colonnes.
+
+Les raccourcis des menus, y compris l'annulation, fonctionnent dans ces fenêtres comme dans la
+fenêtre principale. Une fenêtre se masque tant que le canevas affiché n'a pas l'usage de sa section,
+et toutes se ferment avec la fenêtre principale. Le démarrage suivant les rouvre là où elles
+étaient ; une fenêtre dont l'écran a disparu vient sur un écran présent. Sous macOS, elles sont
+masquées tant qu'une autre application est active. Sous Linux avec Wayland, c'est le système qui
+décide où une fenêtre s'ouvre, et une section se remet avec le bouton de fermeture ou le menu, pas
+en la faisant glisser.
 
 ## Actions rapides
 

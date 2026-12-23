@@ -893,6 +893,8 @@ private:
     PupTesterWindow* m_pupTesterWindow = nullptr;
     QAction* m_runtimeViewAction = nullptr;
     QAction* m_helperLinesShownAction = nullptr;
+    // Puts the sections with a window of their own back; enabled while there are any.
+    QAction* m_dockSectionsAction = nullptr;
     QAction* m_runtimeRows32Action = nullptr;
     QAction* m_runtimeRows64Action = nullptr;
     QMenu* m_recentProjectsMenu = nullptr;

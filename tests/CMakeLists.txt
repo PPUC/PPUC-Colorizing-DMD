@@ -98,6 +98,7 @@ if(TARGET colorizing_qt_v2_widgets)
         DumpImportWidgetTests.cpp
         DynamicZoneWidgetTests.cpp
         QuickActionsWidgetTests.cpp
+        FloatingSectionsWidgetTests.cpp
         EditorMatchesRuntimeTests.cpp
         FramePreviewWidgetRenderTests.cpp
         FrameTesterWidgetTests.cpp
@@ -117,9 +118,12 @@ if(TARGET colorizing_qt_v2_widgets)
     VideoClipWidgetTests.cpp
     )
 
+    # Qt Test, a part of Qt Base, types the keys that shortcuts are tested with.
+    find_package(Qt6 REQUIRED COMPONENTS Test)
     target_link_libraries(colorizing_qt_v2_widget_tests
         PRIVATE
             colorizing_qt_v2_widgets
+            Qt6::Test
         )
 
     colorizing_qt_v2_enable_test_warnings(colorizing_qt_v2_widget_tests)

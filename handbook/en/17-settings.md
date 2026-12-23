@@ -61,5 +61,5 @@ version when you report a problem.
 Without a dialog the editor keeps more for the next start: the size and place of its window
 (maximized or not) and of the Handbook, the Frame Tester, the PuP Tester, the plugin log, the
 Images window and the dump import, the widths of the sidebars, which sections are open, their
-order and those hidden (see "Sections"). A window whose screen is gone opens on one that is
-there.
+order, those hidden and those in their own windows (see "Sections"). A window whose screen is gone
+opens on one that is there.

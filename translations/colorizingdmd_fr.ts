@@ -7226,6 +7226,14 @@ Utiliser Créer la frame %1.</translation>
         <translation>Revenir à une version du projet enregistrée auparavant sur GitHub</translation>
     </message>
     <message>
+        <source>Put &amp;All Sections Back</source>
+        <translation>&amp;Remettre toutes les sections</translation>
+    </message>
+    <message>
+        <source>Put every section that has a window of its own back into its sidebar</source>
+        <translation>Remettre dans sa barre latérale chaque section qui a sa propre fenêtre</translation>
+    </message>
+    <message>
         <source>Save Unpacked Project As: Folder</source>
         <translation>Enregistrer le projet décompressé sous : dossier</translation>
     </message>
@@ -9658,7 +9666,23 @@ Peignez son image uniquement dans les couleurs originales simples (les %3 couleu
     </message>
     <message>
         <source>Click to open or close; drag to move; right-click to arrange the sections</source>
-        <translation>Cliquer pour ouvrir ou fermer ; glisser pour déplacer ; clic droit pour organiser les sections</translation>
+        <translation type="vanished">Cliquer pour ouvrir ou fermer ; glisser pour déplacer ; clic droit pour organiser les sections</translation>
+    </message>
+    <message>
+        <source>Put the section back into the sidebar</source>
+        <translation>Remettre la section dans la barre latérale</translation>
+    </message>
+    <message>
+        <source>Drag to move the window, or back onto the sidebar; right-click for more</source>
+        <translation>Glisser pour déplacer la fenêtre, ou pour revenir sur la barre latérale ; clic droit pour plus d&apos;options</translation>
+    </message>
+    <message>
+        <source>Click to open or close; drag to move, or out of the main window for a window of its own; right-click to arrange the sections</source>
+        <translation>Cliquer pour ouvrir ou fermer ; glisser pour déplacer, ou hors de la fenêtre principale pour une fenêtre à part ; clic droit pour organiser les sections</translation>
+    </message>
+    <message>
+        <source>Put Back Into the Sidebar</source>
+        <translation>Remettre dans la barre latérale</translation>
     </message>
     <message>
         <source>Move Up</source>
@@ -9667,6 +9691,10 @@ Peignez son image uniquement dans les couleurs originales simples (les %3 couleu
     <message>
         <source>Move Down</source>
         <translation>Descendre</translation>
+    </message>
+    <message>
+        <source>Open in Its Own Window</source>
+        <translation>Ouvrir dans sa propre fenêtre</translation>
     </message>
     <message>
         <source>Hide %1</source>
@@ -9681,8 +9709,12 @@ Peignez son image uniquement dans les couleurs originales simples (les %3 couleu
         <translation>Rétablir les sections</translation>
     </message>
     <message>
+        <source>The first order, every section shown and in the sidebar</source>
+        <translation>L&apos;ordre d&apos;origine, toutes les sections affichées et dans la barre latérale</translation>
+    </message>
+    <message>
         <source>The first order, every section shown</source>
-        <translation>L&apos;ordre d&apos;origine, toutes les sections affichées</translation>
+        <translation type="vanished">L&apos;ordre d&apos;origine, toutes les sections affichées</translation>
     </message>
 </context>
 <context>

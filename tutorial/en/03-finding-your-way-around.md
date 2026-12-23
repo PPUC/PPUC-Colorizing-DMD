@@ -11,7 +11,8 @@
 - **The Inspector**, on the right: sections for the current frame (`Frame`, `Comparison Mask`,
   `Background`, `Sprite`, `Dynamic Sets`, `Palette`, `Color Rotations`, `Color Sets`). A click on
   a header opens or closes a section; several can be open at once. `Quick Actions`, the first,
-  holds the menu entries you use most as buttons; `Choose...` there picks them.
+  holds the menu entries you use most as buttons; `Choose...` there picks them. With a second
+  monitor, drag a section's header out of the main window: it gets a window of its own.
 - **The toolbar**: the drawing tools, the four favorite colors and the draw color, the modes
   (`SD`, `HD`, `Mask`, `Dynamic`, `Background`), playback and the `Runtime` switch.
 - **The row of edit colors** under the toolbar: one color per shade of the original.

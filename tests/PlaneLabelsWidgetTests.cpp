@@ -1106,7 +1106,8 @@ void testSectionStackArrangement()
         stack.resize(240, 400);
         stack.show();
         QApplication::processEvents();
-        const QList<QToolButton*> headers = stack.findChildren<QToolButton*>();
+        const QList<QToolButton*> headers =
+            stack.findChildren<QToolButton*>(Qt::FindDirectChildrenOnly);
         QToolButton* a = headers[0];
         QToolButton* b = headers[1];
         const bool bOpen = stack.isSectionOpen(1);

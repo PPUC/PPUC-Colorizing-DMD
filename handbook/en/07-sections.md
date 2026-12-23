@@ -22,9 +22,9 @@ Each column can be arranged to your needs, and the arrangement is kept for the n
 
 - Drag a section's header up or down to move the section; a line shows where it goes. Dragging
   does not open or close it.
-- Right-click a header for `Move Up` and `Move Down` (past the sections shown), `Hide ...` for an
-  optional section, `Show ...` for every section you have hidden, and `Restore the Sections`
-  (the first order, every section shown).
+- Right-click a header for `Move Up` and `Move Down` (past the sections shown), `Open in Its Own
+  Window` (see below), `Hide ...` for an optional section, `Show ...` for every section you have
+  hidden, and `Restore the Sections` (the first order, every section shown and in the sidebar).
 - Optional are the sections not every colorization uses: on the left `Scenes` and `Light Effects`,
   on the right `Quick Actions`, `Color Rotations`, `Color Sets`, `Helper Lines`, `Speaker Lights`
   and `Light Effect`. A hidden section stays hidden whatever the canvas shows; its content is
@@ -38,6 +38,27 @@ modes); a section shows when neither you nor the editor hides it.
 
 Both columns can be made wider or narrower by dragging their edge next to the canvas; the widths
 are kept for the next start.
+
+## Sections in their own windows
+
+A section can leave its column for a window of its own, for example on a second monitor:
+
+- Drag its header out of the main window. A preview shows where the window will open; it opens
+  where you let go. When the main window fills the screen, right-click the header and choose
+  `Open in Its Own Window`.
+- Drag the header, at the top of the window, to move the window, and an edge or a corner to
+  resize it. Such a section is always open.
+- To put the section back, drag its header onto the column it came from: the window turns
+  translucent and a line shows where the section goes. The close button in the header, closing the
+  window and `Put Back Into the Sidebar` (right-click the header) put it back at its old place.
+- `View -> Put All Sections Back` puts back all sections of both columns.
+
+The menu shortcuts, undo included, work in these windows as in the main window. A window hides
+while the canvas shown has no use for its section, and all of them close with the main window. The
+next start opens them again where they were; a window whose monitor is gone comes to one that is
+there. On macOS they are hidden while another application is active. On Linux with Wayland the
+system decides where a window opens, and a section goes back with the close button or the menu, not
+by dragging.
 
 ## Quick Actions
 

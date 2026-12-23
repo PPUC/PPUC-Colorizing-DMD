@@ -15,7 +15,8 @@
   `Rotations de couleurs`, `Jeux de couleurs`). Un clic sur un en-tête ouvre ou ferme une
   section ; plusieurs peuvent être ouvertes à la fois. `Actions rapides`, la première, contient
   sous forme de boutons les entrées de menu que vous utilisez le plus ; `Choisir...` y permet de
-  les choisir.
+  les choisir. Avec un second écran, faites glisser l'en-tête d'une section hors de la fenêtre
+  principale : elle obtient sa propre fenêtre.
 - **La barre d'outils** : les outils de dessin, les quatre couleurs favorites et la couleur de
   dessin, les modes (`SD`, `HD`, `Masque`, `Dynamique`, `Arrière-plan`), la lecture et le
   commutateur `Runtime`.

@@ -235,6 +235,13 @@ behaviour reference; what changed when, and why, is in the git history (commit m
   (`SameFramesPanel` is the lower part of the `Mask` page), `panels/RecordListPage` (a list of
   the left browser with `New` and `Delete` above it), `dialogs/DumpImportDialog` and
   `dialogs/ColorPickerDialog`.
+- **Sidebars:** two `SectionStack`s. A section can float in a `SectionWindow` (header and
+  content move there; index, order and calls stay the stack's): a frameless `Qt::Tool` window
+  whose title bar is the section's header, because no platform tells a window where a drag by the
+  system's title bar ends, and because Qt then lets the main window's shortcuts work in it. A
+  section goes back to its own sidebar only. The quit event closes the main window first
+  (`closeMainWindowToQuit()`), so a refused quit leaves the windows. Not tried yet: a second
+  monitor, Windows, X11 and Wayland (there no dragging back, `startSystemMove()`).
 - `tests/`: core test executable, widget test executable, `colorizing_qt_v2_roundtrip`
   (loads a real project; the cROM of format version 1 written, read back and written again must
   be byte-identical) and

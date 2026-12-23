@@ -105,7 +105,9 @@ add_library(colorizing_qt_v2_widgets STATIC
     PlaneLabels.h
     RuntimeView.cpp
     SectionStack.cpp
+    SectionWindow.cpp
     SectionStack.h
+    SectionWindow.h
     RuntimeView.h
     panels/HelperLinesPanel.cpp
     panels/HelperLinesPanel.h

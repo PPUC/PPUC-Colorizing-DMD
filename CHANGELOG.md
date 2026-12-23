@@ -23,6 +23,9 @@ tagged; the changes since the last tag are listed under *Next version*.
   or an earlier one to restore; `File -> Restore an Earlier Version...` goes back to an earlier
   version of the open project. The editor says when another computer saved a newer version,
   and asks before a commit would replace it.
+- A section of the sidebars can have a window of its own, also on a second monitor: drag its
+  header out of the main window, and back onto the sidebar to put it back. `View -> Put All
+  Sections Back` puts all of them back.
 
 ## 4.0.0
 
