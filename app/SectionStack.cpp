@@ -26,6 +26,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <utility>
 
 namespace colorizing::app {
 
@@ -145,9 +146,18 @@ SectionStack::SectionStack(QWidget* parent)
 
 SectionStack::~SectionStack()
 {
-    if (m_board) {
-        m_board->removeStack(this);
-        leaveBoard();
+    if (!m_board) {
+        return;
+    }
+    m_board->removeStack(this);
+    // The sections on the board go with their tiles. They must not come back here first: the
+    // main window is being destroyed around the stack, and a widget from another window that
+    // gets a parent in it now joins a half destroyed window (Qt 6.4 crashes on that).
+    for (Section& section : m_sections) {
+        if (section.tile) {
+            m_board->removeTile(section.tile);
+            delete std::exchange(section.tile, nullptr);
+        }
     }
 }
 
