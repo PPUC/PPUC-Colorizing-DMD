@@ -5424,6 +5424,18 @@ Utiliser Créer la frame %1.</translation>
         <translation>Original</translation>
     </message>
     <message>
+        <source>Sections &amp;Window</source>
+        <translation>&amp;Fenêtre des sections</translation>
+    </message>
+    <message>
+        <source>A second window to arrange sections on, for example on another monitor; closing it puts its sections back into their sidebars</source>
+        <translation>Une seconde fenêtre où disposer des sections, par exemple sur un autre écran ; la fermer remet ses sections dans leurs barres latérales</translation>
+    </message>
+    <message>
+        <source>Put every section that has a window of its own or is on the sections window back into its sidebar</source>
+        <translation>Remettre dans sa barre latérale chaque section qui a sa propre fenêtre ou se trouve dans la fenêtre des sections</translation>
+    </message>
+    <message>
         <source>%1: %2, %3</source>
         <translation>%1 : %2, %3</translation>
     </message>
@@ -7251,7 +7263,7 @@ Utiliser Créer la frame %1.</translation>
     </message>
     <message>
         <source>Put every section that has a window of its own back into its sidebar</source>
-        <translation>Remettre dans sa barre latérale chaque section qui a sa propre fenêtre</translation>
+        <translation type="vanished">Remettre dans sa barre latérale chaque section qui a sa propre fenêtre</translation>
     </message>
     <message>
         <source>Save Unpacked Project As: Folder</source>
@@ -9656,6 +9668,17 @@ Peignez son image uniquement dans les couleurs originales simples (les %3 couleu
     </message>
 </context>
 <context>
+    <name>SectionBoard</name>
+    <message>
+        <source>Drag sections here by their headers, or right-click a header and choose Move to the Sections Window</source>
+        <translation>Glissez des sections ici par leur en-tête, ou faites un clic droit sur un en-tête et choisissez « Déplacer dans la fenêtre des sections »</translation>
+    </message>
+    <message>
+        <source>Sections</source>
+        <translation>Sections</translation>
+    </message>
+</context>
+<context>
     <name>SectionOrderDialog</name>
     <message>
         <source>Order Sections</source>
@@ -9697,6 +9720,10 @@ Peignez son image uniquement dans les couleurs originales simples (les %3 couleu
         <translation>Glisser pour déplacer la fenêtre, ou pour revenir sur la barre latérale ; clic droit pour plus d&apos;options</translation>
     </message>
     <message>
+        <source>Drag to move the section, back onto its sidebar, or elsewhere for a window of its own; right-click for more</source>
+        <translation>Glisser pour déplacer la section, pour la remettre sur sa barre latérale, ou ailleurs pour une fenêtre à elle ; clic droit pour plus d&apos;options</translation>
+    </message>
+    <message>
         <source>Click to open or close; drag to move, or out of the main window for a window of its own; right-click to arrange the sections</source>
         <translation>Cliquer pour ouvrir ou fermer ; glisser pour déplacer, ou hors de la fenêtre principale pour une fenêtre à part ; clic droit pour organiser les sections</translation>
     </message>
@@ -9715,6 +9742,10 @@ Peignez son image uniquement dans les couleurs originales simples (les %3 couleu
     <message>
         <source>Open in Its Own Window</source>
         <translation>Ouvrir dans sa propre fenêtre</translation>
+    </message>
+    <message>
+        <source>Move to the Sections Window</source>
+        <translation>Déplacer dans la fenêtre des sections</translation>
     </message>
     <message>
         <source>Hide %1</source>

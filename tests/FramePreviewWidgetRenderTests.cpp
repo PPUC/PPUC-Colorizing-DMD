@@ -4871,6 +4871,7 @@ void runDumpImportWidgetTests();
 void runDynamicZoneWidgetTests();
 void runQuickActionsWidgetTests();
 void runFloatingSectionsWidgetTests();
+void runSectionBoardWidgetTests();
 void runEditorMatchesRuntimeTests();
 void runFrameTesterWidgetTests();
 void runFrameSettingsWidgetTests();
@@ -4983,6 +4984,7 @@ int main(int argc, char* argv[])
     runDynamicZoneWidgetTests();
     runQuickActionsWidgetTests();
     runFloatingSectionsWidgetTests();
+    runSectionBoardWidgetTests();
     runAppHelpersWidgetTests();
     runShortcutsWidgetTests();
     runColorWidgetTests();

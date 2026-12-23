@@ -1,6 +1,7 @@
 #include "SectionStack.h"
 
 #include "Appearance.h"
+#include "SectionBoard.h"
 #include "SectionWindow.h"
 #include "WindowGeometry.h"
 
@@ -142,6 +143,30 @@ SectionStack::SectionStack(QWidget* parent)
     });
 }
 
+SectionStack::~SectionStack()
+{
+    if (m_board) {
+        m_board->removeStack(this);
+        leaveBoard();
+    }
+}
+
+void SectionStack::setBoard(SectionBoard* board)
+{
+    m_board = board;
+    board->addStack(this);
+}
+
+void SectionStack::leaveBoard()
+{
+    for (int index = 0; index < count(); ++index) {
+        if (isSectionOnBoard(index)) {
+            takeOut(index);
+        }
+    }
+    m_board = nullptr;
+}
+
 int SectionStack::addTab(QWidget* content, const QString& key, const QString& title)
 {
     const int index = count();
@@ -228,8 +253,8 @@ int SectionStack::addTab(QWidget* content, const QString& key, const QString& ti
     connect(header, &QToolButton::toggled, this, [this, content](bool open) {
         const int position = indexOf(content);
         Section& section = m_sections[static_cast<std::size_t>(position)];
-        if (section.window) {
-            // A floating section is always open.
+        if (section.isOut()) {
+            // Always open.
             if (!open) {
                 section.header->setChecked(true);
             }
@@ -292,6 +317,10 @@ void SectionStack::updateHeaderToolTip(int index)
     } else if (section.window) {
         section.header->setToolTip(
             tr("Drag to move the window, or back onto the sidebar; right-click for more"));
+    } else if (section.tile) {
+        section.header->setToolTip(
+            tr("Drag to move the section, back onto its sidebar, or elsewhere for a window of its "
+               "own; right-click for more"));
     } else {
         section.header->setToolTip(
             tr("Click to open or close; drag to move, or out of the main window for a window of "
@@ -343,7 +372,7 @@ void SectionStack::relayout()
     }
     for (int index : m_order) {
         const Section& section = m_sections[static_cast<std::size_t>(index)];
-        if (section.window) {
+        if (section.isOut()) {
             continue;
         }
         m_layout->addWidget(section.header);
@@ -437,6 +466,12 @@ void SectionStack::applyVisibility(int index)
 {
     Section& section = m_sections[static_cast<std::size_t>(index)];
     const bool outOfView = isSectionOutOfView(index);
+    if (section.tile) {
+        // The place of a section the author hides is free for others; one the canvas has no use
+        // for comes back to its own.
+        m_board->setTileShown(section.tile, !outOfView, !section.hiddenByAuthor);
+        return;
+    }
     if (section.window) {
         // The window as a whole; what is in it stays shown.
         const bool shown = !outOfView && isVisible();
@@ -455,10 +490,16 @@ void SectionStack::applyVisibility(int index)
 QStringList SectionStack::contextMenuEntries(int index) const
 {
     QStringList entries;
-    if (isSectionFloating(index)) {
+    if (m_sections[static_cast<std::size_t>(index)].isOut()) {
         entries << tr("Put Back Into the Sidebar");
     } else {
-        entries << tr("Move Up") << tr("Move Down") << tr("Open in Its Own Window");
+        entries << tr("Move Up") << tr("Move Down");
+    }
+    if (!isSectionFloating(index)) {
+        entries << tr("Open in Its Own Window");
+    }
+    if (m_board && !isSectionOnBoard(index)) {
+        entries << tr("Move to the Sections Window");
     }
     if (isSectionOptional(index)) {
         entries << tr("Hide %1").arg(title(index));
@@ -478,9 +519,10 @@ void SectionStack::showContextMenu(int index, const QPoint& globalPos)
         return;
     }
     // Up and down past the sections in view: those the editor hides for this canvas and those
-    // in a window of their own are passed over.
+    // that are not in the stack are passed over.
     const auto isInView = [this](int other) {
-        return !isSectionOutOfView(other) && !isSectionFloating(other);
+        return !isSectionOutOfView(other) &&
+               !m_sections[static_cast<std::size_t>(other)].isOut();
     };
     const int position = positionOf(index);
     int previous = -1;
@@ -496,7 +538,7 @@ void SectionStack::showContextMenu(int index, const QPoint& globalPos)
         }
     }
     QMenu menu(this);
-    if (isSectionFloating(index)) {
+    if (m_sections[static_cast<std::size_t>(index)].isOut()) {
         QAction* back = menu.addAction(tr("Put Back Into the Sidebar"));
         connect(back, &QAction::triggered, this, [this, index]() { dockSection(index); });
     } else {
@@ -508,8 +550,14 @@ void SectionStack::showContextMenu(int index, const QPoint& globalPos)
         down->setEnabled(next >= 0);
         connect(down, &QAction::triggered, this,
                 [this, index, next]() { moveSection(index, next); });
+    }
+    if (!isSectionFloating(index)) {
         QAction* out = menu.addAction(tr("Open in Its Own Window"));
         connect(out, &QAction::triggered, this, [this, index]() { floatSection(index); });
+    }
+    if (m_board && !isSectionOnBoard(index)) {
+        QAction* board = menu.addAction(tr("Move to the Sections Window"));
+        connect(board, &QAction::triggered, this, [this, index]() { moveToBoard(index); });
     }
     menu.addSeparator();
     if (isSectionOptional(index)) {
@@ -536,7 +584,7 @@ int SectionStack::dropPosition(int globalY) const
     const int y = mapFromGlobal(QPoint(0, globalY)).y();
     for (std::size_t position = 0; position < m_order.size(); ++position) {
         const Section& section = m_sections[static_cast<std::size_t>(m_order[position])];
-        if (section.window || section.header->isHidden()) {
+        if (section.isOut() || section.header->isHidden()) {
             continue;
         }
         if (y < section.header->geometry().center().y()) {
@@ -605,7 +653,6 @@ bool SectionStack::eventFilter(QObject* watched, QEvent* event)
                 break;
             }
             if (m_dragging) {
-                endDrag(index);
                 drop(index, mouse->globalPosition().toPoint());
                 // Not a click: the section stays open or closed.
                 return true;
@@ -633,7 +680,7 @@ void SectionStack::showDropLine(int globalY)
         for (int p = count() - 1; p >= 0; --p) {
             const int lastIndex = m_order[static_cast<std::size_t>(p)];
             const Section& last = m_sections[static_cast<std::size_t>(lastIndex)];
-            if (!last.window && !last.header->isHidden()) {
+            if (!last.isOut() && !last.header->isHidden()) {
                 const QWidget* bottom = last.frame->isVisible()
                                             ? static_cast<const QWidget*>(last.frame)
                                             : last.header;
@@ -649,7 +696,8 @@ void SectionStack::showDropLine(int globalY)
 
 bool SectionStack::isOverStack(const QPoint& globalPos) const
 {
-    return isVisible() && rect().contains(mapFromGlobal(globalPos));
+    return isVisible() && !window()->isMinimized() &&
+           rect().contains(mapFromGlobal(globalPos));
 }
 
 bool SectionStack::isOutsideMainWindow(const QPoint& globalPos) const
@@ -657,23 +705,66 @@ bool SectionStack::isOutsideMainWindow(const QPoint& globalPos) const
     return !window()->frameGeometry().contains(globalPos);
 }
 
+SectionStack::DropTarget SectionStack::dropTarget(int index, const QPoint& globalPos) const
+{
+    const Section& section = m_sections[static_cast<std::size_t>(index)];
+    // On Wayland a window does not know where the others are, only where the mouse is on it.
+    const bool placesKnown = !QGuiApplication::platformName().startsWith(QLatin1String("wayland"));
+    if (m_board && (section.tile || placesKnown) && m_board->isUnder(globalPos)) {
+        // Where the board and the main window lie one over the other, the upper one counts:
+        // the one the drag started in, which the press has raised.
+        const bool boardAbove =
+            section.tile || (section.window && m_board->isAboveMainWindow());
+        if (boardAbove || window()->isMinimized() || isOutsideMainWindow(globalPos)) {
+            return DropTarget::Board;
+        }
+    }
+    if (section.isOut()) {
+        return placesKnown && isOverStack(globalPos) ? DropTarget::Stack : DropTarget::OwnWindow;
+    }
+    return isOutsideMainWindow(globalPos) ? DropTarget::OwnWindow : DropTarget::Stack;
+}
+
+QRect SectionStack::boardCells(int index, const QPoint& globalPos) const
+{
+    const Section& section = m_sections[static_cast<std::size_t>(index)];
+    const QPoint edge(SectionWindow::kEdge, SectionWindow::kEdge);
+    if (section.tile) {
+        return m_board->cellsAt(globalPos - m_grabOffset - edge, section.tile->cells().size(),
+                                section.tile);
+    }
+    if (section.window) {
+        return m_board->cellsAt(globalPos - m_grabOffset - edge,
+                                SectionBoard::cellsFor(section.window->size()), nullptr);
+    }
+    // The size it had there last.
+    const std::optional<QRect> last = m_board->lastCells(boardId(index));
+    return m_board->cellsAt(windowPosition(globalPos),
+                            last ? last->size() : SectionBoard::cellsFor(m_dragSize), nullptr);
+}
+
 void SectionStack::dragTo(int index, const QPoint& globalPos)
 {
     const Section& section = m_sections[static_cast<std::size_t>(index)];
+    const DropTarget target = dropTarget(index, globalPos);
+    if (target == DropTarget::Board) {
+        m_board->showDrag(boardCells(index, globalPos), section.title, section.tile);
+    } else if (m_board) {
+        m_board->leaveDrag(section.tile);
+    }
     if (section.window) {
         const QPoint edge(SectionWindow::kEdge, SectionWindow::kEdge);
         section.window->move(globalPos - m_grabOffset - edge);
-        // The window covers the sidebar: the line shows through it.
-        const bool back = isOverStack(globalPos);
-        section.window->setWindowOpacity(back ? 0.5 : 1.0);
-        if (back) {
+        // The window covers the sidebar or the board: where the section goes shows through it.
+        section.window->setWindowOpacity(target == DropTarget::OwnWindow ? 1.0 : 0.5);
+        if (target == DropTarget::Stack) {
             showDropLine(globalPos.y());
         } else {
             m_dropLine->hide();
         }
         return;
     }
-    if (isOutsideMainWindow(globalPos)) {
+    if (target == DropTarget::OwnWindow) {
         m_dropLine->hide();
         if (!m_dragPreview) {
             m_dragPreview = new SectionDragPreview(this, section.title);
@@ -686,7 +777,11 @@ void SectionStack::dragTo(int index, const QPoint& globalPos)
     if (m_dragPreview) {
         m_dragPreview->hide();
     }
-    showDropLine(globalPos.y());
+    if (target == DropTarget::Stack) {
+        showDropLine(globalPos.y());
+    } else {
+        m_dropLine->hide();
+    }
 }
 
 void SectionStack::endDrag(int index)
@@ -702,18 +797,31 @@ void SectionStack::endDrag(int index)
     if (section.window) {
         section.window->setWindowOpacity(1.0);
     }
+    if (m_board) {
+        m_board->endDrag(section.tile);
+    }
 }
 
 void SectionStack::drop(int index, const QPoint& globalPos)
 {
-    const bool floating = isSectionFloating(index);
-    if (floating && !isOverStack(globalPos)) {
-        moveOntoScreens(m_sections[static_cast<std::size_t>(index)].window);
-        return;
-    }
-    if (!floating && isOutsideMainWindow(globalPos)) {
-        floatSectionAt(index, windowPosition(globalPos));
-        return;
+    const Section& section = m_sections[static_cast<std::size_t>(index)];
+    // As shown last, before the end of the drag changes what the board shows.
+    const DropTarget target = dropTarget(index, globalPos);
+    const QRect cells = target == DropTarget::Board ? boardCells(index, globalPos) : QRect();
+    endDrag(index);
+    switch (target) {
+        case DropTarget::Board:
+            moveToBoardAt(index, cells);
+            return;
+        case DropTarget::OwnWindow:
+            if (section.window) {
+                moveOntoScreens(section.window);
+            } else {
+                floatSectionAt(index, windowPosition(globalPos));
+            }
+            return;
+        case DropTarget::Stack:
+            break;
     }
     int position = dropPosition(globalPos.y());
     // Placed before the header at that position, counted with the section itself still in the
@@ -721,7 +829,7 @@ void SectionStack::drop(int index, const QPoint& globalPos)
     if (position > positionOf(index)) {
         --position;
     }
-    if (floating) {
+    if (section.isOut()) {
         dockSection(index, position);
     } else {
         moveSection(index, position);
@@ -766,7 +874,7 @@ void SectionStack::createWindow(int index)
     // Beside its place in the stack, over the canvas, until it has had a place of its own.
     const QRect stack(mapToGlobal(QPoint(0, 0)), this->size());
     const bool atTheLeft = stack.center().x() < window()->geometry().center().x();
-    const int y = mapToGlobal(QPoint(0, section.header->y())).y();
+    const int y = section.tile ? stack.top() : mapToGlobal(QPoint(0, section.header->y())).y();
     auto* sectionWindow = new SectionWindow(this);
     sectionWindow->setWindowTitle(section.title);
     sectionWindow->resize(size);
@@ -774,21 +882,108 @@ void SectionStack::createWindow(int index)
     if (!m_stateKey.isEmpty()) {
         keepWindowGeometry(sectionWindow, windowKey(index));
     }
-    section.handle->setVisible(false);
-    m_layout->removeWidget(section.header);
-    m_layout->removeWidget(section.frame);
+    takeOut(index);
     // Open, before the window makes it so for good.
     section.header->setChecked(true);
     section.window = sectionWindow;
-    sectionWindow->sectionLayout()->addWidget(section.header);
-    sectionWindow->sectionLayout()->addWidget(section.frame, 1);
+    fillHost(index, sectionWindow->sectionLayout());
+    QWidget* content = section.content;
+    sectionWindow->onCloseRequested = [this, content]() { dockSection(indexOf(content)); };
+}
+
+void SectionStack::takeOut(int index)
+{
+    Section& section = m_sections[static_cast<std::size_t>(index)];
+    section.handle->setVisible(false);
+    if (!section.isOut()) {
+        m_layout->removeWidget(section.header);
+        m_layout->removeWidget(section.frame);
+        return;
+    }
+    if (section.window) {
+        // Stores its geometry, for the next time. Deleted later: this may be its own event.
+        section.window->hide();
+        section.window->onCloseRequested = nullptr;
+        section.window->deleteLater();
+        section.window = nullptr;
+    }
+    section.header->setParent(this);
+    section.frame->setParent(this);
+    if (section.tile) {
+        m_board->removeTile(section.tile);
+        section.tile = nullptr;
+    }
+    section.dockButton->setVisible(false);
+}
+
+void SectionStack::fillHost(int index, QVBoxLayout* layout)
+{
+    const Section& section = m_sections[static_cast<std::size_t>(index)];
+    layout->addWidget(section.header);
+    layout->addWidget(section.frame, 1);
     section.header->setArrowType(Qt::NoArrow);
     section.header->setVisible(true);
     section.frame->setVisible(true);
     section.dockButton->setVisible(true);
     updateHeaderToolTip(index);
+}
+
+QString SectionStack::boardId(int index) const
+{
+    return m_stateKey + QLatin1Char('-') + tabText(index);
+}
+
+bool SectionStack::isSectionOnBoard(int index) const
+{
+    return index >= 0 && index < count() && m_sections[static_cast<std::size_t>(index)].tile;
+}
+
+void SectionStack::returnToBoard(const QString& boardId)
+{
+    for (int index = 0; index < count(); ++index) {
+        if (this->boardId(index) == boardId &&
+            !m_sections[static_cast<std::size_t>(index)].isOut()) {
+            moveToBoard(index);
+        }
+    }
+}
+
+void SectionStack::moveToBoard(int index)
+{
+    if (!m_board || index < 0 || index >= count() || isSectionOnBoard(index)) {
+        return;
+    }
+    const std::optional<QRect> last = m_board->lastCells(boardId(index));
+    moveToBoardAt(index,
+                  last ? *last : QRect(QPoint(0, 0), SectionBoard::cellsFor(windowSize(index))));
+}
+
+void SectionStack::moveToBoardAt(int index, const QRect& cells)
+{
+    Section& section = m_sections[static_cast<std::size_t>(index)];
+    if (section.tile) {
+        m_board->placeTile(section.tile, cells);
+        return;
+    }
+    // Opening the window may bring sections back to it, this one among them.
+    m_board->setOpen(true);
+    if (section.tile) {
+        return;
+    }
+    takeOut(index);
+    // Open, before the board makes it so for good.
+    section.header->setChecked(true);
+    section.tile = m_board->addTile(boardId(index), section.title, cells, !section.hiddenByAuthor);
+    fillHost(index, section.tile->sectionLayout());
     QWidget* content = section.content;
-    sectionWindow->onCloseRequested = [this, content]() { dockSection(indexOf(content)); };
+    section.tile->onDockRequested = [this, content]() { dockSection(indexOf(content)); };
+    relayout();
+    applyVisibility(index);
+    storeArrangement();
+    storeOpenSections();
+    if (onFloatingChanged) {
+        onFloatingChanged();
+    }
 }
 
 void SectionStack::floatSection(int index)
@@ -824,10 +1019,10 @@ bool SectionStack::isSectionFloating(int index) const
     return index >= 0 && index < count() && m_sections[static_cast<std::size_t>(index)].window;
 }
 
-bool SectionStack::isAnySectionFloating() const
+bool SectionStack::isAnySectionOut() const
 {
     return std::any_of(m_sections.begin(), m_sections.end(),
-                       [](const Section& section) { return section.window != nullptr; });
+                       [](const Section& section) { return section.isOut(); });
 }
 
 void SectionStack::dockSection(int index)
@@ -837,20 +1032,11 @@ void SectionStack::dockSection(int index)
 
 void SectionStack::dockSection(int index, int position)
 {
-    if (!isSectionFloating(index)) {
+    if (index < 0 || index >= count() || !m_sections[static_cast<std::size_t>(index)].isOut()) {
         return;
     }
-    Section& section = m_sections[static_cast<std::size_t>(index)];
-    SectionWindow* window = section.window;
-    // Stores its geometry, for the next time. Deleted later: this may be its own event.
-    window->hide();
-    window->onCloseRequested = nullptr;
-    section.window = nullptr;
-    section.dockButton->setVisible(false);
-    section.header->setParent(this);
-    section.frame->setParent(this);
-    section.header->setArrowType(Qt::DownArrow);
-    window->deleteLater();
+    takeOut(index);
+    m_sections[static_cast<std::size_t>(index)].header->setArrowType(Qt::DownArrow);
     updateHeaderToolTip(index);
     relayout();
     applyVisibility(index);
@@ -968,6 +1154,8 @@ void SectionStack::setCurrentIndex(int index)
     setSectionOpen(index, true);
     if (SectionWindow* window = m_sections[static_cast<std::size_t>(index)].window) {
         window->raise();
+    } else if (const SectionTile* tile = m_sections[static_cast<std::size_t>(index)].tile) {
+        m_board->showTile(tile);
     }
     setCurrent(index);
 }
@@ -1022,7 +1210,8 @@ void SectionStack::setSectionHidden(int index, bool hidden)
 
 bool SectionStack::isSectionShown(int index) const
 {
-    return isSectionOpen(index) && !isSectionOutOfView(index) && !isSectionFloating(index);
+    return isSectionOpen(index) && !isSectionOutOfView(index) &&
+           !m_sections[static_cast<std::size_t>(index)].isOut();
 }
 
 void SectionStack::setSectionOpen(int index, bool open)
@@ -1083,8 +1272,14 @@ void SectionStack::restoreOpenSections(const QString& stateKey, const QStringLis
     const QStringList floating =
         QSettings().value(QStringLiteral("layout/") + stateKey + QStringLiteral("Floating"))
             .toStringList();
+    const QStringList onBoard =
+        QSettings().value(QStringLiteral("layout/") + stateKey + QStringLiteral("Board"))
+            .toStringList();
     m_stateKey = stateKey;
     for (int index = 0; index < count(); ++index) {
+        if (onBoard.contains(tabText(index))) {
+            moveToBoard(index);
+        }
         if (floating.contains(tabText(index))) {
             floatSection(index);
         }
@@ -1098,7 +1293,11 @@ void SectionStack::storeArrangement() const
     }
     QStringList hidden;
     QStringList floating;
+    QStringList onBoard;
     for (int index = 0; index < count(); ++index) {
+        if (isSectionOnBoard(index)) {
+            onBoard << tabText(index);
+        }
         if (isSectionFloating(index)) {
             floating << tabText(index);
         }
@@ -1112,6 +1311,8 @@ void SectionStack::storeArrangement() const
                          hidden);
     QSettings().setValue(QStringLiteral("layout/") + m_stateKey + QStringLiteral("Floating"),
                          floating);
+    QSettings().setValue(QStringLiteral("layout/") + m_stateKey + QStringLiteral("Board"),
+                         onBoard);
 }
 
 void SectionStack::setCurrent(int index)

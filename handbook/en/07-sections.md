@@ -23,8 +23,9 @@ Each column can be arranged to your needs, and the arrangement is kept for the n
 - Drag a section's header up or down to move the section; a line shows where it goes. Dragging
   does not open or close it.
 - Right-click a header for `Move Up` and `Move Down` (past the sections shown), `Open in Its Own
-  Window` (see below), `Hide ...` for an optional section, `Show ...` for every section you have
-  hidden, and `Restore the Sections` (the first order, every section shown and in the sidebar).
+  Window` and `Move to the Sections Window` (see below), `Hide ...` for an optional section,
+  `Show ...` for every section you have hidden, and `Restore the Sections` (the first order, every
+  section shown and in the sidebar).
 - Optional are the sections not every colorization uses: on the left `Scenes` and `Light Effects`,
   on the right `Quick Actions`, `Color Rotations`, `Color Sets`, `Helper Lines`, `Speaker Lights`
   and `Light Effect`. A hidden section stays hidden whatever the canvas shows; its content is
@@ -51,7 +52,8 @@ A section can leave its column for a window of its own, for example on a second 
 - To put the section back, drag its header onto the column it came from: the window turns
   translucent and a line shows where the section goes. The close button in the header, closing the
   window and `Put Back Into the Sidebar` (right-click the header) put it back at its old place.
-- `View -> Put All Sections Back` puts back all sections of both columns.
+- `View -> Put All Sections Back` puts back all sections of both columns, those on the sections
+  window (see below) too.
 
 The menu shortcuts, undo included, work in these windows as in the main window. A window hides
 while the canvas shown has no use for its section, and all of them close with the main window. The
@@ -59,6 +61,31 @@ next start opens them again where they were; a window whose monitor is gone come
 there. On macOS they are hidden while another application is active. On Linux with Wayland the
 system decides where a window opens, and a section goes back with the close button or the menu, not
 by dragging.
+
+## The sections window
+
+`View -> Sections Window` opens an empty second window, for example for another monitor, on which
+you arrange sections of both columns side by side. It is an ordinary window with the system's title
+bar: minimizing it takes all its sections along, and the main window stays usable.
+
+- Drag a section's header onto it, from a column or from the section's own window, or right-click
+  the header and choose `Move to the Sections Window`. While you drag, a grid and the place the
+  section will take are shown.
+- A section stays where you put it: it is always open, and no other section moves or resizes it.
+  Drag its header to move it on the grid, an edge or a corner to resize it, up to the next section.
+- Sections do not overlap: one dropped on another goes to the nearest free place. A section the
+  canvas shown has no use for hides, but keeps its place (the dashed outline while you drag); one
+  you hide yourself frees it.
+- When the window is smaller than what is on it, it scrolls.
+- Drag a header off the window to give the section its own window, or onto the column it came from
+  to put it back; the close button in the header and the header's context menu do so too.
+- Closing the window, or choosing `View -> Sections Window` again, puts its sections back into
+  their columns. Opened again, it has them again at their places.
+
+The menu shortcuts work in this window too. It closes with the main window, and the next start opens
+it again with its sections, behind the main window where the two overlap. On Linux with Wayland use
+the header's context menu to move a section to this window or back into its column; dragging works
+within the window only.
 
 ## Quick Actions
 

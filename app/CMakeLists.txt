@@ -104,8 +104,10 @@ add_library(colorizing_qt_v2_widgets STATIC
     PlaneLabels.cpp
     PlaneLabels.h
     RuntimeView.cpp
+    SectionBoard.cpp
     SectionStack.cpp
     SectionWindow.cpp
+    SectionBoard.h
     SectionStack.h
     SectionWindow.h
     RuntimeView.h

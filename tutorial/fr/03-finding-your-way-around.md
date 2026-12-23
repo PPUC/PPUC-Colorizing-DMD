@@ -16,7 +16,8 @@
   section ; plusieurs peuvent être ouvertes à la fois. `Actions rapides`, la première, contient
   sous forme de boutons les entrées de menu que vous utilisez le plus ; `Choisir...` y permet de
   les choisir. Avec un second écran, faites glisser l'en-tête d'une section hors de la fenêtre
-  principale : elle obtient sa propre fenêtre.
+  principale : elle obtient sa propre fenêtre. `Affichage -> Fenêtre des sections` ouvre une seconde
+  fenêtre où disposer plusieurs sections.
 - **La barre d'outils** : les outils de dessin, les quatre couleurs favorites et la couleur de
   dessin, les modes (`SD`, `HD`, `Masque`, `Dynamique`, `Arrière-plan`), la lecture et le
   commutateur `Runtime`.

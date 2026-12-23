@@ -14,6 +14,8 @@ namespace colorizing::app {
 // whenever it is hidden or closed. A place on a screen that is gone is moved onto one that is
 // there (QWidget::restoreGeometry()). Without anything stored the window keeps the size it has.
 void keepWindowGeometry(QWidget* window, const QString& key);
+// Stores the window's geometry under the key now.
+void storeWindowGeometry(const QWidget* window, const QString& key);
 // Only gives the window the geometry stored under the key; false when there is none.
 bool restoreWindowGeometry(QWidget* window, const QString& key);
 

@@ -99,6 +99,7 @@ if(TARGET colorizing_qt_v2_widgets)
         DynamicZoneWidgetTests.cpp
         QuickActionsWidgetTests.cpp
         FloatingSectionsWidgetTests.cpp
+        SectionBoardWidgetTests.cpp
         EditorMatchesRuntimeTests.cpp
         FramePreviewWidgetRenderTests.cpp
         FrameTesterWidgetTests.cpp

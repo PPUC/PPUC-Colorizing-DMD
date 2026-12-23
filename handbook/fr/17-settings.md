@@ -79,5 +79,6 @@ Sans dialogue, l'éditeur conserve d'autres choses pour le prochain démarrage :
 position de sa fenêtre (maximisée ou non) et de celles du manuel, du testeur de frames, du
 testeur PuP, du journal des plugins, de la
 fenêtre Images et de l'import de dump, les largeurs des barres latérales, les sections ouvertes,
-leur ordre, celles qui sont masquées et celles qui ont leur propre fenêtre (voir "Sections"). Une
-fenêtre dont l'écran a disparu s'ouvre sur un écran présent.
+leur ordre, celles qui sont masquées, celles qui ont leur propre fenêtre et la fenêtre des sections
+avec ses sections (voir "Sections"). Une fenêtre dont l'écran a disparu s'ouvre sur un écran
+présent.

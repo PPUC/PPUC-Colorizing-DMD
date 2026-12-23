@@ -47,6 +47,7 @@
 #include "RuntimeView.h"
 #include "CanvasHistory.h"
 #include "PaintTarget.h"
+#include "SectionBoard.h"
 #include "SectionStack.h"
 #include "UnsavedChanges.h"
 #include "panels/FramePanel.h"
@@ -898,6 +899,7 @@ private:
     QAction* m_helperLinesShownAction = nullptr;
     // Puts the sections with a window of their own back; enabled while there are any.
     QAction* m_dockSectionsAction = nullptr;
+    QAction* m_sectionsWindowAction = nullptr;
     QAction* m_originalInPlaceAction = nullptr;
     QAction* m_runtimeRows32Action = nullptr;
     QAction* m_runtimeRows64Action = nullptr;
@@ -905,6 +907,8 @@ private:
     QLabel* m_statusLabel = nullptr;
     QLabel* m_frameStatusLabel = nullptr;
     // The assets on the left: Masks, Backgrounds, Sprites, in sections that open and close.
+    // The sections window, for sections of both sidebars.
+    std::unique_ptr<SectionBoard> m_sectionBoard;
     SectionStack* m_leftBrowserTabs = nullptr;
     // The right sidebar's sections.
     SectionStack* m_inspectorSections = nullptr;

@@ -5424,6 +5424,18 @@ Use Create %1 Frame.</source>
         <translation>Original</translation>
     </message>
     <message>
+        <source>Sections &amp;Window</source>
+        <translation>Bereichs&amp;fenster</translation>
+    </message>
+    <message>
+        <source>A second window to arrange sections on, for example on another monitor; closing it puts its sections back into their sidebars</source>
+        <translation>Ein zweites Fenster, auf dem sich Bereiche anordnen lassen, zum Beispiel auf einem anderen Bildschirm; beim Schließen kommen seine Bereiche zurück in ihre Seitenleisten</translation>
+    </message>
+    <message>
+        <source>Put every section that has a window of its own or is on the sections window back into its sidebar</source>
+        <translation>Jeden Bereich, der ein eigenes Fenster hat oder im Bereichsfenster liegt, zurück in seine Seitenleiste holen</translation>
+    </message>
+    <message>
         <source>%1: %2, %3</source>
         <translation>%1: %2, %3</translation>
     </message>
@@ -7251,7 +7263,7 @@ Use Create %1 Frame.</source>
     </message>
     <message>
         <source>Put every section that has a window of its own back into its sidebar</source>
-        <translation>Jeden Bereich mit eigenem Fenster zurück in seine Seitenleiste holen</translation>
+        <translation type="vanished">Jeden Bereich mit eigenem Fenster zurück in seine Seitenleiste holen</translation>
     </message>
     <message>
         <source>Save Unpacked Project As: Folder</source>
@@ -9656,6 +9668,17 @@ Malen Sie sein Bild nur in den schlichten Originalfarben (den %3 Farben eines un
     </message>
 </context>
 <context>
+    <name>SectionBoard</name>
+    <message>
+        <source>Drag sections here by their headers, or right-click a header and choose Move to the Sections Window</source>
+        <translation>Bereiche an ihrer Kopfzeile hierher ziehen, oder mit Rechtsklick auf eine Kopfzeile „In das Bereichsfenster verschieben“ wählen</translation>
+    </message>
+    <message>
+        <source>Sections</source>
+        <translation>Bereiche</translation>
+    </message>
+</context>
+<context>
     <name>SectionOrderDialog</name>
     <message>
         <source>Order Sections</source>
@@ -9697,6 +9720,10 @@ Malen Sie sein Bild nur in den schlichten Originalfarben (den %3 Farben eines un
         <translation>Ziehen verschiebt das Fenster, auf die Seitenleiste gezogen kommt der Bereich zurück; Rechtsklick für mehr</translation>
     </message>
     <message>
+        <source>Drag to move the section, back onto its sidebar, or elsewhere for a window of its own; right-click for more</source>
+        <translation>Ziehen verschiebt den Bereich, auf seine Seitenleiste gezogen kommt er zurück, anderswohin gezogen erhält er ein eigenes Fenster; Rechtsklick für mehr</translation>
+    </message>
+    <message>
         <source>Click to open or close; drag to move, or out of the main window for a window of its own; right-click to arrange the sections</source>
         <translation>Klicken zum Öffnen oder Schließen; ziehen zum Verschieben, aus dem Hauptfenster heraus für ein eigenes Fenster; Rechtsklick zum Anordnen der Bereiche</translation>
     </message>
@@ -9715,6 +9742,10 @@ Malen Sie sein Bild nur in den schlichten Originalfarben (den %3 Farben eines un
     <message>
         <source>Open in Its Own Window</source>
         <translation>In eigenem Fenster öffnen</translation>
+    </message>
+    <message>
+        <source>Move to the Sections Window</source>
+        <translation>In das Bereichsfenster verschieben</translation>
     </message>
     <message>
         <source>Hide %1</source>

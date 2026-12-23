@@ -239,9 +239,14 @@ behaviour reference; what changed when, and why, is in the git history (commit m
   content move there; index, order and calls stay the stack's): a frameless `Qt::Tool` window
   whose title bar is the section's header, because no platform tells a window where a drag by the
   system's title bar ends, and because Qt then lets the main window's shortcuts work in it. A
-  section goes back to its own sidebar only. The quit event closes the main window first
+  section goes back to its own sidebar only. The sections window (`SectionBoard`) holds sections of
+  both stacks as `SectionTile`s on a grid; which sections are on it the stacks keep, their cells the
+  board. It has no parent, so that it can be minimized on its own; so it follows the main window's
+  show and hide itself (`follow()`), and takes over the main window's actions with shortcuts when it
+  becomes active (`adoptShortcuts()`), because Qt gives those to tool windows only. The quit event closes the main window first
   (`closeMainWindowToQuit()`), so a refused quit leaves the windows. Not tried yet: a second
-  monitor, Windows, X11 and Wayland (there no dragging back, `startSystemMove()`).
+  monitor, Windows, X11 and Wayland (there no dragging between windows, as a window does not know
+  where the others are; `startSystemMove()` moves a section's window).
 - `tests/`: core test executable, widget test executable, `colorizing_qt_v2_roundtrip`
   (loads a real project; the cROM of format version 1 written, read back and written again must
   be byte-identical) and

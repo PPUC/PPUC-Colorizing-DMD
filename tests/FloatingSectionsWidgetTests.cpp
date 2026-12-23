@@ -3,27 +3,23 @@
 
 #include <QAction>
 #include <QApplication>
-#include <QCloseEvent>
-#include <QHBoxLayout>
 #include <QLineEdit>
-#include <QMainWindow>
 #include <QMenuBar>
-#include <QMouseEvent>
-#include <QSettings>
-#include <QTemporaryDir>
 #include <QTest>
 #include <QToolButton>
 
 #include <cstdlib>
 #include <iostream>
 #include <string>
-#include <vector>
 
 #include "SectionStack.h"
+#include "SectionTestWindow.h"
 #include "SectionWindow.h"
 #include "WindowGeometry.h"
 
 namespace app = colorizing::app;
+
+using namespace section_tests;
 
 namespace {
 
@@ -33,103 +29,6 @@ void expect(bool condition, const std::string& message)
         std::cerr << "FAIL: floating sections: " << message << '\n';
         std::exit(1);
     }
-}
-
-// Settings of their own for the time of a test.
-class TestSettings final {
-public:
-    TestSettings()
-    {
-        QSettings::setDefaultFormat(QSettings::IniFormat);
-        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_directory.path());
-        QCoreApplication::setOrganizationName(QStringLiteral("FloatingSectionsTests"));
-    }
-    ~TestSettings()
-    {
-        QCoreApplication::setOrganizationName(QString());
-        QSettings::setDefaultFormat(QSettings::NativeFormat);
-    }
-
-private:
-    QTemporaryDir m_directory;
-};
-
-// A main window with a sidebar of three sections, A open, and a canvas beside it. closable: what
-// it answers when it is closed, as at the question about unsaved changes.
-class TestWindow final : public QMainWindow {
-public:
-    explicit TestWindow(const QString& stateKey = QStringLiteral("floating"))
-    {
-        auto* central = new QWidget(this);
-        auto* layout = new QHBoxLayout(central);
-        layout->setContentsMargins(0, 0, 0, 0);
-        stack = new app::SectionStack(central);
-        stack->setFixedWidth(200);
-        for (const char* name : {"A", "B", "C"}) {
-            fields.push_back(new QLineEdit());
-            stack->addTab(fields.back(), QString::fromLatin1(name));
-        }
-        stack->restoreOpenSections(stateKey, {QStringLiteral("A")});
-        layout->addWidget(stack);
-        layout->addWidget(new QWidget(central), 1);
-        setCentralWidget(central);
-        setGeometry(100, 100, 400, 300);
-    }
-
-    // The window of a section; null while it is in the sidebar.
-    [[nodiscard]] QWidget* windowOf(int index) const
-    {
-        QWidget* window = fields[static_cast<std::size_t>(index)]->window();
-        return window == this ? nullptr : window;
-    }
-
-    [[nodiscard]] QToolButton* header(int index) const
-    {
-        for (QToolButton* button : findChildren<QToolButton*>()) {
-            if (button->text() == stack->title(index)) {
-                return button;
-            }
-        }
-        return nullptr;
-    }
-
-    app::SectionStack* stack = nullptr;
-    std::vector<QLineEdit*> fields;
-    bool closable = true;
-
-protected:
-    void closeEvent(QCloseEvent* event) override { event->setAccepted(closable); }
-};
-
-void showAndWait(QWidget& window)
-{
-    window.show();
-    QTest::qWait(20);
-}
-
-void send(QWidget* target, QEvent::Type type, const QPoint& global, Qt::MouseButtons buttons)
-{
-    QMouseEvent event(type, target->mapFromGlobal(global), global, Qt::LeftButton, buttons,
-                      Qt::NoModifier);
-    QApplication::sendEvent(target, &event);
-}
-
-void press(QWidget* header, const QPoint& from)
-{
-    send(header, QEvent::MouseButtonPress, from, Qt::LeftButton);
-}
-
-void drag(QWidget* header, const QPoint& from, const QPoint& to)
-{
-    press(header, from);
-    send(header, QEvent::MouseMove, from + (to - from) / 2, Qt::LeftButton);
-    send(header, QEvent::MouseMove, to, Qt::LeftButton);
-    send(header, QEvent::MouseButtonRelease, to, Qt::NoButton);
-}
-
-QPoint headerCenter(const QToolButton* header)
-{
-    return header->mapToGlobal(header->rect().center());
 }
 
 void testDragOutAndBack()
@@ -215,7 +114,7 @@ void testPutBackWithoutDragging()
            "the header's menu opens the window");
     main.stack->floatSection(1);
     main.stack->floatSection(2);
-    expect(main.windowOf(1) && main.windowOf(2) && main.stack->isAnySectionFloating(),
+    expect(main.windowOf(1) && main.windowOf(2) && main.stack->isAnySectionOut(),
            "two sections float");
     expect(main.stack->contextMenuEntries(1).contains(
                QStringLiteral("Put Back Into the Sidebar")) &&
@@ -237,13 +136,13 @@ void testPutBackWithoutDragging()
     main.stack->floatSection(0);
     main.stack->floatSection(1);
     main.stack->floatSection(2);
-    expect(main.stack->isAnySectionFloating(), "all sections float");
+    expect(main.stack->isAnySectionOut(), "all sections float");
     main.stack->dockAllSections();
-    expect(!main.stack->isAnySectionFloating() && main.fields[0]->isVisible(),
+    expect(!main.stack->isAnySectionOut() && main.fields[0]->isVisible(),
            "all put back at once");
     main.stack->floatSection(2);
     main.stack->resetArrangement();
-    expect(!main.stack->isAnySectionFloating(), "Restore the Sections does it as well");
+    expect(!main.stack->isAnySectionOut(), "Restore the Sections does it as well");
 }
 
 void testHiddenWithTheCanvas()
@@ -294,7 +193,7 @@ void testKeptForTheNextStart()
     {
         TestWindow main;
         showAndWait(main);
-        expect(!main.stack->isAnySectionFloating(), "put back, it stays in the sidebar");
+        expect(!main.stack->isAnySectionOut(), "put back, it stays in the sidebar");
     }
 }
 

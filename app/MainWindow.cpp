@@ -1323,10 +1323,24 @@ void MainWindow::createActions()
     });
     applyHelperLinesShown();
 
+    m_sectionsWindowAction =
+        withShortcutId(viewMenu->addAction(tr("Sections &Window")), "sections-window");
+    m_sectionsWindowAction->setCheckable(true);
+    m_sectionsWindowAction->setToolTip(
+        tr("A second window to arrange sections on, for example on another monitor; closing it "
+           "puts its sections back into their sidebars"));
+    connect(m_sectionsWindowAction, &QAction::triggered, this, [this](bool checked) {
+        m_sectionBoard->setOpen(checked);
+        if (checked) {
+            m_sectionBoard->raise();
+            m_sectionBoard->activateWindow();
+        }
+    });
     m_dockSectionsAction = withShortcutId(
         viewMenu->addAction(tr("Put &All Sections Back")), "put-all-sections-back");
     m_dockSectionsAction->setToolTip(
-        tr("Put every section that has a window of its own back into its sidebar"));
+        tr("Put every section that has a window of its own or is on the sections window back "
+           "into its sidebar"));
     connect(m_dockSectionsAction, &QAction::triggered, this, [this]() {
         m_leftBrowserTabs->dockAllSections();
         m_inspectorSections->dockAllSections();
@@ -2111,7 +2125,14 @@ void MainWindow::createCentralView()
     layout->addWidget(m_editColorBar);
 
     auto* contentLayout = new QHBoxLayout();
+    m_sectionBoard = std::make_unique<SectionBoard>();
+    m_sectionBoard->follow(this);
+    m_sectionBoard->onOpenChanged = [this](bool open) {
+        m_sectionsWindowAction->setChecked(open);
+    };
+    m_sectionsWindowAction->setChecked(m_sectionBoard->isOpen());
     m_leftBrowserTabs = new SectionStack(central);
+    m_leftBrowserTabs->setBoard(m_sectionBoard.get());
     m_leftBrowserTabs->setMinimumWidth(180);
     // The frames run along the bottom of the window (under the left sidebar and the canvas), as
     // in the Win32 editor: on the left of
@@ -2217,6 +2238,7 @@ void MainWindow::createCentralView()
     inspectorLayout->setContentsMargins(0, 0, 0, 0);
     // The inspector's topics in sections that open and close, any number at a time.
     auto* inspectorTabs = new SectionStack(inspector);
+    inspectorTabs->setBoard(m_sectionBoard.get());
     m_inspectorSections = inspectorTabs;
 
     // The author's most used menu entries, first; filled once the menus exist.
@@ -2392,8 +2414,8 @@ void MainWindow::createCentralView()
     updateTeamSection();
     inspector->setMinimumWidth(200);
     const auto updateDockAction = [this]() {
-        m_dockSectionsAction->setEnabled(m_leftBrowserTabs->isAnySectionFloating() ||
-                                         m_inspectorSections->isAnySectionFloating());
+        m_dockSectionsAction->setEnabled(m_leftBrowserTabs->isAnySectionOut() ||
+                                         m_inspectorSections->isAnySectionOut());
     };
     m_leftBrowserTabs->onFloatingChanged = updateDockAction;
     m_inspectorSections->onFloatingChanged = updateDockAction;
@@ -2942,7 +2964,10 @@ void MainWindow::createCentralView()
     QWidget* previous = m_frameList;
     for (const RecordListPage* page : {m_maskPage, m_backgroundPage, m_spritePage}) {
         for (QWidget* next : page->tabOrder()) {
-            QWidget::setTabOrder(previous, next);
+            // Not across windows: the page may be out of the sidebar.
+            if (previous->window() == next->window()) {
+                QWidget::setTabOrder(previous, next);
+            }
             previous = next;
         }
     }

@@ -36,7 +36,7 @@ protected:
         if (watched == m_window &&
             (event->type() == QEvent::Hide || event->type() == QEvent::Close) &&
             m_window->isWindow() && !m_window->isMinimized()) {
-            QSettings().setValue(settingsKey(m_key), m_window->saveGeometry());
+            storeWindowGeometry(m_window, m_key);
         }
         return QObject::eventFilter(watched, event);
     }
@@ -55,6 +55,11 @@ void keepWindowGeometry(QWidget* window, const QString& key)
     }
     restoreWindowGeometry(window, key);
     window->installEventFilter(new GeometryKeeper(window, key));
+}
+
+void storeWindowGeometry(const QWidget* window, const QString& key)
+{
+    QSettings().setValue(settingsKey(key), window->saveGeometry());
 }
 
 bool restoreWindowGeometry(QWidget* window, const QString& key)

@@ -2,6 +2,7 @@
 
 #include <QCoreApplication>
 #include <QPoint>
+#include <QRect>
 #include <QSize>
 #include <QString>
 #include <QStringList>
@@ -19,8 +20,10 @@ class QVBoxLayout;
 
 namespace colorizing::app {
 
+class SectionBoard;
 class SectionDragPreview;
 class SectionResizeHandle;
+class SectionTile;
 class SectionWindow;
 
 // Sections one below the other, each with a header that opens and closes it, any number open
@@ -47,11 +50,19 @@ class SectionWindow;
 // open, and its window hides while the section is hidden, and with the stack (the main window).
 // Dragging its header back over the stack, closing its window or the context menu puts it back.
 // Which sections float is kept in QSettings, and each window's geometry (WindowGeometry.h).
+//
+// With a board (SectionBoard, the sections window) a section can go there as well, from the
+// stack or from its own window, and from there to both.
 class SectionStack final : public QWidget {
     Q_DECLARE_TR_FUNCTIONS(SectionStack)
 
 public:
     explicit SectionStack(QWidget* parent = nullptr);
+    ~SectionStack() override;
+
+    // The window sections can be arranged on; before restoreOpenSections(), which puts those
+    // there that were there last.
+    void setBoard(SectionBoard* board);
 
     // title: the header's text; empty for the key.
     int addTab(QWidget* content, const QString& key, const QString& title = QString());
@@ -94,7 +105,15 @@ public:
     // The same with the window's top left corner there.
     void floatSectionAt(int index, const QPoint& topLeft);
     [[nodiscard]] bool isSectionFloating(int index) const;
-    [[nodiscard]] bool isAnySectionFloating() const;
+    // The section on the board, where it was last; at first at the first free place.
+    void moveToBoard(int index);
+    // The section the board knows by that name, when it is in the stack.
+    void returnToBoard(const QString& boardId);
+    [[nodiscard]] bool isSectionOnBoard(int index) const;
+    // Floating or on the board.
+    [[nodiscard]] bool isAnySectionOut() const;
+    // The board goes away: takes the sections off it, without storing that.
+    void leaveBoard();
     // Back into the stack, open: at its place in the order, or at the given one.
     void dockSection(int index);
     void dockSection(int index, int position);
@@ -120,7 +139,7 @@ public:
 
     // After the current section changed.
     std::function<void(int index)> onCurrentChanged;
-    // After a section got a window of its own or came back.
+    // After a section left the stack, came back, or went from its own window to the board.
     std::function<void()> onFloatingChanged;
 
 protected:
@@ -140,17 +159,26 @@ private:
         QToolButton* dockButton = nullptr;
         // While the section floats.
         SectionWindow* window = nullptr;
+        // While it is on the board.
+        SectionTile* tile = nullptr;
         int badgeCount = 0;
         QString badgeToolTip{};
         int weight = kDefaultWeight;
         bool hidden = false;
         bool optional = false;
         bool hiddenByAuthor = false;
+        // Not in the stack.
+        [[nodiscard]] bool isOut() const { return window || tile; }
+    };
+    enum class DropTarget {
+        Stack,
+        Board,
+        OwnWindow,
     };
     static constexpr int kDefaultWeight = 100;
     // The smallest height a section is resized to.
     static constexpr int kMinimumHeight = 40;
-    // Open, not hidden and not floating: it has a share of the height.
+    // Open, not hidden and in the stack: it has a share of the height.
     [[nodiscard]] bool isSectionShown(int index) const;
     // Hidden by the editor or by the author.
     [[nodiscard]] bool isSectionOutOfView(int index) const;
@@ -160,9 +188,19 @@ private:
     void floatSectionTo(int index, std::optional<QPoint> topLeft);
     // Moves the header and the content into a new window, not shown yet.
     void createWindow(int index);
+    // Takes the header and the content out of the stack, the window or the tile they are in.
+    void takeOut(int index);
+    // Puts them into a new window or tile, open.
+    void fillHost(int index, QVBoxLayout* layout);
     void updateWindows();
-    // A header dragged: over the stack the line shows where the section goes; outside the main
-    // window a preview shows where its window opens. A floating section's window follows.
+    void moveToBoardAt(int index, const QRect& cells);
+    // The name the board knows the section by.
+    [[nodiscard]] QString boardId(int index) const;
+    // A header dragged: over the stack the line shows where the section goes, over the board
+    // the grid; elsewhere outside the main window a preview shows where its window opens. A
+    // floating section's window and a tile on the board follow.
+    [[nodiscard]] DropTarget dropTarget(int index, const QPoint& globalPos) const;
+    [[nodiscard]] QRect boardCells(int index, const QPoint& globalPos) const;
     void dragTo(int index, const QPoint& globalPos);
     void drop(int index, const QPoint& globalPos);
     void endDrag(int index);
@@ -204,6 +242,7 @@ private:
     SectionDragPreview* m_dragPreview = nullptr;
     int m_current = -1;
     QString m_stateKey;
+    SectionBoard* m_board = nullptr;
 };
 
 }  // namespace colorizing::app

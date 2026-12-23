@@ -26,6 +26,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 - A section of the sidebars can have a window of its own, also on a second monitor: drag its
   header out of the main window, and back onto the sidebar to put it back. `View -> Put All
   Sections Back` puts all of them back.
+- `View -> Sections Window` opens a second window, for example for another monitor, to arrange
+  sections of both sidebars on: drag them there by their headers. They align to a grid, stay where
+  they are put, are minimized together, and are there again at the next start.
 - `Tab` on the canvas shows the original in place of the colorized frame and back, to line a
   drawing or a floating paste up with it, as the Win32 editor's `Tab` did. Also `Original` in
   the toolbar and `View -> Show Original in Place`.
