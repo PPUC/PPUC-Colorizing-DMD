@@ -593,6 +593,9 @@ private:
     // A press on the colorized frame before it becomes a click or stroke: stamps in paste mode
     // and picks the pixel of Select By Color or Recolor. True when it took the press.
     bool interceptCanvasPress(render::CanvasHit hit, Qt::KeyboardModifiers modifiers);
+    // Tab on the canvas, or with the mouse over it: the original in place of the colorization
+    // and back.
+    bool handleOriginalToggleKey(QObject* watched, QEvent* event);
     void colorizedCanvasClicked(render::CanvasHit hit, bool erase);
     [[nodiscard]] bool selectsWithPress() const;
     [[nodiscard]] bool selectsNonBlackOnly() const;
@@ -895,6 +898,7 @@ private:
     QAction* m_helperLinesShownAction = nullptr;
     // Puts the sections with a window of their own back; enabled while there are any.
     QAction* m_dockSectionsAction = nullptr;
+    QAction* m_originalInPlaceAction = nullptr;
     QAction* m_runtimeRows32Action = nullptr;
     QAction* m_runtimeRows64Action = nullptr;
     QMenu* m_recentProjectsMenu = nullptr;

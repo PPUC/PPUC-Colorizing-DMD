@@ -44,6 +44,26 @@ nouveau supprime les emplacements suivants, comme le fait un navigateur. Les fra
 et sprites supprimés sont sautés. Ouvrir un projet démarre un
 nouvel historique.
 
+## L'originale à la place de la frame colorisée
+
+`Tab` montre l'originale là où se trouve la frame colorisée, à la même taille, et `Tab` à nouveau
+montre la frame colorisée (le `Tab` de l'éditeur Win32). Basculer de l'une à l'autre montre
+aussitôt où elles diffèrent. `Original` dans la barre d'outils et
+`Affichage -> Afficher l'originale à la même place` font de même ; tant que le bouton est enfoncé, la
+moitié supérieure montre l'originale. La moitié inférieure la montre toujours.
+
+- `Tab` agit sur le canevas, ou avec la souris au-dessus de lui quand aucun champ de texte n'a le
+  focus du clavier.
+- Le zoom, la partie affichée, SD ou HD, la sélection, les superpositions et les lignes d'aide
+  restent. L'affichage reste actif quand une autre frame est choisie.
+- Un collage flottant est dessiné par-dessus l'originale : déplacez-le jusqu'à ce qu'il soit
+  aligné, apposez-le, puis appuyez sur `Tab` pour voir le résultat.
+- `Sél.` et `Ctrl/Cmd`+glisser y sélectionnent, pour reprendre une forme de l'originale. Les autres
+  outils ne peignent pas tant que l'originale est affichée, car leurs traits ne se verraient pas ;
+  le bouton droit peint toujours les zones dynamiques.
+- Indisponible dans la vue Runtime, dans l'éditeur de sprites et pendant l'édition d'un
+  arrière-plan.
+
 ## Zoom
 
 Le canevas est divisé en deux moitiés, l'une au-dessus de l'autre : la frame colorisée en haut,

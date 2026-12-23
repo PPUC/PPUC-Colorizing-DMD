@@ -404,6 +404,20 @@ void FramePreviewWidget::setSpriteOutlinesEnabled(bool enabled)
     update();
 }
 
+void FramePreviewWidget::setOriginalInPlaceEnabled(bool enabled)
+{
+    if (m_originalInPlace == enabled) {
+        return;
+    }
+    m_originalInPlace = enabled;
+    update();
+}
+
+bool FramePreviewWidget::showsOriginalInPlace() const
+{
+    return m_originalInPlace && !m_showBackgroundImageEditMode && !showsRuntimeView();
+}
+
 void FramePreviewWidget::setSpritesLayerEnabled(bool enabled)
 {
     if (m_showSpritesLayer == enabled) {
@@ -1284,7 +1298,8 @@ void FramePreviewWidget::paintFrame(QPainter& painter)
         }
         return;
     }
-    if (colorizedPicture && isHdFrameMissing() && !m_showBackgroundImageEditMode) {
+    if (colorizedPicture && isHdFrameMissing() && !m_showBackgroundImageEditMode &&
+        !showsOriginalInPlace()) {
         painter.setPen(QColor(255, 120, 120));
         painter.drawText(*colorizedPicture,
                          Qt::AlignCenter | Qt::TextWordWrap,
@@ -1327,7 +1342,8 @@ void FramePreviewWidget::paintRegion(QPainter& painter, const render::CanvasRegi
                            region.displayRect.height),
                      QColor(0, 0, 0));
 
-    const bool drawOriginal = region.region == render::CanvasRegion::OriginalFrame;
+    const bool drawOriginal =
+        region.region == render::CanvasRegion::OriginalFrame || showsOriginalInPlace();
     const document::IndexedFrame* original = nullptr;
     const document::Rgb565Frame* colorized = nullptr;
     std::optional<document::Rgb565Frame> composedColorized;
@@ -1380,9 +1396,12 @@ void FramePreviewWidget::paintRegion(QPainter& painter, const render::CanvasRegi
         }
     }
 
-    const int scale = region.displayScale;
-    for (int y = 0; y < region.logicalSize.height; ++y) {
-        for (int x = 0; x < region.logicalSize.width; ++x) {
+    // The original has pixels of its own size, also in place of the HD picture.
+    const render::Size pixels = original ? original->size : region.logicalSize;
+    const int scale =
+        original ? region.displayRect.width / std::max(1, pixels.width) : region.displayScale;
+    for (int y = 0; y < pixels.height; ++y) {
+        for (int x = 0; x < pixels.width; ++x) {
             QColor color;
             if (original) {
                 const std::size_t index =

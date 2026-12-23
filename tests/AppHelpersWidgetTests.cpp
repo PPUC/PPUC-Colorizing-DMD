@@ -569,6 +569,20 @@ void testKeyHeldForCanvas()
            "not while typing, with a modal window open or without a canvas");
 }
 
+// Tab alone switches between the colorization and the original; with another key it moves the
+// focus or belongs to the system.
+void testOriginalToggleKey()
+{
+    const auto toggles = [](int key, Qt::KeyboardModifiers modifiers) {
+        return app::isOriginalToggleKey(QKeyEvent(QEvent::KeyPress, key, modifiers));
+    };
+    expect(toggles(Qt::Key_Tab, Qt::NoModifier), "Tab switches to the original");
+    expect(!toggles(Qt::Key_Backtab, Qt::ShiftModifier) &&
+               !toggles(Qt::Key_Tab, Qt::ControlModifier) &&
+               !toggles(Qt::Key_Tab, Qt::AltModifier) && !toggles(Qt::Key_Space, Qt::NoModifier),
+           "no other key and no combination does");
+}
+
 // The value of a picked color as the status bar names it (issue #68): the picker's fields.
 void testColorValueText()
 {
@@ -600,6 +614,7 @@ void runAppHelpersWidgetTests()
     testSplashPixmap();
     testColorValueText();
     testKeyHeldForCanvas();
+    testOriginalToggleKey();
     testAboutDialog();
     testAboutDialogThirdPartyNotices();
     testActivityClock();

@@ -6995,6 +6995,10 @@ Utiliser Créer la frame %1.</translation>
         <translation>Les pixels transparents se peignent sur le sprite %1</translation>
     </message>
     <message>
+        <source>The original is shown: press Tab for the colorized frame to paint on it</source>
+        <translation>L&apos;originale est affichée : appuyez sur Tab pour peindre sur la frame colorisée</translation>
+    </message>
+    <message>
         <source>Active draw color %1: drag it onto a palette color, a favorite or an edit color; double-click to edit it</source>
         <translation>Couleur de dessin active %1 : la faire glisser sur une couleur de la palette, une couleur favorite ou une couleur d&apos;édition ; double-clic pour la modifier</translation>
     </message>
@@ -7224,6 +7228,22 @@ Utiliser Créer la frame %1.</translation>
     <message>
         <source>Go back to a version of the project saved to GitHub before</source>
         <translation>Revenir à une version du projet enregistrée auparavant sur GitHub</translation>
+    </message>
+    <message>
+        <source>Show &amp;Original in Place</source>
+        <translation>Afficher l&apos;&amp;originale à la même place</translation>
+    </message>
+    <message>
+        <source>Show the original where the colorized frame is, to compare them in the same place (Tab on the canvas switches)</source>
+        <translation>Afficher l&apos;originale là où se trouve la frame colorisée, pour les comparer à la même place (Tab sur le canevas bascule)</translation>
+    </message>
+    <message>
+        <source>The original in place of the colorized frame</source>
+        <translation>L&apos;originale à la place de la frame colorisée</translation>
+    </message>
+    <message>
+        <source>The colorized frame</source>
+        <translation>La frame colorisée</translation>
     </message>
     <message>
         <source>Put &amp;All Sections Back</source>

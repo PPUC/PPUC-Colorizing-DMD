@@ -6995,6 +6995,10 @@ Use Create %1 Frame.</source>
         <translation>Transparente Pixel werden auf dem %1-Sprite gezeichnet</translation>
     </message>
     <message>
+        <source>The original is shown: press Tab for the colorized frame to paint on it</source>
+        <translation>Das Original wird gezeigt: Tab drücken, um auf dem kolorierten Frame zu malen</translation>
+    </message>
+    <message>
         <source>Active draw color %1: drag it onto a palette color, a favorite or an edit color; double-click to edit it</source>
         <translation>Aktive Zeichenfarbe %1: auf eine Palettenfarbe, eine Favoritenfarbe oder eine Bearbeitungsfarbe ziehen; Doppelklick zum Bearbeiten</translation>
     </message>
@@ -7224,6 +7228,22 @@ Use Create %1 Frame.</source>
     <message>
         <source>Go back to a version of the project saved to GitHub before</source>
         <translation>Zu einer früher auf GitHub gespeicherten Version des Projekts zurückkehren</translation>
+    </message>
+    <message>
+        <source>Show &amp;Original in Place</source>
+        <translation>&amp;Original an derselben Stelle zeigen</translation>
+    </message>
+    <message>
+        <source>Show the original where the colorized frame is, to compare them in the same place (Tab on the canvas switches)</source>
+        <translation>Das Original dort zeigen, wo der kolorierte Frame ist, um beide an derselben Stelle zu vergleichen (Tab auf der Zeichenfläche schaltet um)</translation>
+    </message>
+    <message>
+        <source>The original in place of the colorized frame</source>
+        <translation>Das Original anstelle des kolorierten Frames</translation>
+    </message>
+    <message>
+        <source>The colorized frame</source>
+        <translation>Der kolorierte Frame</translation>
     </message>
     <message>
         <source>Put &amp;All Sections Back</source>

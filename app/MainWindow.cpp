@@ -1283,6 +1283,27 @@ void MainWindow::createActions()
         }
     });
 
+    // Tab switches it on the canvas (handleOriginalToggleKey()): a key alone is no menu shortcut,
+    // which would take it from every text field.
+    m_originalInPlaceAction = withShortcutId(
+        viewMenu->addAction(tr("Show &Original in Place")), "show-original-in-place");
+    // What the toolbar button of the action shows.
+    m_originalInPlaceAction->setIconText(tr("Original"));
+    m_originalInPlaceAction->setCheckable(true);
+    m_originalInPlaceAction->setEnabled(false);
+    m_originalInPlaceAction->setToolTip(
+        tr("Show the original where the colorized frame is, to compare them in the same place "
+           "(Tab on the canvas switches)"));
+    connect(m_originalInPlaceAction, &QAction::toggled, this, [this](bool shown) {
+        if (m_preview) {
+            m_preview->clearPreviewPixels();
+            m_preview->setOriginalInPlaceEnabled(shown);
+        }
+        statusBar()->showMessage(shown ? tr("The original in place of the colorized frame")
+                                       : tr("The colorized frame"),
+                                 2500);
+    });
+
     m_helperLinesShownAction =
         withShortcutId(viewMenu->addAction(tr("Show &Helper Lines")), "show-helper-lines");
     m_helperLinesShownAction->setCheckable(true);
@@ -1893,6 +1914,10 @@ void MainWindow::createCentralView()
     toolbarLayout->addWidget(m_comparisonMaskOverlayButton);
     toolbarLayout->addWidget(m_dynamicMaskOverlayButton);
     toolbarLayout->addWidget(m_backgroundMaskOverlayButton);
+    // The same action as View -> Show Original in Place; pressed, it says which picture shows.
+    auto* originalInPlaceButton = new QToolButton(central);
+    originalInPlaceButton->setDefaultAction(m_originalInPlaceAction);
+    toolbarLayout->addWidget(originalInPlaceButton);
     startToolbarGroup();
 
     const std::vector<std::pair<DrawingTool, QString>> tools{
@@ -2813,7 +2838,8 @@ void MainWindow::createCentralView()
     m_preview->setPointerHandler([this](std::optional<render::CanvasHit> hit) {
         const Qt::KeyboardModifiers modifiers = QGuiApplication::keyboardModifiers();
         if (m_pasteMode.isActive() || m_pendingCanvasClick != PendingCanvasClick::None ||
-            (modifiers & (Qt::ControlModifier | Qt::MetaModifier))) {
+            (modifiers & (Qt::ControlModifier | Qt::MetaModifier)) ||
+            m_preview->showsOriginalInPlace()) {
             hit.reset();
         }
         m_canvasEdit.pointerMoved(canvasEditContext(), hit,
@@ -7474,6 +7500,9 @@ void MainWindow::updateCanvasModeButtons()
             ? tr("Show the dynamic zones; the right button paints them")
             : tr("Show and paint the dynamic zones; the right button paints them too"));
     m_backgroundMaskOverlayButton->setEnabled(hasDocument && editing);
+    // A background and a sprite have no original frame to show in their place.
+    m_originalInPlaceAction->setEnabled(hasDocument && editing && !spriteCanvasShown() &&
+                                        !isBackgroundImageTargetActive());
     for (QToolButton* button : m_toolButtons) {
         button->setEnabled(editing);
     }
@@ -10817,6 +10846,7 @@ void MainWindow::updatePaintTargetMode()
         m_preview->setBackgroundImageEditModeEnabled(backgroundTargetActive);
         m_preview->clearPreviewPixels();
     }
+    updateCanvasModeButtons();
     updateInspectorSections();
     updateUndoRedoActions();
 }
@@ -11472,6 +11502,15 @@ bool MainWindow::interceptCanvasPress(render::CanvasHit hit, Qt::KeyboardModifie
         m_pasteMode.stamp(canvasEditContext(), modifiers);
         return true;
     }
+    // Strokes on the original in place of the colorization would paint what cannot be seen;
+    // selecting shows, and so does the paste above.
+    if (m_preview->showsOriginalInPlace() &&
+        (m_pendingCanvasClick != PendingCanvasClick::None ||
+         (m_drawingTool != DrawingTool::Selection && !selectsWithPress()))) {
+        statusBar()->showMessage(
+            tr("The original is shown: press Tab for the colorized frame to paint on it"), 4000);
+        return true;
+    }
     if (m_pendingCanvasClick == PendingCanvasClick::None) {
         return false;
     }
@@ -11936,6 +11975,28 @@ bool MainWindow::handleNonBlackKey(QObject* watched, QEvent* event)
     return true;
 }
 
+bool MainWindow::handleOriginalToggleKey(QObject* watched, QEvent* event)
+{
+    if (event->type() != QEvent::KeyPress || !m_preview || !m_originalInPlaceAction ||
+        !m_originalInPlaceAction->isEnabled()) {
+        return false;
+    }
+    const auto* keyEvent = static_cast<QKeyEvent*>(event);
+    if (!isOriginalToggleKey(*keyEvent) ||
+        (watched != m_preview &&
+         !keyHeldForCanvas(m_preview, QApplication::focusWidget(),
+                           QApplication::widgetAt(QCursor::pos()),
+                           QApplication::activeModalWidget() ||
+                               QApplication::activePopupWidget()))) {
+        return false;
+    }
+    // Held, the key repeats: it switches once.
+    if (!keyEvent->isAutoRepeat()) {
+        m_originalInPlaceAction->toggle();
+    }
+    return true;
+}
+
 bool MainWindow::eventFilter(QObject* watched, QEvent* event)
 {
     // The main window closes first and may refuse: the sections' windows stay with it.
@@ -11963,6 +12024,9 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event)
             break;
     }
     if (watched->isWidgetType() && handleNonBlackKey(watched, event)) {
+        return true;
+    }
+    if (watched->isWidgetType() && handleOriginalToggleKey(watched, event)) {
         return true;
     }
     if (watched == m_preview && event->type() == QEvent::KeyPress && m_document) {

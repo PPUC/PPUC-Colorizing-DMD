@@ -58,6 +58,11 @@ d'arrière-plan, pour que vous puissiez les regarder pendant que vous peignez.
 entière. Avec `Ctrl/Cmd`, la molette de la souris zoome autour de la souris, tout comme un
 pincement sur un trackpad. Maintenez `Space` et faites glisser pour déplacer la vue.
 
+## Comparer avec l'originale
+
+Appuyez sur `Tab` sur le canevas pour voir l'originale à la place de votre colorisation, et à
+nouveau sur `Tab` pour revenir. Cela aide à aligner une image collée sur l'originale.
+
 ## Réglages
 
 `Réglages` contient l'aspect des pixels du DMD (`Forme des pixels`, `Taille des pixels`), la

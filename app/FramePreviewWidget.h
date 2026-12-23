@@ -60,6 +60,13 @@ public:
     // A green outline around the pixels the sprites found on the frame paint (off at first; the
     // window follows Outline Sprites).
     void setSpriteOutlinesEnabled(bool enabled);
+    // Shows the picture of the original frame where the colorized frame is, at the same size and
+    // place on either plane, to compare the two by switching (off at first). Only the picture
+    // changes: the overlays, a floating paste and the pixels under the mouse stay the colorized
+    // frame's. Without effect in the Runtime view and while a background is edited.
+    void setOriginalInPlaceEnabled(bool enabled);
+    // Whether the original is shown there now.
+    [[nodiscard]] bool showsOriginalInPlace() const;
     void setBackgroundImageEditModeEnabled(bool enabled);
     void setSelectedBackgroundIndex(std::optional<std::size_t> backgroundIndex);
     void setDmdRenderOptions(DmdRenderOptions options);
@@ -272,6 +279,7 @@ private:
     bool m_showBackgroundLayer = false;
     bool m_showSpritesLayer = true;
     bool m_showSpriteOutlines = false;
+    bool m_originalInPlace = false;
     bool m_showBackgroundImageEditMode = false;
     std::optional<std::size_t> m_selectedBackgroundIndex;
     std::optional<int> m_colorRotationPreviewElapsedMs;

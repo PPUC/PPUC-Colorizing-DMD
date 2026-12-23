@@ -1,5 +1,6 @@
 #pragma once
 
+class QKeyEvent;
 class QWidget;
 
 namespace colorizing::app {
@@ -12,5 +13,9 @@ namespace colorizing::app {
                                     const QWidget* focus,
                                     const QWidget* under,
                                     bool modalOrPopupOpen);
+
+// Whether the key switches the canvas between the colorization and the original: Tab alone, as
+// in the Win32 editor. Shift+Tab and the system's combinations with Tab are not it.
+[[nodiscard]] bool isOriginalToggleKey(const QKeyEvent& event);
 
 }  // namespace colorizing::app

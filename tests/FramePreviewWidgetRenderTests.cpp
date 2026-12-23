@@ -1568,6 +1568,94 @@ void testSpriteEditorZoom()
            "dragging to the left with Space shows more of the right");
 }
 
+// The original in place of the colorization: the same picture as below it, at the same place on
+// either plane; a floating paste and the pixels under the mouse stay the colorized frame's.
+void testOriginalInPlace()
+{
+    using colorizing::render::CanvasHit;
+    using colorizing::render::CanvasRegion;
+    using colorizing::render::Resolution;
+    using RegionView = colorizing::app::FramePreviewWidget::RegionView;
+    colorizing::document::ProjectSnapshot snapshot;
+    snapshot.colorCount = 16;
+    snapshot.romName = "original_in_place";
+    auto original =
+        colorizing::document::makeIndexedFrame(colorizing::render::kSdFrameSize, 0);
+    original.pixels[10 * 128 + 20] = 15;
+    snapshot.frames.push_back(colorizing::document::ProjectFrameSnapshot{
+        original,
+        colorizing::document::makeRgb565Frame(colorizing::render::kSdFrameSize, 0x001f),
+        colorizing::document::makeRgb565Frame(colorizing::render::kHdFrameSize, 0x001f),
+        0,
+        255,
+    });
+    const colorizing::document::ProjectDocument document =
+        colorizing::document::ProjectDocument::fromSnapshot(snapshot);
+
+    for (const Resolution plane : {Resolution::Sd, Resolution::Hd}) {
+        colorizing::app::FramePreviewWidget widget;
+        widget.resize(1100, 640);
+        widget.setDocument(&document);
+        widget.setFrameIndex(0);
+        widget.setActiveResolution(plane);
+        // The middle of the pixel of the 128x32 grid in the region.
+        const auto centre = [&widget](CanvasRegion region, int x, int y) {
+            for (const RegionView& view : widget.regionViews()) {
+                if (view.region.region == region) {
+                    const double pixel = view.contentSize.width() / 128.0;
+                    return (view.origin + QPointF((x + 0.3) * pixel, (y + 0.3) * pixel))
+                        .toPoint();
+                }
+            }
+            fail("the region is shown");
+            return QPoint();
+        };
+        const auto colorAt = [&](CanvasRegion region, int x, int y) {
+            return widget.grab().toImage().pixelColor(centre(region, x, y));
+        };
+        const QColor lit = colorAt(CanvasRegion::OriginalFrame, 20, 10);
+        const QColor off = colorAt(CanvasRegion::OriginalFrame, 60, 20);
+        const QColor blue = colorAt(CanvasRegion::ColorizedFrame, 20, 10);
+        expect(blue.blue() > 200 && blue.red() < 60 && lit != blue && lit != off,
+               "the colorization is shown at first");
+        const std::optional<CanvasHit> hit =
+            widget.hitTestAt(centre(CanvasRegion::ColorizedFrame, 20, 10));
+
+        widget.setOriginalInPlaceEnabled(true);
+        expect(widget.showsOriginalInPlace(), "the original is in place");
+        expect(colorAt(CanvasRegion::ColorizedFrame, 20, 10) == lit &&
+                   colorAt(CanvasRegion::ColorizedFrame, 60, 20) == off &&
+                   colorAt(CanvasRegion::ColorizedFrame, 127, 31) == off,
+               "its pixels are where the colorized ones were");
+        const std::optional<CanvasHit> shown =
+            widget.hitTestAt(centre(CanvasRegion::ColorizedFrame, 20, 10));
+        expect(hit && shown && shown->region == CanvasRegion::ColorizedFrame &&
+                   shown->resolution == plane && shown->x == hit->x && shown->y == hit->y,
+               "the mouse is still on the colorized plane's pixels");
+
+        // A floating paste is lined up over the original.
+        const int factor = plane == Resolution::Hd ? 2 : 1;
+        colorizing::app::CanvasPasteOverlay paste;
+        paste.resolution = plane;
+        paste.box = {60 * factor, 20 * factor, factor, factor};
+        for (int y = 0; y < factor; ++y) {
+            for (int x = 0; x < factor; ++x) {
+                paste.pixels.push_back({{60 * factor + x, 20 * factor + y}, QColor(0, 255, 0)});
+            }
+        }
+        widget.setPasteOverlay(paste);
+        expect(colorAt(CanvasRegion::ColorizedFrame, 60, 20) != off,
+               "a floating paste is drawn over it");
+        widget.setPasteOverlay(std::nullopt);
+
+        widget.setBackgroundImageEditModeEnabled(true);
+        expect(!widget.showsOriginalInPlace(), "a background being edited has no original");
+        widget.setBackgroundImageEditModeEnabled(false);
+        widget.setOriginalInPlaceEnabled(false);
+        expect(colorAt(CanvasRegion::ColorizedFrame, 20, 10) == blue, "and back");
+    }
+}
+
 // Paint Transparent: strokes on the HD sprite take pixels out of its mask, Shift puts them back
 // where the original is; the original stays.
 void testSpriteEditorPaintsHdTransparency()
@@ -4827,6 +4915,7 @@ int main(int argc, char* argv[])
     testBackgroundHdEditableOnFrameWithoutHd();
     testDotPixelsHaveNoOutline();
     testPositionHandler();
+    testOriginalInPlace();
     testFramePreviewDoesNotShowHdReferenceBelowOriginal();
     testSpriteEditorZoom();
     testSpriteEditorShowsDynamicColors();

@@ -34,6 +34,7 @@ key. The `Win32` column is CDMD's, a Windows program.
 | `Ctrl/Cmd+Alt+Z` | Undo Here: the most recent edit of the frame, plane and mode shown | - |
 | `Ctrl/Cmd+Alt+Shift+Z` | Redo Here | - |
 | `Ctrl/Cmd+Shift+H` | Show or hide all helper lines | - |
+| `Tab` on the canvas | Show the original in place of the colorized frame, and back | same |
 | `Ctrl/Cmd+X` | Switch between SD and HD (`View -> Switch SD/HD`) | same |
 | `Ctrl/Cmd+Shift+B` | Set or remove the current frame's bookmark | - |
 | `Ctrl/Cmd+J` | Duplicate the current frame (or its selected pixels) | - |
@@ -75,9 +76,9 @@ Not every key can be given, and the note below the field says why:
   and `Forward` keep theirs on Windows and Linux, as before: in the strip `Alt+Left` and `Alt+Right`
   move frames.
 
-What is not in a menu keeps its keys: the arrow keys, `Esc`, `Enter`, `W`, `K`, `L`, the paste keys
-and the edit color keys. The tooltips of the toolbar's `<`, `>` and zoom buttons name the key you
-chose. Entries of `Open Recent` and of plugins change with what is there, so they have none to set.
+What is not in a menu keeps its keys: the arrow keys, `Esc`, `Enter`, `Tab`, `W`, `K`, `L`, the
+paste keys and the edit color keys. The tooltips of the toolbar's `<`, `>` and zoom buttons name
+the key you chose. Entries of `Open Recent` and of plugins change with what is there, so they have none to set.
 
 ## macOS menu entries
 

@@ -35,6 +35,7 @@ Windows.
 | `Ctrl/Cmd+Alt+Z` | Annuler ici : la modification la plus récente de la frame, du plan et du mode affichés | - |
 | `Ctrl/Cmd+Alt+Shift+Z` | Rétablir ici | - |
 | `Ctrl/Cmd+Shift+H` | Afficher ou masquer toutes les lignes d'aide | - |
+| `Tab` sur le canevas | Afficher l'originale à la place de la frame colorisée, et retour | identique |
 | `Ctrl/Cmd+X` | Basculer entre SD et HD (`Affichage -> Basculer SD/HD`) | identique |
 | `Ctrl/Cmd+Shift+B` | Poser ou retirer le signet de la frame courante | - |
 | `Ctrl/Cmd+J` | Dupliquer la frame courante (ou ses pixels sélectionnés) | - |
@@ -80,8 +81,8 @@ Toutes les touches ne peuvent pas être attribuées, et la note sous le champ in
   `Précédent` et `Suivant` gardent les leurs sous Windows et Linux, comme avant : dans la bande,
   `Alt+Left` et `Alt+Right` déplacent des frames.
 
-Ce qui n'est pas dans un menu garde ses touches : les flèches, `Esc`, `Enter`, `W`, `K`, `L`, les
-touches du collage et les touches des couleurs d'édition. Les infobulles des boutons `<`, `>` et
+Ce qui n'est pas dans un menu garde ses touches : les flèches, `Esc`, `Enter`, `Tab`, `W`, `K`,
+`L`, les touches du collage et les touches des couleurs d'édition. Les infobulles des boutons `<`, `>` et
 de zoom de la barre d'outils nomment la touche que vous avez choisie. Les entrées de
 `Projets récents` et des plugins changent selon ce qui s'y trouve, elles n'ont donc aucune touche
 à régler.

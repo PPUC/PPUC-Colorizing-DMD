@@ -50,6 +50,11 @@ scene, so you can watch them while you paint.
 `Ctrl/Cmd` the mouse wheel zooms around the mouse, as does a pinch on a trackpad. Hold `Space`
 and drag to move the view.
 
+## Comparing with the original
+
+Press `Tab` on the canvas to see the original in place of your colorization, and `Tab` again to go
+back. It helps to line up a pasted picture with the original.
+
 ## Settings
 
 `Settings` holds the look of the DMD pixels (`Pixel Shape`, `Pixel Size`), the language, your

@@ -37,6 +37,23 @@ when the history has none from before). Going somewhere
 new drops the places ahead, as a browser does. Deleted frames, backgrounds and sprites are skipped. Opening a project starts a
 new history.
 
+## The original in place of the colorized frame
+
+`Tab` shows the original where the colorized frame is, at the same size, and `Tab` again shows
+the colorized frame (the Win32 editor's `Tab`). Switching back and forth shows at once where the two
+differ. `Original` in the toolbar and `View -> Show Original in Place` do the same; while the button
+is pressed, the upper half shows the original. The lower half always does.
+
+- `Tab` works on the canvas, or with the mouse over it when no text field has the keyboard focus.
+- Zoom, the shown part, SD or HD, the selection, the overlays and the helper lines stay. It stays
+  on when another frame is chosen.
+- A floating paste is drawn over the original: move it until it lines up, stamp it, and press
+  `Tab` to see the result.
+- `Sel` and `Ctrl/Cmd`+drag select there, to take a shape from the original. The other tools do not
+  paint while the original is shown, as their strokes could not be seen; the right button still
+  paints dynamic zones.
+- It is not available in the Runtime view, in the sprite editor and while a background is edited.
+
 ## Zoom
 
 The canvas is split into two halves, one above the other: the colorized frame in the upper,

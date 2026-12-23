@@ -1,6 +1,7 @@
 #include "CanvasKeys.h"
 
 #include <QAbstractSpinBox>
+#include <QKeyEvent>
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QTextEdit>
@@ -19,6 +20,11 @@ bool keyHeldForCanvas(const QWidget* canvas,
         return false;
     }
     return canvas && under && (under == canvas || canvas->isAncestorOf(under));
+}
+
+bool isOriginalToggleKey(const QKeyEvent& event)
+{
+    return event.key() == Qt::Key_Tab && event.modifiers() == Qt::NoModifier;
 }
 
 }  // namespace colorizing::app
