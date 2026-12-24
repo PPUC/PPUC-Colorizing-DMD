@@ -10,6 +10,7 @@
 #include <QStandardPaths>
 #include <QTransform>
 
+#include <algorithm>
 #include <chrono>
 #include <cstring>
 #include <vector>
@@ -17,6 +18,7 @@
 #include "plugins/B2SPluginEventStream.h"
 #include "plugins/ControllerPlugin.h"
 #include "plugins/VPXPlugin.h"
+#include "vpx/TextureImage.h"
 #include "vpxhost/PluginBus.h"
 #ifdef COLORIZINGDMD_HAS_VPXHOST_MEDIA
 #include "vpxhost/MediaService.h"
@@ -52,44 +54,15 @@ void MSGPIAPI updateTexture(VPXTexture* texture, int width, int height, VPXTextu
         target = new Texture;
         *texture = target;
     }
-    std::size_t pixelBytes = 4;
-    QImage::Format qtFormat = QImage::Format_RGBA8888;
-    switch (format) {
-        case VPXTEXFMT_sRGBA8:
-            break;
-        case VPXTEXFMT_sRGB8:
-            pixelBytes = 3;
-            qtFormat = QImage::Format_RGB888;
-            break;
-        case VPXTEXFMT_sRGB565:
-            pixelBytes = 2;
-            qtFormat = QImage::Format_RGB16;
-            break;
-        case VPXTEXFMT_BW32F:
-            pixelBytes = 4;
-            qtFormat = QImage::Format_Grayscale8;
-            break;
+    const std::size_t size =
+        static_cast<std::size_t>(width) * height * textureBytesPerPixel(format);
+    if (size == 0) {
+        return;
     }
-    const std::size_t size = static_cast<std::size_t>(width) * height * pixelBytes;
     target->bytes.assign(static_cast<const uint8_t*>(data), static_cast<const uint8_t*>(data) + size);
     target->info = VPXTextureInfo{static_cast<unsigned int>(width), static_cast<unsigned int>(height),
                                   format, target->bytes.data()};
-    if (format == VPXTEXFMT_BW32F) {
-        QImage gray(width, height, QImage::Format_Grayscale8);
-        const auto* values = reinterpret_cast<const float*>(target->bytes.data());
-        for (int y = 0; y < height; ++y) {
-            uchar* line = gray.scanLine(y);
-            for (int x = 0; x < width; ++x) {
-                const float value = values[static_cast<std::size_t>(y) * width + x];
-                line[x] = static_cast<uchar>(std::clamp(value, 0.0f, 1.0f) * 255.0f);
-            }
-        }
-        target->image = gray;
-    } else {
-        target->image = QImage(target->bytes.data(), width, height,
-                               static_cast<qsizetype>(width * pixelBytes), qtFormat)
-                            .copy();
-    }
+    target->image = textureImage(format, width, height, data);
 }
 
 VPXTextureInfo* MSGPIAPI textureInfo(VPXTexture texture)

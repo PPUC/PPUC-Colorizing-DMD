@@ -107,6 +107,7 @@ set_property(TARGET vpxhost APPEND PROPERTY
     INTERFACE_SYSTEM_INCLUDE_DIRECTORIES ${vpxhost_include_dirs})
 
 set_target_properties(colorizing_qt_v2_vpx PROPERTIES CXX_STANDARD 20)
+target_sources(colorizing_qt_v2_vpx PRIVATE TextureImage.cpp TextureImage.h)
 target_link_libraries(colorizing_qt_v2_vpx PRIVATE vpxhost::vpxhost)
 target_compile_definitions(colorizing_qt_v2_vpx PRIVATE COLORIZINGDMD_HAS_VPX_PLUGINS)
 if(vpx_media_prefix)

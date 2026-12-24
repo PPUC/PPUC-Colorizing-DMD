@@ -244,10 +244,10 @@ SOFTWARE.
 
 - Platforms: All (built into the editor, statically).
 - Upstream: <https://github.com/PPUC/libvpxhost> at commit
-  `3bfa7f9c54a076bc72dc3d8aa30fea68759bdd42`; the plugin SDK (`plugins/plugins`,
+  `e02ab8dd8965a205178164fa6d98d9327a9f19ba`; the plugin SDK (`plugins/plugins`,
   `MsgPluginManager.cpp`) and the media decoder (`src/media/MediaPlayer.cpp`, which decodes the
   PUP plugin's videos) of <https://github.com/vpinball/vpinball> at commit
-  `f1cdebb1632670c06e5b9e5b095d8f16706ce7df`.
+  `5d3551319c57316887233c19af051a94d4d3b0dd`.
 - License: GPL-3.0-or-later (text: the editor's `LICENSE`). Visual Pinball's notice:
 
 ```text
@@ -382,7 +382,7 @@ and the PUP plugin (the PuP tester), each in its folder with the libraries it lo
 
 - Platforms: All.
 - Upstream: <https://github.com/vpinball/vpinball> at commit
-  `f1cdebb1632670c06e5b9e5b095d8f16706ce7df`: `plugins/dmdutil`, `plugins/pup`,
+  `5d3551319c57316887233c19af051a94d4d3b0dd`: `plugins/dmdutil`, `plugins/pup`,
   `plugins/nixie/NixieLayoutFile.cpp`, `plugins/plugins/B2SPluginEventStream.cpp` and
   `plugins/plugins/ResURIResolver.cpp`.
 - License: GPL-3.0-or-later (text: the editor's `LICENSE`; Visual Pinball's notice above).
@@ -546,7 +546,7 @@ OF SUCH DAMAGE.
 
 - Platforms: All (a shared library in the DMDUtil plugin's folder).
 - Upstream: <https://github.com/vpinball/libdmdutil> at commit
-  `120d0ca20339cc581c435ebfa5a8cee88b1cb522`.
+  `4e949b92bef9fd2e3ac5460c54d088d097243f07`.
   Built without colorization (Serum, VNI and PUP off).
 - License: GPL-3.0-or-later (text: the editor's `LICENSE`).
 

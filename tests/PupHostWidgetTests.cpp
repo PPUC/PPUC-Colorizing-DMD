@@ -4,6 +4,7 @@
 // announces the game, sends the triggers as a machine's colorization does, and draws the
 // backglass.
 
+#include <cstdint>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -21,6 +22,9 @@
 
 #include "PupTesterWindow.h"
 #include "vpx/PupHost.h"
+#ifdef COLORIZINGDMD_HAS_EDITOR_PLUGIN_API
+#include "vpx/TextureImage.h"
+#endif
 
 namespace {
 
@@ -60,10 +64,44 @@ bool backglassTurns(vpx::PupHost& host, const QColor& color)
     return false;
 }
 
+#ifdef COLORIZINGDMD_HAS_EDITOR_PLUGIN_API
+// The pixels of every format a plugin can hand over: an orange one above a half transparent blue
+// one (opaque where the format has no alpha).
+void testTextureImage()
+{
+    const auto shows = [](VPXTextureFormat format, const void* pixels, const QColor& left,
+                          const QColor& right) {
+        const QImage image = vpx::textureImage(format, 1, 2, pixels);
+        return image.size() == QSize(1, 2) && image.pixelColor(0, 0) == left &&
+               image.pixelColor(0, 1) == right;
+    };
+    const QColor orange(255, 128, 0);
+    const QColor blue(0, 0, 255);
+    const QColor paleBlue(0, 0, 255, 128);
+    const uint8_t rgba[] = {255, 128, 0, 255, 0, 0, 255, 128};
+    expect(shows(VPXTEXFMT_sRGBA8, rgba, orange, paleBlue), "r,g,b,a pixels");
+    const uint8_t bgra[] = {0, 128, 255, 255, 255, 0, 0, 128};
+    expect(shows(VPXTEXFMT_sBGRA8, bgra, orange, paleBlue), "b,g,r,a pixels");
+    const uint8_t rgb[] = {255, 128, 0, 0, 0, 255};
+    expect(shows(VPXTEXFMT_sRGB8, rgb, orange, blue), "r,g,b pixels");
+    const uint16_t rgb565[] = {0xf800, 0x001f};
+    expect(shows(VPXTEXFMT_sRGB565, rgb565, Qt::red, blue), "RGB565 pixels");
+    const float gray[] = {1.0f, 0.0f};
+    expect(shows(VPXTEXFMT_BW32F, gray, Qt::white, Qt::black), "brightness as floats");
+    const auto unknown = static_cast<VPXTextureFormat>(VPXTEXFMT_sBGRA8 + 1);
+    expect(vpx::textureImage(unknown, 1, 1, rgba).isNull() &&
+               vpx::textureBytesPerPixel(unknown) == 0,
+           "a format this editor does not know has no picture");
+}
+#endif
+
 }  // namespace
 
 void runPupHostWidgetTests()
 {
+#ifdef COLORIZINGDMD_HAS_EDITOR_PLUGIN_API
+    testTextureImage();
+#endif
     if (!vpx::PupHost::isAvailable()) {
         std::cerr << "PuP host: skipped, no PUP plugin in this build\n";
         return;
