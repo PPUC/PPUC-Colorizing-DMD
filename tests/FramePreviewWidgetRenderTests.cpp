@@ -3851,6 +3851,25 @@ void testDynamicPanelOriginalOnlySets()
            "a frame without dynamic data has nothing to switch; refreshing does not report");
 }
 
+// A frame damaged by an earlier editor, with a shade beyond the project's colors inside a dynamic
+// zone: the section lists its sets instead of ending the editor with an exception.
+void testDynamicPanelShadeBeyondTheColors()
+{
+    using colorizing::render::Resolution;
+    colorizing::document::ProjectDocument document = makeInspectorPanelDocument();
+    document.setDynamicMaskPixel(0, Resolution::Sd, 0, 0, 0);
+    colorizing::document::IndexedFrame original = document.originalFrame(0);
+    original.pixels[0] = static_cast<uint8_t>(document.colorCount());
+    document.setOriginalFrame(0, original);
+    expect(document.originalFrame(0).pixels[0] == document.colorCount(),
+           "the frame has a shade the ROM does not have");
+    colorizing::app::DynamicPanel panel;
+    panel.refreshSets(&document, 0, Resolution::Sd);
+    auto* list = panel.findChild<QListWidget*>();
+    expect(list && list->count() > 0 && list->item(0)->data(Qt::UserRole).toInt() == 0,
+           "the set with that pixel is listed");
+}
+
 // `Stern` in the middle of the shadow directions: the four sides without the corners at once,
 // shown pressed while the shadow is exactly that, and a click then takes the shadow away.
 void testDynamicPanelSternShadow()
@@ -4945,6 +4964,7 @@ int main(int argc, char* argv[])
     testMaskPanel();
     testDynamicPanel();
     testDynamicPanelOriginalOnlySets();
+    testDynamicPanelShadeBeyondTheColors();
     testDynamicPanelSternShadow();
     testDynamicSetList();
     testBackgroundPanel();

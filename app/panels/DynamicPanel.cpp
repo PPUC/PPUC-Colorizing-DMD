@@ -246,7 +246,9 @@ void DynamicPanel::refreshSets(const document::ProjectDocument* document,
                                           static_cast<std::size_t>(x);
                 const uint8_t shade = shadesFit ? original.pixels[index] : uint8_t{0};
                 QColor color;
-                if (mask.pixels[index] == set) {
+                // A damaged frame can hold a shade the ROM does not have; the set has no color
+                // for it, so its pixel stays dimmed like the rest.
+                if (mask.pixels[index] == set && shade < document->colorCount()) {
                     color = rgb565ToColor(
                         document->dynamicColor(*frameIndex, resolution, set, shade));
                 } else {

@@ -32,6 +32,8 @@ tagged; the changes since the last tag are listed under *Next version*.
 - `Tab` on the canvas shows the original in place of the colorized frame and back, to line a
   drawing or a floating paste up with it, as the Win32 editor's `Tab` did. Also `Original` in
   the toolbar and `View -> Show Original in Place`.
+- A damaged frame, with a shade the ROM does not have inside a dynamic zone, no longer crashes
+  the editor when it is selected.
 
 ## 4.0.0
 
