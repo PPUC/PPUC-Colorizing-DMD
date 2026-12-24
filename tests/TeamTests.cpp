@@ -283,6 +283,26 @@ void testAddDeleteSettingsAndUndo()
            "undo brings the frames and the team state back");
 }
 
+// Release terms a partner fixed hold here too, whatever this copy's settings say.
+void testFixedReleaseTerms()
+{
+    Team team = startTeam();
+    team.owner.fixReleaseTerms();
+    document::ProjectLicense license;
+    license.kind = document::LicenseKind::Cc0;
+    license.attribution = "Enthusiast";
+    team.partner.setLicense(license);
+    save(team.partner, team.partnerPath, "enthusiast", 1500);
+    const team::ChangePackage package = share(team.owner, team.ownerPath, "kraken", 2000, "f1");
+    expect(team::planMerge(team.partner, package).settingsConflict, "both changed the settings");
+    const auto merge = team::mergeChangePackage(team.partner, package, {}, "enthusiast");
+    expect(team.partner.license().fixed && team.partner.hasPpucReleaseTerms() &&
+               team.partner.license().attribution == "Enthusiast",
+           "mine are kept, with the partner's fixed terms");
+    merge->revert(team.partner);
+    expect(team.partner.license().fixed, "also after an undo of the merge");
+}
+
 void testRefusals()
 {
     Team team = startTeam();
@@ -612,6 +632,7 @@ void runTeamTests()
     testTakeAndAcknowledge();
     testConflicts();
     testAddDeleteSettingsAndUndo();
+    testFixedReleaseTerms();
     testRefusals();
     testClaims();
     testMergedClaimsRelease();

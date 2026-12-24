@@ -195,6 +195,11 @@ void testSignedExport()
     expect(runtime::checkCromcSignature(unsignedFile).status ==
                runtime::SignatureCheck::Status::Unsigned,
            "is unsigned");
+    document::ProjectSnapshot fixed = snapshot;
+    fixed.license.fixed = true;
+    result = runtime::exportCromc(fixed, base / "work", {}, base / "fixed.cROMc");
+    expect(!result.ok && !result.error.empty() && !fs::exists(base / "fixed.cROMc"),
+           "a project with fixed terms is not exported without a key");
     {
         // The license and terms come first, readable as they are.
         std::ifstream in(unsignedFile, std::ios::binary);
@@ -214,6 +219,8 @@ void testSignedExport()
     result = runtime::exportCromc(snapshot, base / "work", {}, signedFile, nullptr, signing);
     expect(result.ok && result.isSigned, "a signed export: " + result.error);
     const runtime::SignatureCheck check = runtime::checkCromcSignature(signedFile);
+    result = runtime::exportCromc(fixed, base / "work", {}, base / "fixed.cROMc", nullptr, signing);
+    expect(result.ok && result.isSigned, "with the key it is, signed: " + result.error);
     expect(check.name == "test-author" && check.reason.find("no trusted key") != std::string::npos,
            "carries the certificate: " + check.reason);
 

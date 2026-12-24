@@ -1,15 +1,16 @@
 // license:GPLv3+
 //
-// ColorizingDMD editor API for plugins, version 15 (version 14 without sprites, palettes, color
-// sets, color rotations, triggers, DOF events, speaker lights, brightness and pasted frames,
-// version 13 without CDMDPI_SCENE_START_WITH_NEXT_FRAME either, version 12 without SetFrameDuration
-// either, version 11 without the editor's actions either, version 10 without the language and the
-// theme either, version 9 without radio buttons either, version 8 without live forms and scenes
+// ColorizingDMD editor API for plugins, version 16 (version 15 without the release terms,
+// version 14 without sprites, palettes, color sets, color rotations, triggers, DOF events,
+// speaker lights, brightness and pasted frames either, version 13 without
+// CDMDPI_SCENE_START_WITH_NEXT_FRAME either, version 12 without SetFrameDuration either,
+// version 11 without the editor's actions either, version 10 without the language and the theme
+// either, version 9 without radio buttons either, version 8 without live forms and scenes
 // either, version 7 without Create HD, deleting frames and sections either, version 6 without
-// CopyFrameSettings either, version 5 without AddFrame, MoveFrames and EndEdit's refusal either,
-// version 4 without identification and the runtime either, version 3 without ShowForm and the file,
-// note and consent fields either, version 2 without the pictures and the author's windows either,
-// version 1 without the editing part either).
+// CopyFrameSettings either, version 5 without AddFrame, MoveFrames and EndEdit's refusal
+// either, version 4 without identification and the runtime either, version 3 without ShowForm
+// and the file, note and consent fields either, version 2 without the pictures and the author's
+// windows either, version 1 without the editing part either).
 //
 // The editor hosts plugins on the VPX plugin bus (libvpxhost, the plugin SDK's MsgPlugin.h).
 // A plugin in the editor's plugin folder, enabled under Settings -> Plugins, is loaded at the
@@ -51,6 +52,22 @@
 #define CDMDPI_EVT_ON_SELECTION_CHANGED "OnSelectionChanged:1"
 
 #define CDMDPI_NONE 0xffffffffu
+
+// ---- Release terms (version 16) ---------------------------------------------------------------
+// What GetReleaseTerms tells, as bits.
+// The author has a signing key with a certificate libserum trusts (Settings -> Signing).
+#define CDMDPI_RELEASE_CAN_SIGN 0x1
+// The project's license is PPUC-CL-1.0-PDO and its exported cROMc is signed.
+#define CDMDPI_RELEASE_PPUC_DMD_ONLY 0x2
+// Both are fixed: the author can no longer change them in this project.
+#define CDMDPI_RELEASE_FIXED 0x4
+// What RequestReleaseTerms answers.
+#define CDMDPI_TERMS_REFUSED 0  // no project, or a team member is changing the settings
+#define CDMDPI_TERMS_FIXED 1    // they are fixed, before or now
+#define CDMDPI_TERMS_ASKING 2   // the author is being asked; ask GetReleaseTerms later
+#define CDMDPI_TERMS_DECLINED 3 // the author declined for this project
+#define CDMDPI_TERMS_NO_KEY 4   // there is no key to sign with (CDMDPI_RELEASE_CAN_SIGN)
+
 // Dynamic sets a frame has (the sets of a dynamic mask are 0 .. 31).
 #define CDMDPI_DYNAMIC_SETS 32
 // The size of a sprite's pictures and masks on either plane (version 3).
@@ -894,5 +911,19 @@ typedef struct ColorizingDMDEditorAPI
    // that does not exist and for a target that is the source of another target.
    int(MSGPIAPI* PasteFrames)(uint32_t endpointId, const uint32_t* sources, uint32_t sourceCount,
                               const uint32_t* targets, uint32_t targetCount, uint32_t parts);
+
+   // ---- Release terms (version 16) -----------------------------------------------------------
+   // For a plugin that works only on projects released under PPUC-CL-1.0-PDO and signed. The
+   // license is the author's decision: the editor asks them, and keeps what they agreed to.
+   //
+   // CDMDPI_RELEASE_...; without a project CDMDPI_RELEASE_CAN_SIGN at most.
+   uint32_t(MSGPIAPI* GetReleaseTerms)(void);
+   // Fixes the open project's license as PPUC-CL-1.0-PDO and its signature, for good and
+   // without an undo step. A project that has both already is fixed at once, and the status bar
+   // says so; otherwise a window names the plugin and asks the author. Does not wait for the
+   // answer. An author who declined is asked again only with askAgain 1, which a plugin sends
+   // when the author chose it (a menu entry, for example). Not while an edit batch is open
+   // (CDMDPI_TERMS_REFUSED). Returns CDMDPI_TERMS_...
+   int(MSGPIAPI* RequestReleaseTerms)(uint32_t endpointId, int askAgain);
 
 } ColorizingDMDEditorAPI;

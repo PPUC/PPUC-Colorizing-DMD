@@ -24,6 +24,14 @@ uint64_t nextRevision()
     return ++counter;
 }
 
+void makePpucDmdOnly(ProjectLicense& license)
+{
+    license.kind = LicenseKind::PpucColorization;
+    license.realMachinesOnlyPpucDmd = true;
+    license.commercialWithPpucDmd = false;
+    license.fixed = true;
+}
+
 bool hasSize(Size actual, Size expected)
 {
     return actual == expected;
@@ -833,6 +841,12 @@ ProjectDocument ProjectDocument::fromSnapshot(ProjectSnapshot snapshot)
     }
     document.m_speakerLights = std::move(snapshot.speakerLights);
     document.m_license = std::move(snapshot.license);
+    if (document.m_license.fixed) {
+        makePpucDmdOnly(document.m_license);
+        if (document.m_colorizationSettings) {
+            document.m_colorizationSettings->signCromc = true;
+        }
+    }
     document.m_colorCount = snapshot.colorCount;
     document.m_geometry = snapshot.geometry;
     if (document.m_geometry.discardsExtraPlane()) {
@@ -1321,6 +1335,7 @@ void ProjectDocument::setColorizationSettings(std::optional<ColorizationSettings
 {
     if (settings) {
         normalizeSceneVariants(*settings);
+        settings->signCromc = settings->signCromc || m_license.fixed;
     }
     if (settings == m_colorizationSettings) {
         return;
@@ -1510,11 +1525,30 @@ void ProjectDocument::setLicense(ProjectLicense license)
     if (static_cast<uint8_t>(license.kind) > kLastLicenseKind) {
         throw std::invalid_argument("unknown license kind");
     }
+    if (m_license.fixed || license.fixed) {
+        makePpucDmdOnly(license);
+    }
     if (license == m_license) {
         return;
     }
     m_license = std::move(license);
+    if (m_license.fixed && m_colorizationSettings) {
+        m_colorizationSettings->signCromc = true;
+    }
     markChanged();
+}
+
+void ProjectDocument::fixReleaseTerms()
+{
+    ProjectLicense license = m_license;
+    license.fixed = true;
+    setLicense(std::move(license));
+}
+
+bool ProjectDocument::hasPpucReleaseTerms() const
+{
+    return isPpucDmdOnlyLicense(m_license) &&
+           m_colorizationSettings.value_or(ColorizationSettings{}).signCromc;
 }
 
 const LightActions& ProjectDocument::frameLights(std::size_t frameIndex) const
@@ -3906,7 +3940,11 @@ void ProjectDocument::replaceBackground(std::size_t backgroundIndex, BackgroundR
 
 void ProjectDocument::restoreState(const ProjectDocument& state)
 {
+    const bool fixedTerms = m_license.fixed;
     *this = state;
+    if (fixedTerms) {
+        fixReleaseTerms();
+    }
     markChanged();
     m_identificationRevision = m_revision;
 }

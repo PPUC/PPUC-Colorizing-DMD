@@ -420,6 +420,13 @@ public:
     // The license the colorization is published under (ProjectLicense.h).
     [[nodiscard]] const ProjectLicense& license() const { return m_license; }
     void setLicense(ProjectLicense license);
+    // Sets the license PPUC-CL-1.0-PDO and the signature of the exported cROMc for good: from
+    // then on setLicense() takes the attribution, the link and the contact only,
+    // setColorizationSettings() keeps signing, and restoreState() keeps both, so that no undo
+    // and no partner's settings take them back. Not an edit command for the same reason.
+    void fixReleaseTerms();
+    // Whether the license is PPUC-CL-1.0-PDO and the exported cROMc is signed, fixed or not.
+    [[nodiscard]] bool hasPpucReleaseTerms() const;
     [[nodiscard]] const LightActions& frameLights(std::size_t frameIndex) const;
     // The frame's dynamic sets that color the SD picture only, bit n for set n. libserum 2.9
     // keeps their zones off the HD picture of a frame with HD content of its own, which then

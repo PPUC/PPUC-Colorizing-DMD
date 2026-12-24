@@ -1753,6 +1753,42 @@
         <source>The pictures could not be applied: %1</source>
         <translation>Les images n&apos;ont pas pu être appliquées : %1</translation>
     </message>
+    <message>
+        <source>The license was not changed: %1</source>
+        <translation>La licence n&apos;a pas été modifiée : %1</translation>
+    </message>
+    <message>
+        <source>The project&apos;s license and signature are now fixed, as %1 needs it</source>
+        <translation>La licence et la signature du projet sont maintenant fixées, comme %1 l&apos;exige</translation>
+    </message>
+    <message>
+        <source>License of This Project</source>
+        <translation>Licence de ce projet</translation>
+    </message>
+    <message>
+        <source>%1 changes only projects that are released under the PPUC Colorization License 1.0, PPUC/DMD only (PPUC-CL-1.0-PDO), and signed.</source>
+        <translation>%1 ne modifie que des projets publiés sous la PPUC Colorization License 1.0, PPUC/DMD only (PPUC-CL-1.0-PDO), et signés.</translation>
+    </message>
+    <message>
+        <source>If you agree, this project gets this license, and its exported .cROMc is signed with your key. Neither can be changed afterwards, also not with Undo.
+
+On a real pinball machine the colorization may then be used with a PPUC/DMD only. Virtual pinball is not affected. Copies you released before keep their license.
+
+Agree only if everyone who worked on the colorization does. Without it the project stays as it is, and you can go on working on it without %1.</source>
+        <translation>Si vous acceptez, ce projet reçoit cette licence, et son .cROMc exporté est signé avec votre clé. Ni l&apos;une ni l&apos;autre ne peuvent être modifiées ensuite, pas même avec Annuler.
+
+Sur un vrai flipper, la colorisation ne peut alors être utilisée qu&apos;avec un PPUC/DMD. Le flipper virtuel n&apos;est pas concerné. Les copies déjà publiées gardent leur licence.
+
+N&apos;acceptez que si tous ceux qui ont travaillé à la colorisation sont d&apos;accord. Sinon, le projet reste tel quel, et vous pouvez continuer à y travailler sans %1.</translation>
+    </message>
+    <message>
+        <source>Agree</source>
+        <translation>Accepter</translation>
+    </message>
+    <message>
+        <source>Do Not Change</source>
+        <translation>Ne pas modifier</translation>
+    </message>
 </context>
 <context>
     <name>FrameLightsPanel</name>
@@ -7301,6 +7337,14 @@ Utiliser Créer la frame %1.</translation>
         <source>Check Project</source>
         <translation>Vérifier le projet</translation>
     </message>
+    <message>
+        <source>The exports of this project have to be signed, and this computer has no signing key with a certificate.</source>
+        <translation>Les exports de ce projet doivent être signés, et cet ordinateur n&apos;a pas de clé de signature avec certificat.</translation>
+    </message>
+    <message>
+        <source>Open Settings...</source>
+        <translation>Ouvrir les réglages...</translation>
+    </message>
     <message numerus="yes">
         <source>Repaired %n error(s)</source>
         <translation>
@@ -8599,6 +8643,10 @@ Peignez son image uniquement dans les couleurs originales simples (les %3 couleu
     <message>
         <source>On real pinball machines only with a PPUC/DMD.</source>
         <translation>Sur les vrais flippers, uniquement avec un PPUC/DMD.</translation>
+    </message>
+    <message>
+        <source>The license and the signature of the exported .cROMc are fixed for this project, as its author agreed to for a plugin.</source>
+        <translation>La licence et la signature du .cROMc exporté sont fixées pour ce projet ; son auteur l&apos;a accepté pour un plugin.</translation>
     </message>
     <message>
         <source>PPUC/DMD: the devices listed at %1 or %2. Devices not listed there, for example PIN2DMD or PIN2DMD MMI, are not.</source>

@@ -505,6 +505,9 @@ JsonValue manifestJson(const ProjectSnapshot& snapshot, const ProjectFileOptions
     if (snapshot.license.realMachinesOnlyPpucDmd) {
         license.set("realMachinesOnlyPpucDmd", true);
     }
+    if (snapshot.license.fixed) {
+        license.set("fixed", true);
+    }
     manifest.set("license", std::move(license));
     if (snapshot.colorizationSettings) {
         const document::ColorizationSettings& settings = *snapshot.colorizationSettings;
@@ -1561,6 +1564,7 @@ void readManifest(const JsonValue& value, ProjectSnapshot& snapshot, FileKind* f
         snapshot.license.commercialWithPpucDmd = license.boolean("commercialWithPpucDmd", false);
         snapshot.license.realMachinesOnlyPpucDmd =
             license.boolean("realMachinesOnlyPpucDmd", false);
+        snapshot.license.fixed = license.boolean("fixed", false);
     }
     if (manifest.has("colorization")) {
         const JsonObjectReader colorization = manifest.object("colorization");
@@ -2432,6 +2436,9 @@ std::string settingsContent(const ProjectSnapshot& snapshot)
     }
     if (snapshot.license.realMachinesOnlyPpucDmd) {
         license.set("realMachinesOnlyPpucDmd", true);
+    }
+    if (snapshot.license.fixed) {
+        license.set("fixed", true);
     }
     root.set("license", std::move(license));
     // As it always was for a project for libserum 2.9, so that a team project's settings stay

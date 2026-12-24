@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QCoreApplication>
+#include <QMessageBox>
 #include <QPointer>
 #include <QString>
 #include <QStringList>
@@ -11,6 +12,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <vector>
 
 #include "dialogs/PictureReviewDialog.h"
@@ -54,6 +56,12 @@ public:
         std::function<std::optional<std::size_t>()> currentSprite;
         // The menu action with this shortcut id (its object name); nullptr for none.
         std::function<QAction*(const QString& id)> menuAction;
+        // Whether the author's signing key can sign (canSign()).
+        std::function<bool()> canSign;
+        // Why the project's settings cannot be changed now (a team member is changing them).
+        std::function<std::optional<QString>()> settingsRefusal;
+        // The project's release terms were fixed, outside the undo histories.
+        std::function<void()> releaseTermsFixed;
     };
 
     // The editor actions a plugin may run with RunEditorAction (editor API version 12), by the
@@ -131,6 +139,8 @@ public:
     [[nodiscard]] bool darkTheme() const override;
     bool runEditorAction(const std::string& id) override;
     [[nodiscard]] bool editorActionEnabled(const std::string& id) const override;
+    [[nodiscard]] ReleaseTerms releaseTerms() const override;
+    TermsAnswer requestReleaseTerms(const std::string& pluginId, bool askAgain) override;
     [[nodiscard]] std::optional<std::string> formValue(const std::string& pluginId,
                                                        const std::string& key) const override;
     bool updateFormField(const std::string& pluginId,
@@ -141,6 +151,8 @@ public:
     // The plugin's open windows, for tests; nullptr without one.
     [[nodiscard]] PictureReviewDialog* reviewWindow(const std::string& pluginId) const;
     [[nodiscard]] PluginSettingsDialog* settingsWindow(const std::string& pluginId) const;
+    // The question about the release terms, for tests; nullptr when nobody is asked.
+    [[nodiscard]] QMessageBox* termsWindow() const { return m_termsQuestion; }
     // Applies the chosen pictures of the plugin's review window (its Apply button).
     void applyReview(const std::string& pluginId);
 
@@ -188,6 +200,15 @@ private:
     // A live form while the plugin hears that it closed: its values can still be read, and the
     // plugin can open the next form.
     std::map<std::string, QPointer<PluginSettingsDialog>> m_closingForms;
+    // Fixes the open project's release terms for the plugin and says so; false when the
+    // project's settings cannot be changed now.
+    bool fixReleaseTerms(const QString& pluginName);
+
+    // The question about the release terms, the project and the plugin it is asked for.
+    QPointer<QMessageBox> m_termsQuestion;
+    std::string m_termsPlugin;
+    // The projects whose author declined, until the editor ends.
+    std::set<std::string> m_termsDeclined;
     // What the plugins were last told about.
     const document::ProjectDocument* m_toldDocument = nullptr;
     uint64_t m_toldRevision = 0;

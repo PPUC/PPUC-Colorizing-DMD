@@ -173,6 +173,19 @@ public:
     // Runs one as if the author chose it; false for another id or one not enabled now.
     virtual bool runEditorAction(const std::string& id) = 0;
     [[nodiscard]] virtual bool editorActionEnabled(const std::string& id) const = 0;
+
+    // The open project's release terms and whether the author can sign.
+    struct ReleaseTerms {
+        bool canSign = false;
+        // PPUC-CL-1.0-PDO and signed, and both fixed (ProjectDocument::fixReleaseTerms()).
+        bool ppucDmdOnly = false;
+        bool fixed = false;
+    };
+    [[nodiscard]] virtual ReleaseTerms releaseTerms() const = 0;
+    enum class TermsAnswer { Refused, Fixed, Asking, Declined, NoKey };
+    // Fixes the terms, after asking the author unless the project has them; see
+    // RequestReleaseTerms in the plugin API.
+    virtual TermsAnswer requestReleaseTerms(const std::string& pluginId, bool askAgain) = 0;
 };
 
 // The backend the API answers with from now on; nullptr: no project, no menu. Not owned.

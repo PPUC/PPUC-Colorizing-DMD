@@ -284,10 +284,60 @@ void testProjectFile()
     std::filesystem::remove(path);
 }
 
+// PPUC-CL-1.0-PDO and the signature, fixed for a project: nothing takes them back.
+void testFixedTerms()
+{
+    document::ProjectDocument document = document::ProjectDocument::fromSnapshot(
+        runtime_fixtures::makeProject(render::PlaneLayout::Ordinary, 1));
+    expect(!document.hasPpucReleaseTerms(), "a project starts without the terms");
+    const document::ProjectDocument before = document;
+    const auto chosen = edit::setLicense(document, makeLicense());
+    document::ColorizationSettings unsignedSettings;
+    unsignedSettings.signCromc = false;
+    document.setColorizationSettings(unsignedSettings);
+
+    document.fixReleaseTerms();
+    const auto holds = [&document]() {
+        return document.license().fixed && document.hasPpucReleaseTerms() &&
+               document::licenseName(document.license()) ==
+                   "PPUC Colorization License 1.0, PPUC/DMD only";
+    };
+    expect(holds() && document.license().attribution == makeLicense().attribution,
+           "the license and the signature are fixed, the author stays named");
+    chosen->revert(document);
+    expect(holds() && document.license().attribution.empty(),
+           "undoing the earlier choice of a license keeps them");
+    document.setColorizationSettings(unsignedSettings);
+    expect(holds(), "signing cannot be turned off");
+    document.setColorizationSettings(std::nullopt);
+    expect(holds(), "nor by having no settings");
+    ProjectLicense other = makeLicense();
+    other.contact = "kraken@example.org";
+    document.setLicense(other);
+    expect(holds() && document.license().url == other.url &&
+               document.license().contact == other.contact,
+           "another license is not taken, the link and the contact are");
+    document.restoreState(before);
+    expect(holds(), "an undo that brings an earlier state back keeps them");
+
+    const std::filesystem::path path = tempPath(".cdmd");
+    expect(project::saveProjectFile(platform::utf8FromPath(path), document.toSnapshot(), {"test"})
+               .ok,
+           "saved");
+    legacy::LegacyLoadResult loaded = project::loadProjectFile(platform::utf8FromPath(path));
+    std::filesystem::remove(path);
+    expect(loaded.ok && loaded.snapshot.license.fixed, "the project file keeps them");
+    loaded.snapshot.license.kind = LicenseKind::CcBy;
+    loaded.snapshot.colorizationSettings = unsignedSettings;
+    document = document::ProjectDocument::fromSnapshot(std::move(loaded.snapshot));
+    expect(holds(), "and a file that says otherwise is read with them");
+}
+
 }  // namespace
 
 void runLicenseTests()
 {
+    testFixedTerms();
     testNames();
     testDocumentAndUndo();
     testFiles();

@@ -53,6 +53,11 @@ behaviour reference; what changed when, and why, is in the git history (commit m
   PPUC/DMD; PPUC/DMD means the devices listed at ppuc.org or ppucdmd.org). Its wording
   (`document::licenseTerms()`, the full text in `handbook/en/44-ppuc-colorization-license.md`,
   also for ppuc.org; versions `PPUC-CL-1.0` and `PPUC-CL-1.0-PDO`) is the editor's own and has not been checked by a lawyer.
+  A project can have PPUC-CL-1.0-PDO and the signature fixed (`ProjectLicense::fixed`,
+  `ProjectDocument::fixReleaseTerms()`): plugins ask for it (`RequestReleaseTerms`, API version
+  16), the author agrees to it per project. It is no term of a plugin's own license (GPL allows
+  none) but the author's decision, kept by the editor: no undo step, and it holds in a team merge
+  whoever's settings are taken. An editor older than this reads the project without the lock.
 - **Signed colorizations.** The export signs the cROMc with the author's Ed25519 key
   (`app/Signing.h`, Settings -> Signing; on by default, `ColorizationSettings::signCromc` turns
   it off per project); libserum checks it offline against its built-in root key and shows a
@@ -1360,6 +1365,11 @@ document's slot setters into a ColorRotationsCommand; the triggers are FrameAttr
 (the monochrome ones as CDMDPI_MONOCHROME_* values), DOF events a FrameDofEventsCommand, frame
 lights a FrameLightsCommand and SetLightEffect `edit::setSpeakerLights`. SetBrightness is
 `edit::makeBrightnessChanges` on one plane, PasteFrames `edit::pasteFramesOnto`.
+v16 (2026-12-24, for the same plugin): GetReleaseTerms and RequestReleaseTerms, generic for any
+plugin that needs PPUC-CL-1.0-PDO and a signature. The question is a window-modal QMessageBox
+that the call does not wait for (`EditorPlugins::requestReleaseTerms()`); a no is remembered per
+project ID until the editor ends, and only a call with askAgain asks again. Fixing the terms is
+no undo step.
 The plugin API tests only build with plugin hosting (`COLORIZINGDMD_LIBVPXHOST_DIR`,
 `COLORIZINGDMD_VPINBALL_DIR`): a build without them skips `EditorApi.cpp` and the API part of
 `EditorPluginsWidgetTests.cpp`. Locally, use libvpxhost and the vpinball SDK at CI's pins.

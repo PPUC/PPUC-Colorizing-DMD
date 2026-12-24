@@ -616,6 +616,14 @@ MainWindow::MainWindow(QWidget* parent)
     pluginWindow.menuAction = [this](const QString& id) {
         return menuBar()->findChild<QAction*>(id);
     };
+    pluginWindow.canSign = []() { return canSign(loadAuthorSigningKey()); };
+    pluginWindow.settingsRefusal = [this]() {
+        return m_team ? m_team->settingsRefusal() : std::nullopt;
+    };
+    pluginWindow.releaseTermsFixed = [this]() {
+        updateUndoRedoActions();
+        updateProjectHeaderStatus();
+    };
     m_plugins = std::make_unique<EditorPlugins>(std::move(pluginWindow));
     // Where the mouse is on the canvas, to measure and to find a place again on another frame.
     m_positionLabel = new QLabel(this);
@@ -4365,6 +4373,20 @@ void MainWindow::exportCromc(bool modifiedForTesting)
 {
     if (!m_document) {
         statusBar()->showMessage(tr("No project loaded"), 2500);
+        return;
+    }
+    if (m_document->license().fixed && !modifiedForTesting &&
+        !canSign(loadAuthorSigningKey())) {
+        QMessageBox box(QMessageBox::Warning, tr("Export .cROMc"),
+                        tr("The exports of this project have to be signed, and this computer "
+                           "has no signing key with a certificate."),
+                        QMessageBox::Cancel, this);
+        const QPushButton* settings =
+            box.addButton(tr("Open Settings..."), QMessageBox::AcceptRole);
+        box.exec();
+        if (box.clickedButton() == settings) {
+            editSettings(SettingsDialog::Page::Signing);
+        }
         return;
     }
     if (!confirmExportWithErrors() || !remindOfMissingAmbientLighting()) {

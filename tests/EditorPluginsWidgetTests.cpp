@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include <QAbstractButton>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCoreApplication>
@@ -15,6 +16,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSettings>
@@ -1296,6 +1298,14 @@ void runEditorPluginsWidgetTests()
         current = frame;
         shown = frames;
     };
+    bool canSign = false;
+    std::optional<QString> settingsRefusal;
+    int termsFixed = 0;
+    QString status;
+    window.canSign = [&canSign]() { return canSign; };
+    window.settingsRefusal = [&settingsRefusal]() { return settingsRefusal; };
+    window.releaseTermsFixed = [&termsFixed]() { ++termsFixed; };
+    window.showStatus = [&status](const QString& text) { status = text; };
     app::EditorPlugins plugins(std::move(window));
 
     // The menu shows only while a plugin has entries in it.
@@ -1350,7 +1360,7 @@ void runEditorPluginsWidgetTests()
 
 #ifdef COLORIZINGDMD_HAS_EDITOR_PLUGIN_API
     const auto* api = static_cast<const ColorizingDMDEditorAPI*>(vpx::editorApiTable());
-    expect(api && api->version == 15, "the API table is version 15");
+    expect(api && api->version == 16, "the API table is version 16");
 
     // Version 11 (issue #80): the language in effect and whether the theme is dark.
     char code[8] = {};
@@ -1473,6 +1483,64 @@ void runEditorPluginsWidgetTests()
                api->BeginEdit(plugin, "Next") == 1 && api->EndEdit(plugin, 1) == 1 &&
                recorded.size() == 2,
            "is recorded by the next bus tick; an empty batch records nothing");
+
+    // Version 16: the release terms a plugin asks for.
+    expect(api->GetReleaseTerms() == 0 &&
+               api->RequestReleaseTerms(plugin, 0) == CDMDPI_TERMS_NO_KEY &&
+               !plugins.termsWindow(),
+           "without a signing key nobody is asked");
+    canSign = true;
+    settingsRefusal = QStringLiteral("busy");
+    expect(api->GetReleaseTerms() == CDMDPI_RELEASE_CAN_SIGN &&
+               api->RequestReleaseTerms(plugin, 0) == CDMDPI_TERMS_REFUSED,
+           "nor while a team member changes the settings");
+    settingsRefusal.reset();
+    expect(api->BeginEdit(plugin, "Open") == 1 &&
+               api->RequestReleaseTerms(plugin, 0) == CDMDPI_TERMS_REFUSED &&
+               api->EndEdit(plugin, 0) == 1,
+           "nor while a batch is open");
+    const auto answer = [&plugins](QMessageBox::ButtonRole role) {
+        QMessageBox* box = plugins.termsWindow();
+        expect(box != nullptr, "the author is asked");
+        for (QAbstractButton* button : box->buttons()) {
+            if (box->buttonRole(button) == role) {
+                button->click();
+                return;
+            }
+        }
+        expect(false, "the question has the button");
+    };
+    const uint64_t asked = document.revision();
+    expect(api->RequestReleaseTerms(plugin, 0) == CDMDPI_TERMS_ASKING &&
+               api->RequestReleaseTerms(plugin, 0) == CDMDPI_TERMS_ASKING &&
+               plugins.termsWindow()->text().contains(QStringLiteral("PPUC-CL-1.0-PDO")) &&
+               document.revision() == asked,
+           "one question, and nothing changes before the answer");
+    answer(QMessageBox::RejectRole);
+    expect(!document.license().fixed && document.revision() == asked && !plugins.termsWindow() &&
+               api->RequestReleaseTerms(plugin, 0) == CDMDPI_TERMS_DECLINED &&
+               !plugins.termsWindow(),
+           "declined, the project stays as it is and nobody is asked again");
+    expect(api->RequestReleaseTerms(plugin, 1) == CDMDPI_TERMS_ASKING,
+           "unless the author wants it");
+    answer(QMessageBox::AcceptRole);
+    expect(document.license().fixed && document.hasPpucReleaseTerms() && termsFixed == 1 &&
+               !status.isEmpty() &&
+               api->GetReleaseTerms() == (CDMDPI_RELEASE_CAN_SIGN |
+                                          CDMDPI_RELEASE_PPUC_DMD_ONLY | CDMDPI_RELEASE_FIXED) &&
+               api->RequestReleaseTerms(plugin, 0) == CDMDPI_TERMS_FIXED && termsFixed == 1,
+           "agreed, the terms are fixed");
+
+    // A project that has them already is fixed without a question.
+    document = document::ProjectDocument::createEmpty({"api", 3, false, 16});
+    document::ProjectLicense ppuc;
+    ppuc.kind = document::LicenseKind::PpucColorization;
+    ppuc.realMachinesOnlyPpucDmd = true;
+    document.setLicense(ppuc);
+    expect(api->GetReleaseTerms() == (CDMDPI_RELEASE_CAN_SIGN | CDMDPI_RELEASE_PPUC_DMD_ONLY) &&
+               api->RequestReleaseTerms(plugin, 0) == CDMDPI_TERMS_FIXED &&
+               !plugins.termsWindow() && document.license().fixed && termsFixed == 2,
+           "a project with the terms is fixed without a question");
 #endif
 
     // A plugin's settings, in an INI file of a test organization.

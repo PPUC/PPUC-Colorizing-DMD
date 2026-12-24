@@ -82,6 +82,28 @@ void testProjectChoice()
     expect(panel.signCromc(), "is turned on");
 }
 
+// Fixed release terms: the license and the signature cannot be changed, the rest can.
+void testFixedTerms()
+{
+    document::ProjectDocument document = document::ProjectDocument::fromSnapshot(
+        runtime_fixtures::makeProject(render::PlaneLayout::Ordinary, 1));
+    app::ProjectSettingsPanel panel;
+    panel.setProject(&document);
+    expect(panel.licenseComboBox()->isEnabled() && panel.signCromcCheckBox()->isEnabled() &&
+               !panel.licenseLabel()->text().contains(QStringLiteral("fixed")),
+           "the terms are free at first");
+    document.fixReleaseTerms();
+    panel.setProject(&document);
+    expect(!panel.licenseComboBox()->isEnabled() && !panel.ppucOnlyCheckBox()->isEnabled() &&
+               !panel.signCromcCheckBox()->isEnabled() && panel.signCromc() &&
+               panel.licenseLabel()->text().contains(QStringLiteral("are fixed")),
+           "fixed terms are locked, and the panel says so");
+    expect(panel.contactEdit()->isEnabled() && panel.license() == document.license(),
+           "the contact stays free, and the panel gives back the fixed license");
+    panel.setProject(nullptr);
+    expect(!panel.license().fixed, "without a project nothing is fixed");
+}
+
 // Request Certificate sends the public key; while the request waits it becomes the check, and
 // a certificate the answer brings goes into the box.
 void testRequestButton()
@@ -387,6 +409,7 @@ void testCredits()
 void runSigningWidgetTests()
 {
     testSigningPage();
+    testFixedTerms();
     testProjectChoice();
     testRequestButton();
     testSigningIdentityFile();

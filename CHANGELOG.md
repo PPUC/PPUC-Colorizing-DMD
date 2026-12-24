@@ -5,6 +5,10 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- A plugin can ask for a project to be released under PPUC-CL-1.0-PDO and signed (editor API
+  version 16, `GetReleaseTerms` and `RequestReleaseTerms`). The editor asks the author once per
+  project; then the license and `Sign the exported .cROMc` are fixed for it, and it is exported
+  only with a signing key.
 - `Copy`, `Paste` and selecting on the colorized picture work while `Mask` is on, and `Copy` and
   `Paste` while `Background` is on; before, they were refused. With `Select Capture` on,
   `Ctrl/Cmd`+drag on the colorized picture selects instead of painting. `Undo Here` takes back

@@ -620,6 +620,11 @@ std::unique_ptr<TeamMergeCommand> mergeChangePackage(ProjectDocument& document,
         after.restoreRecordTables(std::move(tables));
     }
 
+    // Terms a partner fixed hold for the whole team, also when this copy keeps its settings.
+    if (theirs.license.fixed) {
+        after.fixReleaseTerms();
+    }
+
     // The common state moves on.
     for (const MergeItem& item : plan.items) {
         document::RevisionMap& common = team.common[document::kindIndex(item.kind)];

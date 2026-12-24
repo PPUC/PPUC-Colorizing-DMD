@@ -151,5 +151,10 @@ déclencheur monochrome et ses événements DOF, ce qu'elle fait des lumières d
 ajoute ou modifie des effets lumineux ; applique `Luminosité...` à l'image d'une frame, sur des
 pixels sélectionnés ou sur toute l'image, et `Édition -> Coller les frames sur les frames
 sélectionnées...` avec les parties des réglages de frame à reprendre.
+La version 16 est destinée à un plugin qui ne travaille que sur des projets publiés sous
+PPUC-CL-1.0-PDO et signés : `GetReleaseTerms` indique si vous pouvez signer et si le projet a ces
+conditions, et `RequestReleaseTerms` fait que l'éditeur vous les demande et les fixe pour le projet
+(voir "Une licence fixée" dans le chapitre "Fichiers de projet"). Un plugin ne peut pas les fixer
+sans votre réponse, sauf si le projet les a déjà.
 Ses fonctions s'exécutent sur le thread principal de l'éditeur ; un thread de plugin passe par
 `RunOnMainThread`.

@@ -150,6 +150,11 @@ CromcExportResult exportCromc(const document::ProjectSnapshot& snapshot,
         result.error = "the project has no ROM name";
         return result;
     }
+    if (snapshot.license.fixed && !signing.modifyAfterSigning &&
+        (!signing.seed || signing.certificate.empty())) {
+        result.error = "the project's exports have to be signed, and there is no signing key";
+        return result;
+    }
     std::error_code error;
     const std::optional<fs::path> work = makeWorkDirectory(workDirectory, result.error);
     if (!work) {

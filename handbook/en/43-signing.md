@@ -60,6 +60,11 @@ Every project is signed by default. `File -> Project Settings...` -> `Sign the e
 turns it off for one project; the project file keeps the choice, and a team project shares it.
 After an export the status bar says whether the file was signed.
 
+A project whose license is fixed for a plugin (see "A fixed license" in
+[Project Files](01-project-files.md)) is always signed: the choice is locked, and the export
+stops when this computer has no signing key with a certificate. `Open Settings...` then leads to
+`Settings -> Signing`.
+
 ## The signing notice
 
 The signing notice is a frame of the project that libserum shows instead of the game's frames

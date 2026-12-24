@@ -73,6 +73,8 @@ private:
     std::array<LightActionEditor*, document::kLightChannels> m_lightDefaults{};
     QComboBox* m_shadowComboBox = nullptr;
     QCheckBox* m_signCheckBox = nullptr;
+    // The license and the signature are fixed (ProjectLicense::fixed).
+    bool m_termsFixed = false;
     QComboBox* m_licenseComboBox = nullptr;
     QCheckBox* m_commercialCheckBox = nullptr;
     QCheckBox* m_ppucCommercialCheckBox = nullptr;

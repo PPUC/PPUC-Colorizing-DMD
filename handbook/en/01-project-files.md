@@ -141,6 +141,22 @@ are made together with the author in the Serum community. libserum writes the te
 when it loads the file. Anyone who opens the file sees it first, tools and AI tools too.
 `File -> Show .cROMc Header...` shows the text as the next export writes it, with `Copy`.
 
+### A fixed license
+
+Some plugins work only on projects that are released under the PPUC Colorization License, PPUC/DMD
+only (PPUC-CL-1.0-PDO), and signed. Before such a plugin changes a project, the editor asks you
+once: `Agree` gives the project this license and turns `Sign the exported .cROMc` on, both for
+good; `Do Not Change` leaves the project as it is, and the plugin does not change it. A project
+that has both already is not asked about; the status bar says that they are now fixed.
+
+- The license, `Real pinball machines: PPUC/DMD only` and `Sign the exported .cROMc` are then
+  locked in the project settings, which say why. `Undo` does not take them back.
+- The author, the contact and the link can still be changed.
+- The export needs your signing key (see [Signing](43-signing.md)).
+- In a team project it holds for everyone from the next merge on. Agree only if everyone who
+  worked on the colorization does.
+- Copies you released before keep the license they had.
+
 ## The files of earlier editors
 
 The editor reads the projects of the Win32 editor (`.cROM` or `.cRZ` with `.cRP`) and of its own

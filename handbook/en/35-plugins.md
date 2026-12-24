@@ -131,4 +131,9 @@ color set's colors, name and state; sets a frame's color rotations, PUP trigger,
 trigger and DOF events, what it does to the speaker lights, and adds or changes light effects;
 runs `Brightness...` on a frame's picture, on selected pixels or the whole of it, and
 `Edit -> Paste Frames Onto Selected Frames...` with the parts of the frame settings to take.
+Version 16 is for a plugin that works only on projects released under PPUC-CL-1.0-PDO and signed:
+`GetReleaseTerms` tells whether you can sign and whether the project has these terms, and
+`RequestReleaseTerms` has the editor ask you for them and fix them for the project (see "A fixed
+license" in the chapter "Project Files"). A plugin cannot fix them without your answer, unless
+the project has them already.
 Its functions run on the editor's main thread; a plugin thread goes through `RunOnMainThread`.

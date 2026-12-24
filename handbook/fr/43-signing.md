@@ -63,6 +63,11 @@ Chaque projet est signé par défaut. `Fichier -> Paramètres du projet...` -> `
 exporté` le désactive pour un projet ; le fichier de projet garde ce choix, et un projet d'équipe
 le partage. Après un export, la barre d'état indique si le fichier a été signé.
 
+Un projet dont la licence est fixée pour un plugin (voir "Une licence fixée" dans
+[Fichiers de projet](01-project-files.md)) est toujours signé : le choix est verrouillé, et
+l'export s'arrête quand cet ordinateur n'a pas de clé de signature avec certificat. `Ouvrir les
+réglages...` mène alors à `Réglages -> Signature`.
+
 ## L'avis de signature
 
 L'avis de signature est une frame du projet que libserum affiche à la place des frames du jeu tant

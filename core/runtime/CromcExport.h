@@ -66,7 +66,8 @@ struct CromcExportResult {
 // RuntimePreview had loaded is gone (close it first; it loads again when asked). progress
 // covers writing the cROM; libserum's part cannot be cancelled. With a key and certificate in
 // signing the cROMc is signed. The cROMc's text (document::colorizationText()) names the
-// license's attribution as the author and the contributors.
+// license's attribution as the author and the contributors. A project with fixed release terms
+// (ProjectLicense::fixed) is exported only with a key, or for testing.
 [[nodiscard]] CromcExportResult exportCromc(const document::ProjectSnapshot& snapshot,
                                             const std::filesystem::path& workDirectory,
                                             const std::filesystem::path& sidecarDirectory,

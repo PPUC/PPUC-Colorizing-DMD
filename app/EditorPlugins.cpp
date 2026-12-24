@@ -2,7 +2,7 @@
 
 #include <QAction>
 #include <QMenu>
-#include <QMessageBox>
+#include <QPushButton>
 #include <QSettings>
 
 #include <algorithm>
@@ -48,6 +48,7 @@ EditorPlugins::~EditorPlugins()
     for (const QString& id : QStringList(m_loaded)) {
         unload(id);
     }
+    delete m_termsQuestion.data();
     while (!m_reviews.empty()) {
         closeWindows(m_reviews.begin()->first);
     }
@@ -506,6 +507,112 @@ bool EditorPlugins::runEditorAction(const std::string& id)
     return true;
 }
 
+EditorPlugins::ReleaseTerms EditorPlugins::releaseTerms() const
+{
+    ReleaseTerms terms;
+    terms.canSign = m_window.canSign && m_window.canSign();
+    if (const document::ProjectDocument* project = document()) {
+        terms.ppucDmdOnly = project->hasPpucReleaseTerms();
+        terms.fixed = project->license().fixed;
+    }
+    return terms;
+}
+
+bool EditorPlugins::fixReleaseTerms(const QString& pluginName)
+{
+    document::ProjectDocument* project = editableDocument();
+    if (!project) {
+        return false;
+    }
+    if (const std::optional<QString> refusal =
+            m_window.settingsRefusal ? m_window.settingsRefusal() : std::nullopt) {
+        showStatus({}, tr("The license was not changed: %1").arg(*refusal).toStdString());
+        return false;
+    }
+    project->fixReleaseTerms();
+    if (m_window.releaseTermsFixed) {
+        m_window.releaseTermsFixed();
+    }
+    showStatus({}, tr("The project's license and signature are now fixed, as %1 needs it")
+                       .arg(pluginName)
+                       .toStdString());
+    return true;
+}
+
+EditorPlugins::TermsAnswer EditorPlugins::requestReleaseTerms(const std::string& pluginId,
+                                                              bool askAgain)
+{
+    const document::ProjectDocument* project = document();
+    if (!project) {
+        return TermsAnswer::Refused;
+    }
+    if (!m_window.canSign || !m_window.canSign()) {
+        return TermsAnswer::NoKey;
+    }
+    if (project->license().fixed) {
+        return TermsAnswer::Fixed;
+    }
+    QString name = QString::fromStdString(pluginId);
+    for (const Plugin& plugin : available()) {
+        if (plugin.id == name && !plugin.name.isEmpty()) {
+            name = plugin.name;
+            break;
+        }
+    }
+    if (project->hasPpucReleaseTerms()) {
+        return fixReleaseTerms(name) ? TermsAnswer::Fixed : TermsAnswer::Refused;
+    }
+    if (m_termsQuestion) {
+        return TermsAnswer::Asking;
+    }
+    const std::string projectId = project->projectId().toString();
+    if (m_termsDeclined.count(projectId) && !askAgain) {
+        return TermsAnswer::Declined;
+    }
+    if (m_window.settingsRefusal && m_window.settingsRefusal()) {
+        return TermsAnswer::Refused;
+    }
+    auto* box = new QMessageBox(QMessageBox::Question, tr("License of This Project"),
+                                tr("%1 changes only projects that are released under the PPUC "
+                                   "Colorization License 1.0, PPUC/DMD only "
+                                   "(PPUC-CL-1.0-PDO), and signed.")
+                                    .arg(name),
+                                QMessageBox::NoButton, m_window.parent);
+    box->setInformativeText(
+        tr("If you agree, this project gets this license, and its exported .cROMc is signed "
+           "with your key. Neither can be changed afterwards, also not with Undo.\n\n"
+           "On a real pinball machine the colorization may then be used with a PPUC/DMD only. "
+           "Virtual pinball is not affected. Copies you released before keep their license.\n\n"
+           "Agree only if everyone who worked on the colorization does. Without it the project "
+           "stays as it is, and you can go on working on it without %1.")
+            .arg(name));
+    QPushButton* agree = box->addButton(tr("Agree"), QMessageBox::AcceptRole);
+    QPushButton* decline = box->addButton(tr("Do Not Change"), QMessageBox::RejectRole);
+    box->setDefaultButton(decline);
+    box->setEscapeButton(decline);
+    box->setAttribute(Qt::WA_DeleteOnClose);
+    m_termsQuestion = box;
+    m_termsPlugin = pluginId;
+    QObject::connect(box, &QMessageBox::finished, box, [this, box, agree, name, projectId]() {
+        const bool agreed = box->clickedButton() == agree;
+        m_termsQuestion = nullptr;
+        const document::ProjectDocument* now = document();
+        if (!now || now->projectId().toString() != projectId) {
+            // Another project was opened meanwhile: the answer is not about it.
+            return;
+        }
+        if (!agreed) {
+            m_termsDeclined.insert(projectId);
+            return;
+        }
+        m_termsDeclined.erase(projectId);
+        fixReleaseTerms(name);
+    });
+    // The window waits for the answer, the plugin's call does not.
+    box->open();
+    return TermsAnswer::Asking;
+}
+
 std::optional<std::string> EditorPlugins::formValue(const std::string& pluginId,
                                                     const std::string& key) const
 {
@@ -560,6 +667,10 @@ PluginSettingsDialog* EditorPlugins::settingsWindow(const std::string& pluginId)
 
 void EditorPlugins::closeWindows(const std::string& pluginId)
 {
+    if (m_termsQuestion && m_termsPlugin == pluginId) {
+        // Not answered: the author is asked again another time.
+        delete m_termsQuestion.data();
+    }
     // Forgotten first, so that closing tells the plugin nothing.
     if (const auto review = m_reviews.find(pluginId); review != m_reviews.end()) {
         QPointer<PictureReviewDialog> dialog = review->second.dialog;

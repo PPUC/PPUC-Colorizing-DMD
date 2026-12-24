@@ -30,7 +30,7 @@ std::string licenseShortName(LicenseKind kind)
     return {};
 }
 
-bool ppucDmdOnly(const ProjectLicense& license)
+bool isPpucDmdOnlyLicense(const ProjectLicense& license)
 {
     return license.kind == LicenseKind::PpucColorization &&
            (license.realMachinesOnlyPpucDmd || license.commercialWithPpucDmd);
@@ -39,7 +39,7 @@ bool ppucDmdOnly(const ProjectLicense& license)
 std::string licenseName(const ProjectLicense& license)
 {
     std::string name = licenseShortName(license.kind);
-    if (ppucDmdOnly(license)) {
+    if (isPpucDmdOnlyLicense(license)) {
         name += ", PPUC/DMD only";
     }
     return name;
@@ -134,7 +134,7 @@ std::vector<std::string> licenseTerms(const ProjectLicense& license)
                         "author.");
         terms.push_back("You may not change it, and not share changed versions.");
         // The license speaks of use on a real pinball machine, not of commercial use.
-        if (ppucDmdOnly(license)) {
+        if (isPpucDmdOnlyLicense(license)) {
             terms.push_back(std::string("On a real pinball machine the colorization may be "
                                         "used only with ") +
                             kPpucDmd + ". It may not be used there with " + kOtherDisplays +

@@ -142,7 +142,8 @@ void ProjectSettingsPanel::setProject(const document::ProjectDocument* document)
     m_shadowComboBox->setCurrentIndex(
         std::max(0, m_shadowComboBox->findData(settings.shadowOffset)));
     m_signCheckBox->setChecked(settings.signCromc);
-    m_signCheckBox->setEnabled(document != nullptr);
+    m_termsFixed = document && document->license().fixed;
+    m_signCheckBox->setEnabled(document && !m_termsFixed);
     m_filling = false;
     for (std::size_t channel = 0; channel < m_lightDefaults.size(); ++channel) {
         m_lightDefaults[channel]->setEffects(document ? document->speakerLights()
@@ -191,6 +192,10 @@ void ProjectSettingsPanel::setProject(const document::ProjectDocument* document)
              m_commercialCheckBox, m_ppucCommercialCheckBox, m_ppucOnlyCheckBox}) {
         widget->setEnabled(document != nullptr);
     }
+    if (m_termsFixed) {
+        m_licenseComboBox->setEnabled(false);
+        m_ppucOnlyCheckBox->setEnabled(false);
+    }
     m_scalingComboBox->setEnabled(document != nullptr);
     m_shadowComboBox->setEnabled(document != nullptr);
 }
@@ -234,6 +239,7 @@ document::ProjectLicense ProjectSettingsPanel::license() const
         m_ppucCommercialCheckBox->isChecked() && license.kind == document::LicenseKind::CcByNcNd;
     license.realMachinesOnlyPpucDmd = m_ppucOnlyCheckBox->isChecked() &&
                                       license.kind == document::LicenseKind::PpucColorization;
+    license.fixed = m_termsFixed;
     license.customText = m_licenseTextEdit->toPlainText().toStdString();
     license.attribution = m_attributionEdit->text().trimmed().toStdString();
     license.url = m_licenseUrlEdit->text().trimmed().toStdString();
@@ -292,6 +298,11 @@ void ProjectSettingsPanel::updateLicenseLabel()
         text = tr("This license lets others change the colorization, which the editor no "
                   "longer offers: choose another one.");
         break;
+    }
+    if (m_termsFixed) {
+        text += QLatin1Char(' ') +
+                tr("The license and the signature of the exported .cROMc are fixed for this "
+                   "project, as its author agreed to for a plugin.");
     }
     text = text.toHtmlEscaped();
     if (!deed.isEmpty() && !ppuc) {

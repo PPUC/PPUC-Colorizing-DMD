@@ -2244,8 +2244,41 @@ int MSGPIAPI pasteFrames(uint32_t endpointId, const uint32_t* sources, uint32_t 
     });
 }
 
+// ---- Release terms (version 16) ---------------------------------------------------------------
+
+uint32_t MSGPIAPI getReleaseTerms()
+{
+    if (!g_backend) {
+        return 0;
+    }
+    const EditorBackend::ReleaseTerms terms = g_backend->releaseTerms();
+    return (terms.canSign ? CDMDPI_RELEASE_CAN_SIGN : 0u) |
+           (terms.ppucDmdOnly ? CDMDPI_RELEASE_PPUC_DMD_ONLY : 0u) |
+           (terms.fixed ? CDMDPI_RELEASE_FIXED : 0u);
+}
+
+int MSGPIAPI requestReleaseTerms(uint32_t endpointId, int askAgain)
+{
+    if (!g_backend || g_batch) {
+        return CDMDPI_TERMS_REFUSED;
+    }
+    switch (g_backend->requestReleaseTerms(pluginIdOf(endpointId), askAgain != 0)) {
+    case EditorBackend::TermsAnswer::Fixed:
+        return CDMDPI_TERMS_FIXED;
+    case EditorBackend::TermsAnswer::Asking:
+        return CDMDPI_TERMS_ASKING;
+    case EditorBackend::TermsAnswer::Declined:
+        return CDMDPI_TERMS_DECLINED;
+    case EditorBackend::TermsAnswer::NoKey:
+        return CDMDPI_TERMS_NO_KEY;
+    case EditorBackend::TermsAnswer::Refused:
+        break;
+    }
+    return CDMDPI_TERMS_REFUSED;
+}
+
 const ColorizingDMDEditorAPI kApi{
-    15,
+    16,
     &getProjectInfo,
     &getFrameInfo,
     &getOriginalFrame,
@@ -2333,6 +2366,8 @@ const ColorizingDMDEditorAPI kApi{
     &setLightEffect,
     &setBrightness,
     &pasteFrames,
+    &getReleaseTerms,
+    &requestReleaseTerms,
 };
 
 void MSGPIAPI onGetApi(const unsigned int, void*, void* msgData)

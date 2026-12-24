@@ -155,6 +155,23 @@ son journal quand il charge le fichier. Quiconque ouvre le fichier le voit en pr
 et les outils d'IA aussi. `Fichier -> Afficher l’en-tête du .cROMc...` affiche le texte tel que
 le prochain export l'écrira, avec `Copier`.
 
+### Une licence fixée
+
+Certains plugins ne travaillent que sur des projets publiés sous la licence de colorisation PPUC,
+PPUC/DMD uniquement (PPUC-CL-1.0-PDO), et signés. Avant qu'un tel plugin modifie un projet,
+l'éditeur vous demande une seule fois : `Accepter` donne cette licence au projet et active `Signer
+le .cROMc exporté`, les deux définitivement ; `Ne pas modifier` laisse le projet tel quel, et le
+plugin ne le modifie pas. Pour un projet qui a déjà les deux, rien n'est demandé ; la barre d'état
+indique qu'ils sont maintenant fixés.
+
+- La licence, `Vrais flippers : PPUC/DMD uniquement` et `Signer le .cROMc exporté` sont alors
+  verrouillés dans les paramètres du projet, qui disent pourquoi. `Annuler` ne les rétablit pas.
+- L'auteur, le contact et le lien restent modifiables.
+- L'export a besoin de votre clé de signature (voir [Signature](43-signing.md)).
+- Dans un projet d'équipe, cela vaut pour tous dès la fusion suivante. N'acceptez que si tous
+  ceux qui ont travaillé à la colorisation sont d'accord.
+- Les copies déjà publiées gardent la licence qu'elles avaient.
+
 ## Les fichiers des éditeurs précédents
 
 L'éditeur lit les projets de l'éditeur Win32 (`.cROM` ou `.cRZ` avec `.cRP`) et de ses propres

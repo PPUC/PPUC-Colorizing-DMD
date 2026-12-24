@@ -55,17 +55,24 @@ struct ProjectLicense {
     // With PpucColorization: on a real pinball machine the colorization may be used with a
     // PPUC/DMD only.
     bool realMachinesOnlyPpucDmd = false;
+    // The license is PPUC-CL-1.0-PDO and the exported cROMc is signed, for good: the author
+    // agreed to it for a plugin that needs it (ProjectDocument::fixReleaseTerms()). The
+    // attribution, the link and the contact stay free.
+    bool fixed = false;
 
     // Whether anything is set: a project without it writes no license.
     [[nodiscard]] bool isSet() const
     {
         return kind != LicenseKind::Unspecified || !customText.empty() || !attribution.empty() ||
                !url.empty() || !contact.empty() || commercialWithPpucDmd ||
-               realMachinesOnlyPpucDmd;
+               realMachinesOnlyPpucDmd || fixed;
     }
 
     bool operator==(const ProjectLicense&) const = default;
 };
+
+// Whether the license is PPUC-CL-1.0-PDO, the PPUC license for a PPUC/DMD only.
+[[nodiscard]] bool isPpucDmdOnlyLicense(const ProjectLicense& license);
 
 // The license's usual short name ("CC BY-SA 4.0"); empty for Unspecified and Custom, which
 // have none. Not translated: these are the names the licenses go by.
