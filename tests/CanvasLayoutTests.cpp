@@ -147,6 +147,7 @@ void runStructureCommandTests();
 void runUpscaleTests();
 void runFrameDumpImportTests();
 void runSameFramesTests();
+void runProjectCheckTests();
 void runColorSetTests();
 void runSelectionEditTests();
 void runCompactStorageTests();
@@ -194,6 +195,7 @@ try {
     runUpscaleTests();
     runFrameDumpImportTests();
     runSameFramesTests();
+    runProjectCheckTests();
     runColorSetTests();
     runSelectionEditTests();
     runCompactStorageTests();

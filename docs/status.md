@@ -1177,6 +1177,8 @@ Asked for a change:
 
 ## Known bugs and gaps in the editor (not fixed)
 
+- `File -> Check Project...` (`document::checkProject()`) finds damaged data but repairs nothing;
+  a repair as an undoable step, and notes on frames that are never identified, are still to do.
 - The mask, background and sprite lists of the left sidebar still build every icon at once and
   rebuild all of them on many updates. Their counts are small, so this was left as it is.
 - Adding or deleting a record rebuilds the three browser lists and, for frames, the frame list

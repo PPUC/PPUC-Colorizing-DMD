@@ -48,3 +48,4 @@ française du manuel anglais de handbook/en/, qui fait référence.
 - [Événements DOF](42-dof-events.md)
 - [Signature](43-signing.md)
 - [Licence de colorisation PPUC](44-ppuc-colorization-license.md)
+- [Vérifier un projet](45-checking-a-project.md)

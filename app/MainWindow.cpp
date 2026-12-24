@@ -12,6 +12,7 @@
 #include <QActionGroup>
 #include <QCheckBox>
 #include <QClipboard>
+#include <QDesktopServices>
 #include <QGuiApplication>
 #include <QComboBox>
 #include <QDialog>
@@ -89,6 +90,7 @@
 #include "KeyNames.h"
 #include "MovieImport.h"
 #include "PluginLogWindow.h"
+#include "ProjectCheckWindow.h"
 #include "PupTesterWindow.h"
 #include "VideoClip.h"
 #include "vpx/VpxHost.h"
@@ -546,7 +548,15 @@ MainWindow::MainWindow(QWidget* parent)
     teamHost.document = [this]() { return m_document ? &*m_document : nullptr; };
     teamHost.projectPath = [this]() { return m_projectPath; };
     teamHost.save = [this]() { return saveProject(); };
+    teamHost.aboutToMerge = [this]() {
+        if (m_document) {
+            m_knownErrors.beforeImport(*m_document);
+        }
+    };
     teamHost.record = [this](std::unique_ptr<edit::EditCommand> command) {
+        if (m_document) {
+            m_knownErrors.afterImport(*m_document);
+        }
         m_droppedStructureSteps = pushToHistory(edit::structureHistoryKey(), std::move(command));
         refreshAfterEditBatch();
         updateUndoRedoActions();
@@ -796,6 +806,13 @@ void MainWindow::createActions()
     connect(m_projectSettingsAction, &QAction::triggered, this, [this]() {
         openProjectSettings();
     });
+    m_checkProjectAction =
+        withShortcutId(fileMenu->addAction(tr("Chec&k Project...")), "check-project");
+    m_checkProjectAction->setToolTip(
+        tr("Look through all frames and sprites for damaged data and for what the runtime "
+           "leaves out"));
+    m_checkProjectAction->setEnabled(false);
+    connect(m_checkProjectAction, &QAction::triggered, this, [this]() { showProjectCheck(); });
     fileMenu->addSeparator();
 
     QAction* exportCromcAction =
@@ -3167,6 +3184,7 @@ bool MainWindow::saveProject()
     const std::string path = m_projectPath.toStdString();
     legacy::LegacySaveResult result;
     std::vector<document::StampedMeta> stamped;
+    std::vector<document::ProjectFinding> findings;
     {
         document::ProjectSnapshot snapshot = m_document->toSnapshot();
         // The time spent on it goes into the file, not into the project: counting does not
@@ -3177,6 +3195,7 @@ bool MainWindow::saveProject()
         const std::optional<std::string> failure =
             runProjectTask(this, tr("Saving Project"), progress, [&]() {
                 result = project::saveProjectFile(path, snapshot, options, &progress, &stamped);
+                findings = document::checkProject(*m_document);
             });
         if (failure) {
             result = legacy::makeSaveFailure(*failure);
@@ -3210,6 +3229,7 @@ bool MainWindow::saveProject()
     statusBar()->showMessage(tr("Project saved"), 3000);
     const QStringList steps = m_changeLog;
     m_changeLog.clear();
+    reportNewErrors(findings, steps);
     const QString repository = gitHubRepository();
     if (!repository.isEmpty() && (m_commitNextSave || gitHubEverySave())) {
         commitToGitHub(repository, m_gitHubMessage, steps);
@@ -3607,7 +3627,9 @@ void MainWindow::importPackage(const document::ProjectSnapshot& package)
 
     std::unique_ptr<edit::PackageImportCommand> command;
     try {
+        m_knownErrors.beforeImport(*m_document);
         command = edit::importPackage(*m_document, package, mode);
+        m_knownErrors.afterImport(*m_document);
     } catch (const std::exception& ex) {
         QMessageBox::warning(this, tr("Import Package"), QString::fromUtf8(ex.what()));
         return;
@@ -3695,6 +3717,7 @@ void MainWindow::startNewProject(document::ProjectSnapshot snapshot)
     // A new project keeps its scenes and scaling settings itself.
     m_document->setColorizationSettings(document::ColorizationSettings{});
     m_document->markUnsaved();
+    projectReplaced();
     m_projectPath.clear();
     m_sourcePath.clear();
     m_team->projectChanged();
@@ -4343,7 +4366,7 @@ void MainWindow::exportCromc(bool modifiedForTesting)
         statusBar()->showMessage(tr("No project loaded"), 2500);
         return;
     }
-    if (!remindOfMissingAmbientLighting()) {
+    if (!confirmExportWithErrors() || !remindOfMissingAmbientLighting()) {
         return;
     }
     const QString rom = QString::fromStdString(m_document->romName());
@@ -4484,6 +4507,156 @@ void MainWindow::exportCromc(bool modifiedForTesting)
                                           tr(" and "))),
                  note),
         8000);
+}
+
+ProjectCheckWindow::FrameTexts MainWindow::projectCheckTexts() const
+{
+    return {[this](std::size_t frameIndex) {
+                return frameReferenceProblemTexts(frameIndex).join(QStringLiteral("; "));
+            },
+            [this](std::size_t frameIndex) { return frameHdGapsText(frameIndex); }};
+}
+
+void MainWindow::showProjectCheck()
+{
+    if (!m_projectCheckWindow) {
+        m_projectCheckWindow = new ProjectCheckWindow(projectCheckTexts(), this);
+        m_projectCheckWindow->onCheckRequested = [this]() { showProjectCheck(); };
+        m_projectCheckWindow->onShowRequested =
+            [this](bool ofSprite, const document::ComponentId& id) {
+                showCheckedComponent(ofSprite, id);
+            };
+    }
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    m_projectCheckWindow->setFindings(
+        m_document ? &*m_document : nullptr,
+        m_document ? document::checkProject(*m_document) : std::vector<document::ProjectFinding>());
+    QApplication::restoreOverrideCursor();
+    m_projectCheckWindow->show();
+    m_projectCheckWindow->raise();
+    m_projectCheckWindow->activateWindow();
+}
+
+void MainWindow::showCheckedComponent(bool ofSprite, const document::ComponentId& id)
+{
+    if (!m_document) {
+        return;
+    }
+    if (!ofSprite) {
+        const std::optional<std::size_t> frame = m_document->frameIndexOf(id);
+        if (!frame) {
+            statusBar()->showMessage(tr("The frame is not in the project any more"), 4000);
+            return;
+        }
+        leaveSpriteCanvas();
+        if (!frameListItem(*frame) && m_frameFilterComboBox) {
+            m_frameFilterComboBox->setCurrentIndex(std::max(
+                0, m_frameFilterComboBox->findData(static_cast<int>(FrameFilter::All))));
+        }
+        goToFrame(*frame);
+        return;
+    }
+    for (std::size_t sprite = 0; sprite < m_document->spriteCount(); ++sprite) {
+        if (m_document->spriteMeta(sprite).id != id) {
+            continue;
+        }
+        for (int row = 0; m_spriteList && row < m_spriteList->count(); ++row) {
+            QListWidgetItem* item = m_spriteList->item(row);
+            if (item->data(Qt::UserRole).toInt() == static_cast<int>(sprite)) {
+                selectSingleRow(*m_spriteList, row);
+                m_spriteList->scrollToItem(item);
+            }
+        }
+        statusBar()->showMessage(tr("Selected sprite %1").arg(static_cast<qulonglong>(sprite)),
+                                 3000);
+        return;
+    }
+    statusBar()->showMessage(tr("The sprite is not in the project any more"), 4000);
+}
+
+void MainWindow::projectReplaced()
+{
+    m_knownErrors.reset(*m_document);
+    // What the window lists is of the project before.
+    if (m_projectCheckWindow) {
+        m_projectCheckWindow->close();
+        m_projectCheckWindow->setFindings(nullptr, {});
+    }
+}
+
+bool MainWindow::confirmExportWithErrors()
+{
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    const std::size_t errors = document::errorCount(document::checkProject(*m_document));
+    QApplication::restoreOverrideCursor();
+    if (errors == 0) {
+        return true;
+    }
+    QMessageBox question(
+        QMessageBox::Warning, tr("Check Project"),
+        tr("The project has %n error(s): damaged data that can show wrong on a machine or "
+           "worse.",
+           "", static_cast<int>(errors)),
+        QMessageBox::NoButton, this);
+    QPushButton* show = question.addButton(tr("Show Them"), QMessageBox::ActionRole);
+    QPushButton* asItIs = question.addButton(tr("Export As It Is"), QMessageBox::AcceptRole);
+    question.addButton(QMessageBox::Cancel);
+    question.setDefaultButton(show);
+    question.exec();
+    if (question.clickedButton() == show) {
+        showProjectCheck();
+    }
+    return question.clickedButton() == asItIs;
+}
+
+void MainWindow::reportNewErrors(const std::vector<document::ProjectFinding>& findings,
+                                 const QStringList& steps)
+{
+    const std::vector<document::ProjectFinding> added =
+        m_knownErrors.takeNew(*m_document, findings);
+    if (added.empty()) {
+        return;
+    }
+    // Without the project's name, which its author may not want to publish.
+    constexpr std::size_t kMostLines = 50;
+    QStringList report{QStringLiteral("%1, %2").arg(kApplicationTitle,
+                                                    QSysInfo::prettyProductName()),
+                       QStringLiteral("Errors that came up since the project was opened:")};
+    for (std::size_t i = 0; i < added.size() && i < kMostLines; ++i) {
+        report << QStringLiteral("- %1: %2").arg(
+            ProjectCheckWindow::placeText(added[i]),
+            ProjectCheckWindow::findingText(added[i], projectCheckTexts()));
+    }
+    if (added.size() > kMostLines) {
+        report << QStringLiteral("- and %1 more").arg(added.size() - kMostLines);
+    }
+    report << QStringLiteral("Steps since the last save:");
+    for (const QString& step : steps) {
+        report << QStringLiteral("- %1").arg(step);
+    }
+
+    QMessageBox message(
+        QMessageBox::Warning, tr("Damaged Data"),
+        tr("The project is saved, but %n error(s) came up in it since it was opened.", "",
+           static_cast<int>(added.size())),
+        QMessageBox::NoButton, this);
+    message.setInformativeText(
+        tr("This is a fault of the editor, or of a plugin that edited the project, not yours. "
+           "Please report it: Report copies the details, with your steps since the last save, "
+           "and opens the editor's issue page to paste them into. Nothing is sent by itself."));
+    message.setDetailedText(report.join(QLatin1Char('\n')));
+    QPushButton* send = message.addButton(tr("Report..."), QMessageBox::ActionRole);
+    QPushButton* show = message.addButton(tr("Show Them"), QMessageBox::ActionRole);
+    message.addButton(QMessageBox::Close);
+    message.setDefaultButton(send);
+    message.exec();
+    if (message.clickedButton() == send) {
+        QGuiApplication::clipboard()->setText(report.join(QLatin1Char('\n')));
+        QDesktopServices::openUrl(QUrl(
+            QStringLiteral("https://github.com/PPUC/PPUC-Colorizing-DMD/issues/new")));
+    } else if (message.clickedButton() == show) {
+        showProjectCheck();
+    }
 }
 
 bool MainWindow::remindOfMissingAmbientLighting()
@@ -5168,6 +5341,10 @@ void MainWindow::loadLegacyProject(const QString& cromPath, const QString& crpPa
         return;
     }
     rememberRecentProject(makeRecentProjectEntry(cromPath, crpPath));
+    // The earlier editors could leave damaged frames behind: the author learns of them now.
+    if (document::errorCount(document::checkProject(*m_document)) > 0) {
+        showProjectCheck();
+    }
     // Converted: the files stay as they are, a save writes a project file. Closing it loses
     // nothing, so it counts as unchanged.
     const QString note =
@@ -5264,6 +5441,7 @@ bool MainWindow::takeLoadedProject(legacy::LegacyDocumentLoadResult result,
         return false;
     }
 
+    projectReplaced();
     refreshProjectSummary();
     if (!sidecarNote.isEmpty()) {
         statusBar()->showMessage(sidecarNote, 8000);
@@ -14139,6 +14317,9 @@ void MainWindow::updateStructureControls()
     }
     if (m_editSigningNoticeAction) {
         m_editSigningNoticeAction->setEnabled(hasDocument);
+    }
+    if (m_checkProjectAction) {
+        m_checkProjectAction->setEnabled(hasDocument);
     }
     if (m_deleteFramesListAction) {
         m_deleteFramesListAction->setEnabled(canDeleteFrames);

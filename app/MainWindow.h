@@ -18,6 +18,7 @@
 #include "ActionUndoGroups.h"
 #include "ActivityClock.h"
 #include "PickToolReturn.h"
+#include "ProjectCheckWindow.h"
 #include "document/ProjectTime.h"
 #include "Autosave.h"
 #include "DmdOutput.h"
@@ -229,6 +230,18 @@ private:
     // Writes the project's .cROMc through libserum, see runtime::exportCromc().
     // modifiedForTesting: File -> Export Modified .cROMc for Testing (CromcSigning).
     void exportCromc(bool modifiedForTesting = false);
+    // File -> Check Project...: checks and shows what it found (document::checkProject()).
+    void showProjectCheck();
+    [[nodiscard]] ProjectCheckWindow::FrameTexts projectCheckTexts() const;
+    void showCheckedComponent(bool ofSprite, const document::ComponentId& id);
+    // Another project is in m_document: its errors are known, see document::KnownErrors.
+    void projectReplaced();
+    // Before an export: asks when the project has errors. False when it does not go on.
+    [[nodiscard]] bool confirmExportWithErrors();
+    // After a save: errors that came up since the project was opened are the editor's (or a
+    // plugin's) fault; the author is asked to report them, with the steps since the last save.
+    void reportNewErrors(const std::vector<document::ProjectFinding>& findings,
+                         const QStringList& steps);
     // Before an export: in a project with ambient lighting, frames without speaker lights
     // (edit::framesMissingAmbientLighting()) are offered the ambient lighting, or listed.
     // False when the export does not go on.
@@ -864,6 +877,7 @@ private:
     QImage m_importStill;
     QAction* m_copyFrameSettingsAction = nullptr;
     QAction* m_editSigningNoticeAction = nullptr;
+    QAction* m_checkProjectAction = nullptr;
     // The same in the frame list's menu, with the Delete and Backspace keys.
     QAction* m_deleteFramesListAction = nullptr;
     QAction* m_deleteShortFramesAction = nullptr;
@@ -894,6 +908,8 @@ private:
     HandbookWindow* m_handbookWindow = nullptr;
     HandbookWindow* m_tutorialWindow = nullptr;
     PluginLogWindow* m_pluginLogWindow = nullptr;
+    ProjectCheckWindow* m_projectCheckWindow = nullptr;
+    document::KnownErrors m_knownErrors;
     PupTesterWindow* m_pupTesterWindow = nullptr;
     QAction* m_runtimeViewAction = nullptr;
     QAction* m_helperLinesShownAction = nullptr;

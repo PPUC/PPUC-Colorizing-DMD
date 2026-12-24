@@ -50,6 +50,8 @@ public:
         // Saves the project (asking for a file when it has none); false when it was not.
         std::function<bool()> save;
         // Records an applied step in the structure history and refreshes the window.
+        // Before a member's changes are merged; record() follows with them.
+        std::function<void()> aboutToMerge;
         std::function<void(std::unique_ptr<edit::EditCommand>)> record;
         std::function<void(const QString& message, int timeoutMs)> status;
         std::function<std::vector<std::size_t>()> selectedFrames;

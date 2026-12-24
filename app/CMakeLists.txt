@@ -191,6 +191,8 @@ add_library(colorizing_qt_v2_widgets STATIC
     MovieImport.h
     PluginLogWindow.cpp
     PluginLogWindow.h
+    ProjectCheckWindow.cpp
+    ProjectCheckWindow.h
     PupTesterWindow.cpp
     PupTesterWindow.h
     SpeakerLightView.cpp

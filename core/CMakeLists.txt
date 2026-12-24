@@ -4,6 +4,7 @@ add_library(colorizing_qt_v2_core STATIC
     document/EditorMetadata.cpp
     document/ProjectTime.cpp
     document/ProjectTime.h
+    document/ProjectCheck.cpp
     document/ProjectLicense.cpp
     document/DofEvents.cpp
     document/Triggers.cpp

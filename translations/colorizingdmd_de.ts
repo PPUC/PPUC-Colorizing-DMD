@@ -5424,6 +5424,14 @@ Use Create %1 Frame.</source>
         <translation>Original</translation>
     </message>
     <message>
+        <source>Chec&amp;k Project...</source>
+        <translation>Projekt &amp;prüfen...</translation>
+    </message>
+    <message>
+        <source>Look through all frames and sprites for damaged data and for what the runtime leaves out</source>
+        <translation>Alle Frames und Sprites auf beschädigte Daten prüfen und auf das, was die Runtime weglässt</translation>
+    </message>
+    <message>
         <source>Sections &amp;Window</source>
         <translation>Bereichs&amp;fenster</translation>
     </message>
@@ -7274,6 +7282,48 @@ Use Create %1 Frame.</source>
         <translation>%1 enthält ein Projekt. Durch dieses ersetzen? Andere Dateien im Ordner bleiben.</translation>
     </message>
     <message>
+        <source>The frame is not in the project any more</source>
+        <translation>Der Frame ist nicht mehr im Projekt</translation>
+    </message>
+    <message>
+        <source>Selected sprite %1</source>
+        <translation>Sprite %1 ausgewählt</translation>
+    </message>
+    <message>
+        <source>The sprite is not in the project any more</source>
+        <translation>Das Sprite ist nicht mehr im Projekt</translation>
+    </message>
+    <message>
+        <source>Check Project</source>
+        <translation>Projekt prüfen</translation>
+    </message>
+    <message numerus="yes">
+        <source>The project has %n error(s): damaged data that can show wrong on a machine or worse.</source>
+        <translation>
+            <numerusform>Das Projekt hat %n Fehler: beschädigte Daten, die auf einem Flipper falsch angezeigt werden oder Schlimmeres bewirken können.</numerusform>
+            <numerusform>Das Projekt hat %n Fehler: beschädigte Daten, die auf einem Flipper falsch angezeigt werden oder Schlimmeres bewirken können.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Damaged Data</source>
+        <translation>Beschädigte Daten</translation>
+    </message>
+    <message numerus="yes">
+        <source>The project is saved, but %n error(s) came up in it since it was opened.</source>
+        <translation>
+            <numerusform>Das Projekt ist gespeichert, aber seit dem Öffnen ist %n Fehler darin entstanden.</numerusform>
+            <numerusform>Das Projekt ist gespeichert, aber seit dem Öffnen sind %n Fehler darin entstanden.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>This is a fault of the editor, or of a plugin that edited the project, not yours. Please report it: Report copies the details, with your steps since the last save, and opens the editor&apos;s issue page to paste them into. Nothing is sent by itself.</source>
+        <translation>Das ist ein Fehler des Editors oder eines Plugins, das das Projekt bearbeitet hat, nicht deiner. Bitte melde ihn: Melden kopiert die Einzelheiten mit deinen Schritten seit dem letzten Speichern und öffnet die Fehlerseite des Editors, um sie dort einzufügen. Von selbst wird nichts gesendet.</translation>
+    </message>
+    <message>
+        <source>Report...</source>
+        <translation>Melden...</translation>
+    </message>
+    <message>
         <source>The ambient lighting is up to date</source>
         <translation>Die Umgebungsbeleuchtung ist aktuell</translation>
     </message>
@@ -8220,6 +8270,78 @@ Malen Sie sein Bild nur in den schlichten Originalfarben (den %3 Farben eines un
     <message>
         <source>Choose...</source>
         <translation>Auswählen...</translation>
+    </message>
+</context>
+<context>
+    <name>ProjectCheckWindow</name>
+    <message>
+        <source>Check Project</source>
+        <translation>Projekt prüfen</translation>
+    </message>
+    <message>
+        <source>Where</source>
+        <translation>Wo</translation>
+    </message>
+    <message>
+        <source>What</source>
+        <translation>Was</translation>
+    </message>
+    <message>
+        <source>Check Again</source>
+        <translation>Erneut prüfen</translation>
+    </message>
+    <message>
+        <source>Sprite %1</source>
+        <translation>Sprite %1</translation>
+    </message>
+    <message>
+        <source>Frame %1</source>
+        <translation>Frame %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n pixel(s) of the original have a shade the ROM does not have (up to %1)</source>
+        <translation>
+            <numerusform>%n Pixel des Originals hat eine Graustufe, die das ROM nicht hat (bis %1)</numerusform>
+            <numerusform>%n Pixel des Originals haben eine Graustufe, die das ROM nicht hat (bis %1)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n dynamic pixel(s) name a dynamic set that does not exist (up to %1)</source>
+        <translation>
+            <numerusform>%n dynamisches Pixel nennt ein Dynamik-Set, das es nicht gibt (bis %1)</numerusform>
+            <numerusform>%n dynamische Pixel nennen ein Dynamik-Set, das es nicht gibt (bis %1)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The frame uses %n sprites; more than advised take libserum longer</source>
+        <translation>
+            <numerusform>Der Frame verwendet %n Sprite; mehr als empfohlen kosten libserum mehr Zeit</numerusform>
+            <numerusform>Der Frame verwendet %n Sprites; mehr als empfohlen kosten libserum mehr Zeit</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No project loaded</source>
+        <translation>Kein Projekt geladen</translation>
+    </message>
+    <message>
+        <source>Errors (%1)</source>
+        <translation>Fehler (%1)</translation>
+    </message>
+    <message>
+        <source>Notes (%1)</source>
+        <translation>Hinweise (%1)</translation>
+    </message>
+    <message>
+        <source>Nothing found: the project is sound.</source>
+        <translation>Nichts gefunden: Das Projekt ist in Ordnung.</translation>
+    </message>
+    <message>
+        <source>No errors. The notes are worth a look, but nothing is damaged.</source>
+        <translation>Keine Fehler. Die Hinweise sind einen Blick wert, aber nichts ist beschädigt.</translation>
+    </message>
+    <message>
+        <source>Errors are damaged data: it can show wrong on a machine or worse. Click a line to go there, and repair or delete the frame or sprite.</source>
+        <translation>Fehler sind beschädigte Daten: Sie können auf einem Flipper falsch angezeigt werden oder Schlimmeres bewirken. Klicke auf eine Zeile, um dorthin zu springen, und repariere oder lösche den Frame oder das Sprite.</translation>
     </message>
 </context>
 <context>

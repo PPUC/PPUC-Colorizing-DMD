@@ -48,3 +48,4 @@ whenever a user-visible feature changes.
 - [DOF Events](42-dof-events.md)
 - [Signing](43-signing.md)
 - [PPUC Colorization License](44-ppuc-colorization-license.md)
+- [Checking A Project](45-checking-a-project.md)

@@ -818,6 +818,9 @@ void TeamController::merge()
             choices = dialog.choices();
         }
         try {
+            if (m_host.aboutToMerge) {
+                m_host.aboutToMerge();
+            }
             auto command = team::mergeChangePackage(
                 *document, *package, choices, member().toStdString(),
                 m_claims ? m_claims->computers : std::vector<std::string>{});

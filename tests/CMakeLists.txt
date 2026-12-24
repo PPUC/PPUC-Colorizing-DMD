@@ -29,6 +29,7 @@ add_executable(colorizing_qt_v2_tests
     NativeOriginalProjectTests.cpp
     PackageTests.cpp
     PlaybackIdentificationTests.cpp
+    ProjectCheckTests.cpp
     ProjectDocumentTests.cpp
     ProjectFileTests.cpp
     ProjectGeometryTests.cpp
@@ -108,6 +109,7 @@ if(TARGET colorizing_qt_v2_widgets)
         GifWriterWidgetTests.cpp
         NativeOriginalWidgetTests.cpp
         PlaneLabelsWidgetTests.cpp
+        ProjectCheckWidgetTests.cpp
         ProjectTaskWidgetTests.cpp
         RuntimeViewWidgetTests.cpp
         SelectionWidgetTests.cpp

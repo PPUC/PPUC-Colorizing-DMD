@@ -34,6 +34,10 @@ tagged; the changes since the last tag are listed under *Next version*.
   the toolbar and `View -> Show Original in Place`.
 - A damaged frame, with a shade the ROM does not have inside a dynamic zone, no longer crashes
   the editor when it is selected.
+- `File -> Check Project...` lists damaged data of all frames and sprites, and a click goes there.
+  The editor also checks after opening the files of an earlier editor and before a `.cROMc`
+  export. If a save finds damage that was not there when the project was opened, the editor asks
+  to report it.
 
 ## 4.0.0
 
