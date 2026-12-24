@@ -37,7 +37,8 @@ tagged; the changes since the last tag are listed under *Next version*.
 - `File -> Check Project...` lists damaged data of all frames and sprites, and a click goes there.
   The editor also checks after opening the files of an earlier editor and before a `.cROMc`
   export. If a save finds damage that was not there when the project was opened, the editor asks
-  to report it.
+  to report it. `Repair Selected` takes the damage out, as one step that can be undone. Notes tell
+  of frames that are never shown because another one looks the same and is always found first.
 
 ## 4.0.0
 

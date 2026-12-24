@@ -171,4 +171,81 @@ std::vector<std::size_t> FrameIdentification::candidatesOf(
     return std::vector<std::size_t>(frames.begin(), frames.end());
 }
 
+std::vector<FrameIdentification::NeverIdentified> FrameIdentification::neverIdentified(
+    const document::ProjectDocument& document) const
+{
+    // Where a search can start: grows until no frame is added that a search can end at.
+    std::set<std::size_t> starts;
+    for (std::size_t frame = 0; frame < m_frameCount; ++frame) {
+        if (!document.sceneFrame(frame) && !document.isSigningNoticeFrame(frame)) {
+            starts.insert(frame);
+            break;
+        }
+    }
+    // Frames that look the same to a search, ascending.
+    std::vector<std::vector<std::size_t>> groups;
+    for (const auto& [key, sameFrames] : m_framesBySignature) {
+        std::vector<std::size_t> group;
+        for (const std::size_t frame : sameFrames) {
+            if (!document.sceneFrame(frame)) {
+                group.push_back(frame);
+            }
+        }
+        if (group.size() == 1) {
+            starts.insert(group.front());
+        } else if (group.size() > 1) {
+            for (const std::size_t frame : group) {
+                if (document.hasTrigger(frame)) {
+                    starts.insert(frame);
+                }
+            }
+            groups.push_back(std::move(group));
+        }
+    }
+    // Whether a search can start behind `previous` and at or before `frame`, wrapping around.
+    const auto startsBetween = [&starts](std::size_t previous, std::size_t frame) {
+        const auto next = starts.upper_bound(previous);
+        if (previous < frame) {
+            return next != starts.end() && *next <= frame;
+        }
+        return next != starts.end() || (!starts.empty() && *starts.begin() <= frame);
+    };
+    for (bool grown = true; grown;) {
+        grown = false;
+        for (const std::vector<std::size_t>& group : groups) {
+            std::size_t previous = group.back();
+            for (const std::size_t frame : group) {
+                if (!starts.contains(frame) && startsBetween(previous, frame)) {
+                    starts.insert(frame);
+                    grown = true;
+                }
+                previous = frame;
+            }
+        }
+    }
+    std::vector<NeverIdentified> never;
+    for (const std::vector<std::size_t>& group : groups) {
+        for (std::size_t i = 0; i < group.size(); ++i) {
+            if (starts.contains(group[i])) {
+                continue;
+            }
+            // A search always ends at one of the group, so one of it is identified.
+            std::size_t other = i;
+            do {
+                other = (other + group.size() - 1) % group.size();
+            } while (other != i && !starts.contains(group[other]));
+            never.push_back({group[i], group[other]});
+        }
+    }
+    std::sort(never.begin(), never.end(),
+              [](const NeverIdentified& a, const NeverIdentified& b) { return a.frame < b.frame; });
+    return never;
+}
+
+std::vector<FrameIdentification::NeverIdentified> framesNeverIdentified(
+    const document::ProjectDocument& document)
+{
+    return FrameIdentification(document).neverIdentified(document);
+}
+
 }  // namespace colorizing::runtime

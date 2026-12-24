@@ -5656,6 +5656,10 @@ Use Create %1 Frame.</source>
         <translation> (%1 Frames)</translation>
     </message>
     <message>
+        <source>%1: repair damaged data</source>
+        <translation>%1: beschädigte Daten reparieren</translation>
+    </message>
+    <message>
         <source>%1 (one step of %2 changes)</source>
         <translation>%1 (ein Schritt aus %2 Änderungen)</translation>
     </message>
@@ -7298,6 +7302,13 @@ Use Create %1 Frame.</source>
         <translation>Projekt prüfen</translation>
     </message>
     <message numerus="yes">
+        <source>Repaired %n error(s)</source>
+        <translation>
+            <numerusform>%n Fehler repariert</numerusform>
+            <numerusform>%n Fehler repariert</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>The project has %n error(s): damaged data that can show wrong on a machine or worse.</source>
         <translation>
             <numerusform>Das Projekt hat %n Fehler: beschädigte Daten, die auf einem Flipper falsch angezeigt werden oder Schlimmeres bewirken können.</numerusform>
@@ -8291,6 +8302,14 @@ Malen Sie sein Bild nur in den schlichten Originalfarben (den %3 Farben eines un
         <translation>Erneut prüfen</translation>
     </message>
     <message>
+        <source>Repair Selected</source>
+        <translation>Auswahl reparieren</translation>
+    </message>
+    <message>
+        <source>Take the damage of the selected lines out: shades the ROM does not have become shade 0, dynamic sets that do not exist become not dynamic, and what does not exist is not named any more. Undo brings it back</source>
+        <translation>Beschädigungen der ausgewählten Zeilen entfernen: Graustufen, die das ROM nicht hat, werden zu Stufe 0, nicht vorhandene Dynamik-Sets zu nicht dynamisch, und was es nicht gibt, wird nicht mehr genannt. Rückgängig stellt alles wieder her</translation>
+    </message>
+    <message>
         <source>Sprite %1</source>
         <translation>Sprite %1</translation>
     </message>
@@ -8320,6 +8339,10 @@ Malen Sie sein Bild nur in den schlichten Originalfarben (den %3 Farben eines un
         </translation>
     </message>
     <message>
+        <source>Never shown: frame %1 looks the same to the runtime and is always found first</source>
+        <translation>Wird nie gezeigt: Frame %1 sieht für die Runtime gleich aus und wird immer zuerst gefunden</translation>
+    </message>
+    <message>
         <source>No project loaded</source>
         <translation>Kein Projekt geladen</translation>
     </message>
@@ -8340,8 +8363,12 @@ Malen Sie sein Bild nur in den schlichten Originalfarben (den %3 Farben eines un
         <translation>Keine Fehler. Die Hinweise sind einen Blick wert, aber nichts ist beschädigt.</translation>
     </message>
     <message>
+        <source>Errors are damaged data: it can show wrong on a machine or worse. Click a line to look at it: repair it, or delete the frame if it is no picture of the game.</source>
+        <translation>Fehler sind beschädigte Daten: Sie können auf einem Flipper falsch angezeigt werden oder Schlimmeres bewirken. Klicke auf eine Zeile, um sie anzusehen: Repariere sie, oder lösche den Frame, wenn er kein Bild des Spiels ist.</translation>
+    </message>
+    <message>
         <source>Errors are damaged data: it can show wrong on a machine or worse. Click a line to go there, and repair or delete the frame or sprite.</source>
-        <translation>Fehler sind beschädigte Daten: Sie können auf einem Flipper falsch angezeigt werden oder Schlimmeres bewirken. Klicke auf eine Zeile, um dorthin zu springen, und repariere oder lösche den Frame oder das Sprite.</translation>
+        <translation type="vanished">Fehler sind beschädigte Daten: Sie können auf einem Flipper falsch angezeigt werden oder Schlimmeres bewirken. Klicke auf eine Zeile, um dorthin zu springen, und repariere oder lösche den Frame oder das Sprite.</translation>
     </message>
 </context>
 <context>

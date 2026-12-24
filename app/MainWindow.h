@@ -233,6 +233,7 @@ private:
     // File -> Check Project...: checks and shows what it found (document::checkProject()).
     void showProjectCheck();
     [[nodiscard]] ProjectCheckWindow::FrameTexts projectCheckTexts() const;
+    void repairProject(const std::vector<ProjectCheckWindow::Line>& lines);
     void showCheckedComponent(bool ofSprite, const document::ComponentId& id);
     // Another project is in m_document: its errors are known, see document::KnownErrors.
     void projectReplaced();

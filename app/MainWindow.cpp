@@ -126,6 +126,7 @@
 #include "edit/HelperLines.h"
 #include "edit/SourceFrame.h"
 #include "edit/Sections.h"
+#include "edit/ProjectRepair.h"
 #include "edit/SpriteClipboard.h"
 #include "edit/SpriteAssignment.h"
 #include "edit/StateCommands.h"
@@ -4526,15 +4527,59 @@ void MainWindow::showProjectCheck()
             [this](bool ofSprite, const document::ComponentId& id) {
                 showCheckedComponent(ofSprite, id);
             };
+        m_projectCheckWindow->onRepairRequested =
+            [this](const std::vector<ProjectCheckWindow::Line>& lines) { repairProject(lines); };
     }
     QApplication::setOverrideCursor(Qt::WaitCursor);
-    m_projectCheckWindow->setFindings(
-        m_document ? &*m_document : nullptr,
-        m_document ? document::checkProject(*m_document) : std::vector<document::ProjectFinding>());
+    std::vector<document::ProjectFinding> findings;
+    if (m_document) {
+        findings = document::checkProject(*m_document);
+        for (const auto& never : runtime::framesNeverIdentified(*m_document)) {
+            findings.push_back({document::ProjectFinding::Kind::NeverIdentified,
+                                document::ProjectFinding::Severity::Note, false, never.frame, 0, 0,
+                                never.insteadOf});
+        }
+    }
+    m_projectCheckWindow->setFindings(m_document ? &*m_document : nullptr, findings);
     QApplication::restoreOverrideCursor();
     m_projectCheckWindow->show();
     m_projectCheckWindow->raise();
     m_projectCheckWindow->activateWindow();
+}
+
+void MainWindow::repairProject(const std::vector<ProjectCheckWindow::Line>& lines)
+{
+    if (!m_document) {
+        return;
+    }
+    // Of the project as it is now: it may have changed since the window's check.
+    std::vector<document::ProjectFinding> findings = document::checkProject(*m_document);
+    const std::size_t errors = document::errorCount(findings);
+    std::erase_if(findings, [&](const document::ProjectFinding& finding) {
+        const document::ComponentId& id = finding.ofSprite
+                                              ? m_document->spriteMeta(finding.index).id
+                                              : m_document->frameMeta(finding.index).id;
+        return std::none_of(lines.begin(), lines.end(), [&](const auto& line) {
+            return line.kind == finding.kind && line.ofSprite == finding.ofSprite && line.id == id;
+        });
+    });
+    try {
+        if (auto command = edit::repairFindings(*m_document, findings)) {
+            m_droppedStructureSteps =
+                pushToHistory(edit::structureHistoryKey(), std::move(command));
+            refreshAfterEditBatch();
+            updateUndoRedoActions();
+            // None in a team project when a partner works on one of the frames.
+            const std::size_t left = document::errorCount(document::checkProject(*m_document));
+            if (left < errors) {
+                showStructureEditStatus(
+                    tr("Repaired %n error(s)", "", static_cast<int>(errors - left)), 5000);
+            }
+        }
+    } catch (const std::exception& ex) {
+        QMessageBox::warning(this, tr("Check Project"), QString::fromUtf8(ex.what()));
+    }
+    showProjectCheck();
 }
 
 void MainWindow::showCheckedComponent(bool ofSprite, const document::ComponentId& id)
@@ -14489,6 +14534,7 @@ void MainWindow::refreshAfterEdit(const edit::EditCommand& command)
                            dynamic_cast<const edit::SceneEditCommand*>(&command)) {
                 refreshAfterSceneEdit(*scene);
             } else if (dynamic_cast<const edit::EditBatchCommand*>(&command) ||
+                       dynamic_cast<const edit::ProjectRepairCommand*>(&command) ||
                        dynamic_cast<const edit::DocumentStateCommand*>(&command)) {
                 refreshAfterEditBatch();
             } else if (dynamic_cast<const edit::SpeakerLightsCommand*>(&command)) {
@@ -15404,6 +15450,9 @@ QString MainWindow::undoRedoStatusText(const edit::EditCommand& command, bool un
     }
     if (dynamic_cast<const edit::PackageImportCommand*>(&command)) {
         return tr("%1: import package").arg(verb);
+    }
+    if (dynamic_cast<const edit::ProjectRepairCommand*>(&command)) {
+        return tr("%1: repair damaged data").arg(verb);
     }
     return verb + editKindStatusSuffix(command, showsHdAndSd());
 }

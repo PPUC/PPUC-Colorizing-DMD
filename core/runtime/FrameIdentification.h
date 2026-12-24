@@ -71,6 +71,15 @@ public:
     // Step 2 alone: `starts` are the frames of step 1.
     [[nodiscard]] std::vector<std::size_t> candidatesOf(const std::set<std::size_t>& starts) const;
 
+    // See framesNeverIdentified().
+    struct NeverIdentified {
+        std::size_t frame = 0;
+        // Of the frames that look the same, the next one before it that is identified.
+        std::size_t insteadOf = 0;
+    };
+    [[nodiscard]] std::vector<NeverIdentified> neverIdentified(
+        const document::ProjectDocument& document) const;
+
 private:
     struct Bucket {
         // 255: no mask.
@@ -101,5 +110,17 @@ private:
     // (bucket, hash) -> frames, ascending.
     std::unordered_map<uint64_t, std::vector<std::size_t>> m_framesBySignature;
 };
+
+// The frames of the project that no ROM frame is ever identified as, whatever the machine shows
+// and in whatever order, ascending. Such a frame has the same original as others under the same
+// mask and mode, and one of those is always nearer to where a search can start: a search starts
+// at the frame identified last, so of two same frames side by side the second is never reached.
+//
+// Only certain cases: a frame counts as identified as soon as a search could end there, even if
+// a frame with another mask might be found before it. Frames with a trigger are left out
+// (libserum looks for some of them on their own while a scene plays), as are the frames of
+// scenes and the signing notice, which are not identified this way.
+[[nodiscard]] std::vector<FrameIdentification::NeverIdentified> framesNeverIdentified(
+    const document::ProjectDocument& document);
 
 }  // namespace colorizing::runtime

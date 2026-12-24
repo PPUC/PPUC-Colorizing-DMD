@@ -12,6 +12,7 @@
 #include "document/ProjectCheck.h"
 
 class QLabel;
+class QPushButton;
 class QTreeWidget;
 class QTreeWidgetItem;
 
@@ -45,18 +46,27 @@ public:
     // The line's frame or sprite by its ID: it may have moved since the check.
     std::function<void(bool ofSprite, const document::ComponentId& id)> onShowRequested;
 
+    // What a line is about, by ID, as it may have changed its place since the check.
+    struct Line {
+        document::ProjectFinding::Kind kind = document::ProjectFinding::Kind::ShadeBeyondColors;
+        bool ofSprite = false;
+        document::ComponentId id;
+        bool repairable = false;
+    };
+    // "Repair Selected": the selected lines that edit::repairFindings() can repair.
+    std::function<void(const std::vector<Line>& lines)> onRepairRequested;
+
 private:
+    // Of a selected group all its lines.
+    [[nodiscard]] std::vector<Line> selectedRepairable() const;
     void requestShow(const QTreeWidgetItem* item) const;
 
     FrameTexts m_texts;
     QLabel* m_summary = nullptr;
     QTreeWidget* m_list = nullptr;
-    // What the lines are about; a line holds its number here.
-    struct Place {
-        bool ofSprite = false;
-        document::ComponentId id;
-    };
-    std::vector<Place> m_places;
+    QPushButton* m_repairButton = nullptr;
+    // A line of the list holds its number here.
+    std::vector<Line> m_lines;
 };
 
 }  // namespace colorizing::app

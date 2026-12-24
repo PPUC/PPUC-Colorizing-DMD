@@ -27,6 +27,9 @@ struct ProjectFinding {
         HdGaps,
         // More sprites than kSpritesPerFrameWarning.
         ManySprites,
+        // Not of checkProject(): the runtime never identifies the frame, because otherIndex looks
+        // the same to it. See runtime::framesNeverIdentified().
+        NeverIdentified,
     };
     enum class Severity {
         // Damaged: it can show wrong on a machine or worse.
@@ -44,6 +47,8 @@ struct ProjectFinding {
     // of sprites for ManySprites.
     std::size_t count = 0;
     uint8_t highestValue = 0;
+    // The frame identified instead, for NeverIdentified.
+    std::size_t otherIndex = 0;
 };
 
 // Looks through all frames, then all sprites, and changes nothing. In that order.

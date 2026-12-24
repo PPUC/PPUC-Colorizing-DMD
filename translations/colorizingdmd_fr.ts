@@ -5656,6 +5656,10 @@ Utiliser Créer la frame %1.</translation>
         <translation> (%1 frames)</translation>
     </message>
     <message>
+        <source>%1: repair damaged data</source>
+        <translation>%1 : réparer les données endommagées</translation>
+    </message>
+    <message>
         <source>%1 (one step of %2 changes)</source>
         <translation>%1 (une étape de %2 modifications)</translation>
     </message>
@@ -7298,6 +7302,13 @@ Utiliser Créer la frame %1.</translation>
         <translation>Vérifier le projet</translation>
     </message>
     <message numerus="yes">
+        <source>Repaired %n error(s)</source>
+        <translation>
+            <numerusform>%n erreur réparée</numerusform>
+            <numerusform>%n erreurs réparées</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>The project has %n error(s): damaged data that can show wrong on a machine or worse.</source>
         <translation>
             <numerusform>Le projet a %n erreur : des données endommagées qui peuvent s&apos;afficher mal sur une machine, ou pire.</numerusform>
@@ -8291,6 +8302,14 @@ Peignez son image uniquement dans les couleurs originales simples (les %3 couleu
         <translation>Vérifier à nouveau</translation>
     </message>
     <message>
+        <source>Repair Selected</source>
+        <translation>Réparer la sélection</translation>
+    </message>
+    <message>
+        <source>Take the damage of the selected lines out: shades the ROM does not have become shade 0, dynamic sets that do not exist become not dynamic, and what does not exist is not named any more. Undo brings it back</source>
+        <translation>Retirer les dommages des lignes sélectionnées : les nuances que la ROM n&apos;a pas deviennent la nuance 0, les jeux dynamiques qui n&apos;existent pas deviennent non dynamiques, et ce qui n&apos;existe pas n&apos;est plus désigné. Annuler rétablit tout</translation>
+    </message>
+    <message>
         <source>Sprite %1</source>
         <translation>Sprite %1</translation>
     </message>
@@ -8320,6 +8339,10 @@ Peignez son image uniquement dans les couleurs originales simples (les %3 couleu
         </translation>
     </message>
     <message>
+        <source>Never shown: frame %1 looks the same to the runtime and is always found first</source>
+        <translation>Jamais affichée : la frame %1 est identique pour le runtime et toujours trouvée en premier</translation>
+    </message>
+    <message>
         <source>No project loaded</source>
         <translation>Aucun projet chargé</translation>
     </message>
@@ -8340,8 +8363,12 @@ Peignez son image uniquement dans les couleurs originales simples (les %3 couleu
         <translation>Aucune erreur. Les remarques méritent un coup d&apos;œil, mais rien n&apos;est endommagé.</translation>
     </message>
     <message>
+        <source>Errors are damaged data: it can show wrong on a machine or worse. Click a line to look at it: repair it, or delete the frame if it is no picture of the game.</source>
+        <translation>Les erreurs sont des données endommagées : elles peuvent s&apos;afficher mal sur une machine, ou pire. Cliquez sur une ligne pour la voir : réparez-la, ou supprimez la frame si ce n&apos;est pas une image du jeu.</translation>
+    </message>
+    <message>
         <source>Errors are damaged data: it can show wrong on a machine or worse. Click a line to go there, and repair or delete the frame or sprite.</source>
-        <translation>Les erreurs sont des données endommagées : elles peuvent s&apos;afficher mal sur une machine, ou pire. Cliquez sur une ligne pour y aller, et réparez ou supprimez la frame ou le sprite.</translation>
+        <translation type="vanished">Les erreurs sont des données endommagées : elles peuvent s&apos;afficher mal sur une machine, ou pire. Cliquez sur une ligne pour y aller, et réparez ou supprimez la frame ou le sprite.</translation>
     </message>
 </context>
 <context>

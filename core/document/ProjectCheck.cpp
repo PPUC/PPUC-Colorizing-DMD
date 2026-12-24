@@ -32,7 +32,8 @@ void report(std::vector<ProjectFinding>& findings,
             const Pixels& pixels)
 {
     if (pixels.count > 0) {
-        findings.push_back({kind, Severity::Error, ofSprite, index, pixels.count, pixels.highest});
+        findings.push_back({kind, Severity::Error, ofSprite, index, pixels.count, pixels.highest,
+                            0});
     }
 }
 
@@ -67,10 +68,10 @@ void checkFrame(const ProjectDocument& document,
         const bool missing =
             references.comparisonMask || references.background || references.sprite;
         findings.push_back({Kind::References, missing ? Severity::Error : Severity::Note, false,
-                            frame, 0, 0});
+                            frame, 0, 0, 0});
     }
     if (document.frameHdGaps(frame).any()) {
-        findings.push_back({Kind::HdGaps, Severity::Note, false, frame, 0, 0});
+        findings.push_back({Kind::HdGaps, Severity::Note, false, frame, 0, 0, 0});
     }
     const std::vector<FrameSpriteReference>& slots = document.frameSpriteReferences(frame);
     const auto sprites = static_cast<std::size_t>(
@@ -78,7 +79,7 @@ void checkFrame(const ProjectDocument& document,
             return slot.spriteId != kNoSpriteId;
         }));
     if (sprites > kSpritesPerFrameWarning) {
-        findings.push_back({Kind::ManySprites, Severity::Note, false, frame, sprites, 0});
+        findings.push_back({Kind::ManySprites, Severity::Note, false, frame, sprites, 0, 0});
     }
 }
 

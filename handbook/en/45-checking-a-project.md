@@ -1,9 +1,9 @@
 # Checking A Project
 
 `File -> Check Project...` looks through all frames and sprites for data the runtime cannot use as
-it is, and lists what it finds. It changes nothing. A click on a line shows its frame or selects
-its sprite in the left sidebar. The window can stay open while you work; it shows the state of the
-last check, and `Check Again` makes a new one.
+it is, and lists what it finds. The check changes nothing. A click on a line shows its frame or
+selects its sprite in the left sidebar. The window can stay open while you work; it shows the state
+of the last check, and `Check Again` makes a new one.
 
 ## Errors
 
@@ -19,6 +19,18 @@ Errors are damaged data. It can show wrong on a machine or worse:
 Such data mostly comes from a project of an earlier editor. A frame full of it is rarely a
 picture of the game: look at it, and delete it if it is none.
 
+`Repair Selected` takes the damage of the selected lines out; select `Errors` for all of them. What
+was meant cannot be known, so the editor does not guess:
+
+- a pixel with a shade the ROM does not have becomes shade 0 (off);
+- a dynamic pixel of a set that does not exist is not dynamic any more;
+- a mask, background or sprite that does not exist is not named any more. The sprites behind such
+  a sprite move up a slot.
+
+A repair is one step that `Undo` takes back. A sprite whose original has wrong shades cannot be
+repaired, as it is found by them: capture it again (see "Sprites"). In a team project, nothing is
+repaired while a partner works on one of the selected frames or sprites.
+
 ## Notes
 
 Notes are sound data that is perhaps not finished, or not what you mean:
@@ -26,7 +38,13 @@ Notes are sound data that is perhaps not finished, or not what you mean:
 - an empty sprite slot with used slots behind it: the runtime leaves out the sprites behind it;
 - in a project that renders its 256x64 plane only, a frame the runtime shows nothing for, because
   it, its background or one of its sprites has no picture;
-- a frame with more sprites than advised (see "Sprites").
+- a frame with more sprites than advised (see "Sprites");
+- a frame that is never shown: another frame looks the same to the runtime (the same original under
+  the same comparison mask and mode) and is always found first. The runtime searches from the frame
+  it found last, so of two same frames in a row it never gets to the second. Its colorization is
+  lost work: delete the frame, or tell the two apart with another comparison mask. Only certain
+  cases are listed. Frames with a trigger and frames of scenes are left out, and same frames with
+  others between them, as in an animation that repeats, are found in turn.
 
 ## When the editor checks by itself
 

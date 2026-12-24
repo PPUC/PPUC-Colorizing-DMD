@@ -39,8 +39,15 @@ void runProjectCheckWidgetTests()
         {[](std::size_t frame) { return QStringLiteral("references of %1").arg(frame); },
          [](std::size_t frame) { return QStringLiteral("gaps of %1").arg(frame); }});
     auto* list = window.findChild<QTreeWidget*>();
-    auto* again = window.findChild<QPushButton*>();
-    expect(list && again && list->topLevelItemCount() == 0, "it starts empty");
+    QPushButton* again = nullptr;
+    QPushButton* repair = nullptr;
+    for (QPushButton* button : window.findChildren<QPushButton*>()) {
+        again = button->text() == QStringLiteral("Check Again") ? button : again;
+        repair = button->text() == QStringLiteral("Repair Selected") ? button : repair;
+    }
+    expect(list && again && repair && !repair->isEnabled() &&
+               list->topLevelItemCount() == 0,
+           "it starts empty");
 
     std::vector<std::pair<bool, document::ComponentId>> shown;
     window.onShowRequested = [&](bool ofSprite, const document::ComponentId& id) {
@@ -52,9 +59,9 @@ void runProjectCheckWidgetTests()
     using Kind = ProjectFinding::Kind;
     using Severity = ProjectFinding::Severity;
     window.setFindings(&project,
-                       {{Kind::HdGaps, Severity::Note, false, 0, 0, 0},
-                        {Kind::ShadeBeyondColors, Severity::Error, false, 2, 5, 7},
-                        {Kind::References, Severity::Error, false, 1, 0, 0}});
+                       {{Kind::HdGaps, Severity::Note, false, 0, 0, 0, 0},
+                        {Kind::ShadeBeyondColors, Severity::Error, false, 2, 5, 7, 0},
+                        {Kind::References, Severity::Error, false, 1, 0, 0, 0}});
     expect(list->topLevelItemCount() == 2, "errors and notes are two groups");
     const QTreeWidgetItem* errors = list->topLevelItem(0);
     const QTreeWidgetItem* notes = list->topLevelItem(1);
@@ -75,6 +82,24 @@ void runProjectCheckWidgetTests()
            "a click on a line asks for its frame");
     again->click();
     expect(checks == 1, "Check Again asks for a check");
+
+    // Repair takes the selected lines that can be repaired; of a group all of them.
+    std::vector<ProjectCheckWindow::Line> repaired;
+    window.onRepairRequested = [&](const std::vector<ProjectCheckWindow::Line>& lines) {
+        repaired = lines;
+    };
+    list->topLevelItem(1)->child(0)->setSelected(true);
+    expect(!repair->isEnabled(), "a note cannot be repaired");
+    list->topLevelItem(0)->child(1)->setSelected(true);
+    expect(repair->isEnabled(), "an error can");
+    repair->click();
+    expect(repaired.size() == 1 && repaired[0].kind == Kind::References &&
+               repaired[0].id == project.frameMeta(1).id,
+           "the selected error is to be repaired, not the note");
+    list->clearSelection();
+    list->topLevelItem(0)->setSelected(true);
+    repair->click();
+    expect(repaired.size() == 2, "the group of errors selects all of them");
 
     window.setFindings(&project, {});
     expect(list->topLevelItemCount() == 0, "a sound project has an empty list");

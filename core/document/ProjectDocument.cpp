@@ -3471,11 +3471,6 @@ void ProjectDocument::restoreFrameSpriteReferences(std::size_t frameIndex,
     if (!references.empty() && references.size() != kSpritesPerFrame) {
         throw std::invalid_argument("sprite slots do not fit the frame");
     }
-    for (const FrameSpriteReference& reference : references) {
-        if (reference.spriteId != kNoSpriteId && reference.spriteId >= m_sprites.size()) {
-            throw std::out_of_range("sprite reference index out of range");
-        }
-    }
     frame.spriteReferences = std::move(references);
     markChanged();
 }

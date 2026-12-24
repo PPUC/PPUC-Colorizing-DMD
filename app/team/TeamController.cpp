@@ -30,6 +30,7 @@
 #include "edit/EditBatch.h"
 #include "edit/FrameMove.h"
 #include "edit/LicenseEdits.h"
+#include "edit/ProjectRepair.h"
 #include "edit/SceneEdits.h"
 #include "edit/SpeakerLightEdits.h"
 #include "edit/StructureCommand.h"
@@ -1334,6 +1335,12 @@ TeamController::Touched TeamController::touchedBy(const edit::EditCommand& comma
             touched.order = true;
         } else if (const auto* batch = dynamic_cast<const edit::EditBatchCommand*>(&command)) {
             touched.order = batch->changesStructure();
+        } else if (const auto* repair =
+                       dynamic_cast<const edit::ProjectRepairCommand*>(&command)) {
+            // Its frames are in the target.
+            for (const std::size_t sprite : repair->spriteIndices()) {
+                add(document::ComponentKind::Sprite, sprite);
+            }
         } else if (dynamic_cast<const edit::SceneEditCommand*>(&command) ||
                    dynamic_cast<const edit::SpeakerLightsCommand*>(&command) ||
                    dynamic_cast<const edit::LicenseCommand*>(&command)) {
