@@ -4000,9 +4000,16 @@ void MainWindow::editSettings(SettingsDialog::Page page)
                 QString::fromStdString(vpx::Host::userPluginDirectory()));
         }
     }
+    if (m_plugins) {
+        m_plugins->addSettingsTabs(dialog);
+    }
     dialog.showPage(page);
     if (dialog.exec() != QDialog::Accepted) {
         return;
+    }
+    if (m_plugins) {
+        // Before a plugin that is no longer chosen unloads below.
+        m_plugins->saveSettingsTabs();
     }
     if (m_plugins && dialog.enabledPlugins() != EditorPlugins::enabledInSettings()) {
         const QStringList errors = m_plugins->setEnabled(dialog.enabledPlugins());

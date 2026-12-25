@@ -23,12 +23,14 @@
 #include <QApplication>
 #include <QPalette>
 #include <QColor>
+#include <QTabWidget>
 #include <QTemporaryDir>
 
 #include "Appearance.h"
 #include "EditMenuActions.h"
 #include "EditorPlugins.h"
 #include "Translations.h"
+#include "dialogs/SettingsDialog.h"
 #include "RuntimeFixtures.h"
 #include "document/DofEvents.h"
 #include "document/ProjectDocument.h"
@@ -593,6 +595,127 @@ void MSGPIAPI onFormClosed(void* userData, uint32_t result)
         form->reopenOn = CDMDPI_NONE;
         openLiveForm(*form);
     }
+}
+
+// What a plugin with a settings tab hears, and the address it read when its button was pressed.
+struct TabPlugin {
+    const ColorizingDMDEditorAPI* api = nullptr;
+    int saved = 0;
+    std::string pressed;
+    std::string address;
+};
+
+void MSGPIAPI onTabSaved(void* userData)
+{
+    ++static_cast<TabPlugin*>(userData)->saved;
+}
+
+void MSGPIAPI onTabPressed(void* userData, const char* key)
+{
+    auto* plugin = static_cast<TabPlugin*>(userData);
+    plugin->pressed = key;
+    char address[32] = {};
+    plugin->api->GetFormValue(7, "address", address, sizeof(address));
+    plugin->address = address;
+    ColorizingDMDFormFieldUpdate update{};
+    update.changes = CDMDPI_FORM_SET_LABEL;
+    update.label = "Connected";
+    plugin->api->SetFormField(7, "state", &update);
+}
+
+// Version 17: a plugin's tab in the settings window.
+void testSettingsTab()
+{
+    QMenu menu;
+    app::EditorPlugins::Window window;
+    window.menu = &menu;
+    app::EditorPlugins plugins(std::move(window));
+    const auto* api = static_cast<const ColorizingDMDEditorAPI*>(vpx::editorApiTable());
+    TabPlugin plugin{api, 0, {}, {}};
+    const ColorizingDMDSettingField fields[] = {
+        {"address", "Address", CDMDPI_FIELD_TEXT, "localhost", nullptr, "Where it runs"},
+        {"steady", "Steady", CDMDPI_FIELD_CHECKBOX, "1", nullptr, nullptr},
+        {"test", "Test", CDMDPI_FIELD_BUTTON, nullptr, nullptr, nullptr},
+        {"state", "Not tested", CDMDPI_FIELD_NOTE, nullptr, nullptr, nullptr},
+    };
+    const auto openSettings = [&plugins]() {
+        auto dialog = std::make_unique<app::SettingsDialog>(
+            app::Theme::Light, app::DmdRenderOptions{}, app::DmdOutputSettings{}, false);
+        plugins.addSettingsTabs(*dialog);
+        return dialog;
+    };
+    int own = 0;
+    {
+        const auto dialog = openSettings();
+        own = dialog->tabs()->count();
+    }
+
+    // Refused: a consent box, an image, two fields of one key, a button nobody hears.
+    const ColorizingDMDSettingField consent{"agree", "Agree", CDMDPI_FIELD_CONSENT, nullptr,
+                                            nullptr, nullptr};
+    const ColorizingDMDSettingField image{"image", "Image", CDMDPI_FIELD_IMAGE, nullptr, nullptr,
+                                          nullptr};
+    const ColorizingDMDSettingField twice[] = {fields[0], fields[0]};
+    expect(api->SetSettingsTab(7, "T", &consent, 1, nullptr, nullptr, nullptr) == 0 &&
+               api->SetSettingsTab(7, "T", &image, 1, nullptr, nullptr, nullptr) == 0 &&
+               api->SetSettingsTab(7, "T", twice, 2, nullptr, nullptr, nullptr) == 0 &&
+               api->SetSettingsTab(7, "T", nullptr, 1, nullptr, nullptr, nullptr) == 0 &&
+               api->SetSettingsTab(7, "T", fields, 4, &onTabSaved, nullptr, nullptr) == 0,
+           "a tab with fields it cannot show is refused");
+    expect(api->EditSettings(7, "T", &fields[2], 1, &onSettings, nullptr) == 0,
+           "a window of the plugin takes no button field");
+
+    expect(api->SetSettingsTab(7, "A & B", fields, 4, &onTabSaved, &onTabPressed, &plugin) == 1,
+           "the plugin sets its tab");
+    char value[32] = {};
+    expect(api->GetFormValue(7, "address", value, sizeof(value)) == 0,
+           "no values while the settings are closed");
+    {
+        const auto dialog = openSettings();
+        expect(dialog->tabs()->count() == own + 1 && dialog->tabs()->tabText(own) == "A && B",
+               "the tab is behind the editor's own, under the plugin's title");
+        const app::PluginForm* form = plugins.settingsForm("");
+        expect(form && dialog->tabs()->widget(own)->isAncestorOf(form),
+               "the fields are in the tab");
+        auto* address = form ? qobject_cast<QLineEdit*>(form->input("address")) : nullptr;
+        expect(address && address->text() == "localhost", "it shows the defaults");
+        plugins.saveSettingsTabs();
+        expect(plugin.saved == 0 && plugins.setting("", "address").empty(),
+               "OK without a change tells the plugin nothing, and a default stays one");
+
+        address->setText(QStringLiteral("example.test"));
+        form->row("test")->findChild<QPushButton*>()->click();
+        expect(plugin.pressed == "test" && plugin.address == "example.test" &&
+                   qobject_cast<QLabel*>(form->row("state"))->text() == "Connected",
+               "the button's plugin reads the address not saved yet and shows the result");
+        api->ShowMessage(7, "T", "Text");
+        expect(dialog->findChild<QMessageBox*>(),
+               "a message of the plugin belongs to the settings window, which blocks the others");
+    }
+    expect(plugins.setting("", "address").empty() && plugin.saved == 0,
+           "Cancel keeps nothing");
+    {
+        const auto dialog = openSettings();
+        const app::PluginForm* form = plugins.settingsForm("");
+        qobject_cast<QLineEdit*>(form->input("address"))->setText(QStringLiteral("example.test"));
+        // The tab set anew while it is shown: the author's values still go to its settings.
+        expect(api->SetSettingsTab(7, "Later", fields, 1, &onTabSaved, nullptr, &plugin) == 1,
+               "set while the settings are open");
+        plugins.saveSettingsTabs();
+        expect(plugins.setting("", "address") == "example.test" &&
+                   plugins.setting("", "steady").empty() && plugin.saved == 1,
+               "OK keeps what changed and tells the plugin once");
+    }
+    {
+        const auto dialog = openSettings();
+        const app::PluginForm* form = plugins.settingsForm("");
+        expect(dialog->tabs()->tabText(own) == "Later" && form->fields().size() == 1 &&
+                   form->value("address") == "example.test",
+               "the next time the new tab shows, with the kept value");
+    }
+    expect(api->SetSettingsTab(7, nullptr, nullptr, 0, nullptr, nullptr, nullptr) == 1 &&
+               openSettings()->tabs()->count() == own,
+           "without fields the tab is gone");
 }
 
 // Version 9: a form the plugin changes while it is open, with an extra button and pictures.
@@ -1360,7 +1483,7 @@ void runEditorPluginsWidgetTests()
 
 #ifdef COLORIZINGDMD_HAS_EDITOR_PLUGIN_API
     const auto* api = static_cast<const ColorizingDMDEditorAPI*>(vpx::editorApiTable());
-    expect(api && api->version == 16, "the API table is version 16");
+    expect(api && api->version == 17, "the API table is version 17");
 
     // Version 11 (issue #80): the language in effect and whether the theme is dark.
     char code[8] = {};
@@ -1561,6 +1684,7 @@ void runEditorPluginsWidgetTests()
     testRadioButtons();
     testScenes();
     testVersion15();
+    testSettingsTab();
 #endif
     QSettings().remove(QStringLiteral("plugins"));
     QCoreApplication::setOrganizationName(QString());

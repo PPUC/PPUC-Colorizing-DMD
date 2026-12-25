@@ -66,7 +66,8 @@ nomment que le dialogue. Indiquez la version quand vous signalez un problème.
   (aussi `Affichage -> Aperçu des lumières de haut-parleur`), leur `Forme`, leur nombre de `LED` et
   le canal que chacun montre, voir "Lumières de haut-parleur".
 - `Sortie DMD` : les réglages de la sortie DMD, voir "Sortie DMD".
-- `Plugins` : lesquels des plugins de l'éditeur se chargent, voir "Plugins".
+- `Plugins` : lesquels des plugins de l'éditeur se chargent, voir "Plugins". Un plugin chargé qui
+  a des réglages a son propre onglet derrière les autres.
 - `Raccourcis` : les touches des entrées de menu, voir "Raccourcis clavier".
 - `Projets` : `Votre nom`, écrit par chaque enregistrement comme auteur de chaque frame, masque,
   arrière-plan, sprite et palette qui a changé, avec l'heure (voir "Enregistrer"). Vide tant qu'il

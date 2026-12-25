@@ -1370,6 +1370,12 @@ plugin that needs PPUC-CL-1.0-PDO and a signature. The question is a window-moda
 that the call does not wait for (`EditorPlugins::requestReleaseTerms()`); a no is remembered per
 project ID until the editor ends, and only a call with askAgain asks again. Fixing the terms is
 no undo step.
+v17 (2026-12-25): SetSettingsTab, one tab per plugin in the settings window. The fields of a
+plugin's form are the widget `dialogs/PluginForm`, shown by `PluginSettingsDialog` (a window) or by
+`SettingsDialog::addPluginTab()`. `EditorPlugins` keeps the tabs (`addSettingsTabs()` before the
+window opens, `saveSettingsTabs()` after OK, before unchecked plugins unload); a value equal to the
+field's default is not stored. GetFormValue and SetFormField reach the tab while the plugin has no
+live form. EditSettings stays for older plugins.
 The plugin API tests only build with plugin hosting (`COLORIZINGDMD_LIBVPXHOST_DIR`,
 `COLORIZINGDMD_VPINBALL_DIR`): a build without them skips `EditorApi.cpp` and the API part of
 `EditorPluginsWidgetTests.cpp`. Locally, use libvpxhost and the vpinball SDK at CI's pins.

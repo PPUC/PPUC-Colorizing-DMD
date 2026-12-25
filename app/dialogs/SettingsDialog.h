@@ -25,13 +25,14 @@ class QToolButton;
 namespace colorizing::app {
 
 class DmdOutputSettingsPage;
+class PluginForm;
 class ShortcutsSettingsPage;
 class SigningSettingsPage;
 
 // The editor's settings, one page per topic: Appearance (the theme, the language, how the canvas
 // draws DMD pixels), DMD Output, Plugins, Projects (the author's name), Signing (the author's
-// signing key) and Shortcuts. It only shows and collects them; the caller stores and applies what
-// it returns.
+// signing key), Shortcuts, and one per plugin that has settings. It only shows and collects them;
+// the caller stores and applies what it returns.
 class SettingsDialog final : public QDialog {
     Q_DECLARE_TR_FUNCTIONS(SettingsDialog)
 
@@ -95,6 +96,10 @@ public:
     void setShortcuts(std::vector<ShortcutEntry> entries);
     [[nodiscard]] const std::vector<ShortcutEntry>& shortcuts() const;
     [[nodiscard]] QStringList enabledPlugins() const;
+    // A plugin's own page, behind the editor's; takes the form over.
+    void addPluginTab(const QString& title, PluginForm* form);
+    // For tests: the pages, in order.
+    [[nodiscard]] const QTabWidget* tabs() const { return m_tabs; }
 
 private:
     void setOffPixelColorShown(const QColor& color);

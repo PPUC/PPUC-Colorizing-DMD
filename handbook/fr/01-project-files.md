@@ -162,7 +162,9 @@ PPUC/DMD uniquement (PPUC-CL-1.0-PDO), et signés. Avant qu'un tel plugin modifi
 l'éditeur vous demande une seule fois : `Accepter` donne cette licence au projet et active `Signer
 le .cROMc exporté`, les deux définitivement ; `Ne pas modifier` laisse le projet tel quel, et le
 plugin ne le modifie pas. Pour un projet qui a déjà les deux, rien n'est demandé ; la barre d'état
-indique qu'ils sont maintenant fixés.
+indique qu'ils sont maintenant fixés. Si vous avez refusé et changez d'avis, choisissez donc cette
+licence avec `Vrais flippers : PPUC/DMD uniquement` et `Signer le .cROMc exporté` dans les
+paramètres du projet ; la prochaine modification du plugin les fixe alors.
 
 - La licence, `Vrais flippers : PPUC/DMD uniquement` et `Signer le .cROMc exporté` sont alors
   verrouillés dans les paramètres du projet, qui disent pourquoi. `Annuler` ne les rétablit pas.

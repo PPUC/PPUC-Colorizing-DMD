@@ -31,6 +31,10 @@ by one of the same id in your folder.
   once and at every start of the editor; unchecking unloads it. A plugin that does not load is
   named with the reason.
 - The `Plugins` menu appears while a plugin has entries in it.
+- A plugin with settings has a tab of its own in `Settings`, behind the editor's, while it is
+  loaded. `OK` keeps what you set there, `Cancel` does not. A plugin just checked shows its tab the
+  next time you open `Settings`. Older plugins have an entry in the `Plugins` menu for their
+  settings instead.
 - What a plugin changes in the project is one step of the project's history, under the name the
   plugin gives it: one `Undo` takes it back whole (the status bar says `Undo: <name>`), however
   many frames it changed. It is undone in order with adding and deleting frames, sprites and
@@ -136,4 +140,8 @@ Version 16 is for a plugin that works only on projects released under PPUC-CL-1.
 `RequestReleaseTerms` has the editor ask you for them and fix them for the project (see "A fixed
 license" in the chapter "Project Files"). A plugin cannot fix them without your answer, unless
 the project has them already.
+Version 17 gives a plugin its own tab in the settings (`SetSettingsTab`), with the fields of
+`EditSettings` and, new, buttons (`CDMDPI_FIELD_BUTTON`). A button's plugin can read the values
+shown before they are kept and change the fields, for example to test an address and show the
+result.
 Its functions run on the editor's main thread; a plugin thread goes through `RunOnMainThread`.

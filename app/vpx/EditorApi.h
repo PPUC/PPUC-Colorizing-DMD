@@ -56,6 +56,9 @@ struct SettingField {
         Image,
         // A choice shown as radio buttons.
         Radio,
+        // A button (the label) that tells the plugin it was pressed, without a value (settings
+        // tabs only).
+        Button,
     };
     std::string key;
     std::string label;
@@ -141,6 +144,14 @@ public:
                               const std::string& acceptLabel,
                               std::vector<SettingField> fields,
                               std::function<void(bool saved)> done) = 0;
+    // The plugin's tab in the settings, shown whenever the author opens them, in place of the
+    // one it had; no fields: none. saved runs when the author kept other values than before,
+    // pressed with the key of a button field.
+    virtual void setSettingsTab(const std::string& pluginId,
+                                const std::string& title,
+                                std::vector<SettingField> fields,
+                                std::function<void()> saved,
+                                std::function<void(const std::string& key)> pressed) = 0;
     // A form that does not block the editor and that the plugin changes while it is open, with
     // extra buttons that close it as the accept button does. changed runs when the author
     // changes a field's value; closed when the author closes the form (kForm...), the values
@@ -152,8 +163,9 @@ public:
                               std::vector<SettingField> fields,
                               std::function<void(const std::string& key)> changed,
                               std::function<void(int result)> closed) = 0;
-    // The value the field of the plugin's live form shows; nothing without the form or a field
-    // with a value.
+    // The value the field of the plugin's live form shows, or without one of its tab while the
+    // settings are open; nothing without either or a field with a value. updateFormField()
+    // takes the same form.
     [[nodiscard]] virtual std::optional<std::string> formValue(const std::string& pluginId,
                                                                const std::string& key) const = 0;
     // False, changing nothing, without the form or the field, or for a change it cannot take.

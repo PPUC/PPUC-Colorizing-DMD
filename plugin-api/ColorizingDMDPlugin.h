@@ -1,16 +1,16 @@
 // license:GPLv3+
 //
-// ColorizingDMD editor API for plugins, version 16 (version 15 without the release terms,
-// version 14 without sprites, palettes, color sets, color rotations, triggers, DOF events,
-// speaker lights, brightness and pasted frames either, version 13 without
-// CDMDPI_SCENE_START_WITH_NEXT_FRAME either, version 12 without SetFrameDuration either,
-// version 11 without the editor's actions either, version 10 without the language and the theme
-// either, version 9 without radio buttons either, version 8 without live forms and scenes
-// either, version 7 without Create HD, deleting frames and sections either, version 6 without
-// CopyFrameSettings either, version 5 without AddFrame, MoveFrames and EndEdit's refusal
-// either, version 4 without identification and the runtime either, version 3 without ShowForm
-// and the file, note and consent fields either, version 2 without the pictures and the author's
-// windows either, version 1 without the editing part either).
+// ColorizingDMD editor API for plugins, version 17 (version 16 without the settings tab,
+// version 15 without the release terms either, version 14 without sprites, palettes, color
+// sets, color rotations, triggers, DOF events, speaker lights, brightness and pasted frames
+// either, version 13 without CDMDPI_SCENE_START_WITH_NEXT_FRAME either, version 12 without
+// SetFrameDuration either, version 11 without the editor's actions either, version 10 without
+// the language and the theme either, version 9 without radio buttons either, version 8 without
+// live forms and scenes either, version 7 without Create HD, deleting frames and sections
+// either, version 6 without CopyFrameSettings either, version 5 without AddFrame, MoveFrames
+// and EndEdit's refusal either, version 4 without identification and the runtime either,
+// version 3 without ShowForm and the file, note and consent fields either, version 2 without
+// the pictures and the author's windows either, version 1 without the editing part either).
 //
 // The editor hosts plugins on the VPX plugin bus (libvpxhost, the plugin SDK's MsgPlugin.h).
 // A plugin in the editor's plugin folder, enabled under Settings -> Plugins, is loaded at the
@@ -91,6 +91,8 @@
                                 // accepted only while it is checked; kept as "1"
 // Version 10, in every form:
 #define CDMDPI_FIELD_RADIO 8    // a choice shown as radio buttons, all its choices at once
+// Version 17, in the settings tab only (SetSettingsTab):
+#define CDMDPI_FIELD_BUTTON 9   // a button named by the label; it has no value
 
 typedef struct ColorizingDMDProjectInfo
 {
@@ -680,7 +682,8 @@ typedef struct ColorizingDMDEditorAPI
                                cdmdpi_form_closed_callback closed, void* userData);
    // The value the field of the open live form shows, saved or not, as GetSetting gives a
    // setting: its size with the NUL, the value filled in when it fits. 0 without an open live
-   // form or such a field with a value.
+   // form or such a field with a value. Since version 17 this and SetFormField also reach the
+   // plugin's settings tab, see SetSettingsTab.
    uint32_t(MSGPIAPI* GetFormValue)(uint32_t endpointId, const char* key, char* value,
                                     uint32_t capacity);
    // Changes a field of the open live form (any time on the main thread, also from the changed
@@ -925,5 +928,28 @@ typedef struct ColorizingDMDEditorAPI
    // when the author chose it (a menu entry, for example). Not while an edit batch is open
    // (CDMDPI_TERMS_REFUSED). Returns CDMDPI_TERMS_...
    int(MSGPIAPI* RequestReleaseTerms)(uint32_t endpointId, int askAgain);
+
+   // ---- The settings tab (version 17) ----------------------------------------------------------
+   // Gives the plugin a tab in the editor's settings window, named `title` (null or "": the
+   // plugin's name), in place of the one it had; count 0 takes it away. It is there whenever the
+   // author opens the settings while the plugin is loaded, so a plugin sets it once, when it
+   // loads. Set while the window is open, it shows from the next time on.
+   //
+   // The fields are those of EditSettings, kept as settings (GetSetting) when the author presses
+   // OK, with the same defaults and keys, plus CDMDPI_FIELD_BUTTON; no CDMDPI_FIELD_CONSENT. A
+   // note may have a key, for SetFormField.
+   //
+   // saved (null for none) runs after OK, when a value is another than before. pressed runs with
+   // the key of a button the author pressed; a tab with buttons needs it. While the window is
+   // open and the plugin has no live form, GetFormValue gives the values the tab shows, saved or
+   // not, and SetFormField changes its fields, so a button can check an address the author just
+   // typed and show the result in a note. Both callbacks run on the main thread, not after the
+   // plugin unloaded.
+   //
+   // Returns 0, changing nothing, for invalid fields, two of one key, or buttons without pressed.
+   int(MSGPIAPI* SetSettingsTab)(uint32_t endpointId, const char* title,
+                                 const ColorizingDMDSettingField* fields, uint32_t count,
+                                 cdmdpi_action_callback saved,
+                                 cdmdpi_form_changed_callback pressed, void* userData);
 
 } ColorizingDMDEditorAPI;

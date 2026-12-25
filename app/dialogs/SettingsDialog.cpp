@@ -13,8 +13,12 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QListWidget>
+#include <QMargins>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QSignalBlocker>
 #include <QSpinBox>
+#include <QTabBar>
 #include <QTabWidget>
 #include <QToolButton>
 #include <QUrl>
@@ -25,6 +29,7 @@
 
 #include "Translations.h"
 #include "dialogs/DmdOutputSettingsPage.h"
+#include "dialogs/PluginForm.h"
 #include "dialogs/ShortcutsSettingsPage.h"
 #include "dialogs/SigningSettingsPage.h"
 
@@ -405,6 +410,31 @@ void SettingsDialog::setPlugins(const std::vector<PluginChoice>& plugins,
                  "plugin.cfg; one you install goes into the folder named below.")
             : tr("Plugins checked here are loaded now and at every start of the editor; "
                  "their entries appear in the Plugins menu."));
+}
+
+void SettingsDialog::addPluginTab(const QString& title, PluginForm* form)
+{
+    // Scrolled: a plugin may have more fields than the window is high.
+    auto* page = new QScrollArea(m_tabs);
+    page->setFrameShape(QFrame::NoFrame);
+    page->setWidgetResizable(true);
+    page->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    auto* content = new QWidget(page);
+    auto* layout = new QVBoxLayout(content);
+    layout->addWidget(form);
+    layout->addStretch(1);
+    page->setWidget(content);
+    // Without a bar across, the page has to be as wide as its fields.
+    page->setMinimumWidth(content->minimumSizeHint().width() +
+                          page->verticalScrollBar()->sizeHint().width());
+    // The tab bar takes "&" for a shortcut's letter.
+    m_tabs->addTab(page, QString(title).replace(QLatin1Char('&'), QStringLiteral("&&")));
+    // Wide enough for all tabs, so that a plugin's is not hidden behind the bar's arrows; with
+    // very many plugins the arrows are there after all.
+    constexpr int kMaxWidth = 1000;
+    const QMargins margins = this->layout()->contentsMargins();
+    const int width = m_tabs->tabBar()->sizeHint().width() + margins.left() + margins.right() + 8;
+    resize(sizeHint().expandedTo(QSize(std::min(width, kMaxWidth), height())));
 }
 
 void SettingsDialog::setUserPluginFolder(const QString& folder)

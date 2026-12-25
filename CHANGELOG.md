@@ -5,6 +5,8 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- A plugin can have its own tab in `Settings`, with buttons such as one that tests an address
+  (editor API version 17, `SetSettingsTab`), instead of a settings entry in the `Plugins` menu.
 - A plugin can ask for a project to be released under PPUC-CL-1.0-PDO and signed (editor API
   version 16, `GetReleaseTerms` and `RequestReleaseTerms`). The editor asks the author once per
   project; then the license and `Sign the exported .cROMc` are fixed for it, and it is exported

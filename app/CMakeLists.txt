@@ -45,6 +45,8 @@ add_library(colorizing_qt_v2_widgets STATIC
     dialogs/HelperLineDialog.h
     dialogs/PictureReviewDialog.cpp
     dialogs/PictureReviewDialog.h
+    dialogs/PluginForm.cpp
+    dialogs/PluginForm.h
     dialogs/PluginSettingsDialog.cpp
     dialogs/PluginSettingsDialog.h
     dialogs/ProjectSettingsDialog.cpp

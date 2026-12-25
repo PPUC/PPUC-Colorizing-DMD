@@ -9,6 +9,7 @@
 
 #include "Appearance.h"
 #include "Translations.h"
+#include "dialogs/SettingsDialog.h"
 #include "document/ProjectDocument.h"
 #include "edit/EditBatch.h"
 #include "edit/EditCommand.h"
@@ -121,6 +122,17 @@ QStringList EditorPlugins::loaded() const
     return m_loaded;
 }
 
+QString EditorPlugins::pluginName(const std::string& pluginId)
+{
+    const QString id = QString::fromStdString(pluginId);
+    for (const Plugin& plugin : available()) {
+        if (plugin.id == id && !plugin.name.isEmpty()) {
+            return plugin.name;
+        }
+    }
+    return id;
+}
+
 bool EditorPlugins::load(const QString& id, QStringList& errors)
 {
     if (id == kDmdUtilId || id == kPupId) {
@@ -142,6 +154,7 @@ void EditorPlugins::unload(const QString& id)
 {
     vpx::Host::instance().unload(id.toStdString());
     removeMenuEntries(id.toStdString());
+    m_settingsTabs.erase(id.toStdString());
     closeWindows(id.toStdString());
     m_loaded.removeAll(id);
     if (m_loaded.isEmpty()) {
@@ -255,10 +268,12 @@ void EditorPlugins::showMessage(const std::string&,
                                 const std::string& title,
                                 const std::string& text)
 {
-    // Not modal: the plugin's call returns at once, and the text can be selected and copied.
+    // Not modal: the plugin's call returns at once, and the text can be selected and copied. In
+    // front of the settings while they are open (a button in the plugin's tab), as they block
+    // the other windows.
     auto* box = new QMessageBox(QMessageBox::Information, QString::fromStdString(title),
                                 QString::fromStdString(text), QMessageBox::Close,
-                                m_window.parent);
+                                m_settingsWindow ? m_settingsWindow.data() : m_window.parent);
     box->setAttribute(Qt::WA_DeleteOnClose);
     box->setTextInteractionFlags(Qt::TextSelectableByMouse);
     box->setModal(false);
@@ -371,6 +386,79 @@ bool EditorPlugins::editSettings(const std::string& pluginId,
                             done(result == vpx::kFormAccepted);
                         }
                     });
+}
+
+void EditorPlugins::setSettingsTab(const std::string& pluginId,
+                                   const std::string& title,
+                                   std::vector<vpx::SettingField> fields,
+                                   std::function<void()> saved,
+                                   std::function<void(const std::string& key)> pressed)
+{
+    if (fields.empty()) {
+        m_settingsTabs.erase(pluginId);
+        return;
+    }
+    SettingsTab& tab = m_settingsTabs[pluginId];
+    tab.title = title;
+    tab.fields = std::move(fields);
+    tab.saved = std::move(saved);
+    tab.pressed = std::move(pressed);
+}
+
+void EditorPlugins::addSettingsTabs(SettingsDialog& dialog)
+{
+    m_settingsWindow = &dialog;
+    for (auto& [pluginId, tab] : m_settingsTabs) {
+        std::map<std::string, std::string> values;
+        for (const vpx::SettingField& field : tab.fields) {
+            if (!field.key.empty()) {
+                values[field.key] = setting(pluginId, field.key);
+            }
+        }
+        auto* form = new PluginForm(tab.fields, values, &dialog);
+        form->setPressedAction([this, id = pluginId](const std::string& key) {
+            const auto pressed = m_settingsTabs.find(id);
+            if (pressed != m_settingsTabs.end() && pressed->second.pressed) {
+                // A copy: the plugin may set its tab anew meanwhile.
+                const std::function<void(const std::string&)> tell = pressed->second.pressed;
+                tell(key);
+            }
+        });
+        tab.form = form;
+        dialog.addPluginTab(tab.title.empty() ? pluginName(pluginId)
+                                              : QString::fromStdString(tab.title),
+                            form);
+    }
+}
+
+void EditorPlugins::saveSettingsTabs()
+{
+    // Told once all are kept, and from a list of its own: a plugin may set its tab anew.
+    std::vector<std::function<void()>> changed;
+    for (auto& [pluginId, tab] : m_settingsTabs) {
+        if (!tab.form) {
+            continue;
+        }
+        const std::map<std::string, std::string> values = tab.form->values();
+        bool another = false;
+        for (const vpx::SettingField& field : tab.form->fields()) {
+            const auto value = values.find(field.key);
+            if (value == values.end()) {
+                continue;
+            }
+            const std::string stored = setting(pluginId, field.key);
+            if (value->second != (stored.empty() ? field.defaultValue : stored)) {
+                setSetting(pluginId, field.key, value->second);
+                another = true;
+            }
+        }
+        if (another && tab.saved) {
+            changed.push_back(tab.saved);
+        }
+    }
+    for (const std::function<void()>& saved : changed) {
+        saved();
+    }
 }
 
 bool EditorPlugins::showLiveForm(const std::string& pluginId,
@@ -552,13 +640,7 @@ EditorPlugins::TermsAnswer EditorPlugins::requestReleaseTerms(const std::string&
     if (project->license().fixed) {
         return TermsAnswer::Fixed;
     }
-    QString name = QString::fromStdString(pluginId);
-    for (const Plugin& plugin : available()) {
-        if (plugin.id == name && !plugin.name.isEmpty()) {
-            name = plugin.name;
-            break;
-        }
-    }
+    const QString name = pluginName(pluginId);
     if (project->hasPpucReleaseTerms()) {
         return fixReleaseTerms(name) ? TermsAnswer::Fixed : TermsAnswer::Refused;
     }
@@ -616,26 +698,28 @@ EditorPlugins::TermsAnswer EditorPlugins::requestReleaseTerms(const std::string&
 std::optional<std::string> EditorPlugins::formValue(const std::string& pluginId,
                                                     const std::string& key) const
 {
-    const PluginSettingsDialog* form = nullptr;
     if (const auto settings = m_settings.find(pluginId);
         settings != m_settings.end() && settings->second.live) {
-        form = settings->second.dialog;
-    } else if (const auto closing = m_closingForms.find(pluginId);
-               closing != m_closingForms.end()) {
-        form = closing->second;
+        return settings->second.dialog ? settings->second.dialog->value(key) : std::nullopt;
     }
-    return form ? form->value(key) : std::nullopt;
+    if (const auto closing = m_closingForms.find(pluginId); closing != m_closingForms.end()) {
+        return closing->second ? closing->second->value(key) : std::nullopt;
+    }
+    const auto tab = m_settingsTabs.find(pluginId);
+    return tab != m_settingsTabs.end() && tab->second.form ? tab->second.form->value(key)
+                                                           : std::nullopt;
 }
 
 bool EditorPlugins::updateFormField(const std::string& pluginId,
                                     const std::string& key,
                                     const vpx::FormFieldUpdate& update)
 {
-    const auto settings = m_settings.find(pluginId);
-    if (settings == m_settings.end() || !settings->second.live || !settings->second.dialog) {
-        return false;
+    if (const auto settings = m_settings.find(pluginId);
+        settings != m_settings.end() && settings->second.live) {
+        return settings->second.dialog && settings->second.dialog->update(key, update);
     }
-    return settings->second.dialog->update(key, update);
+    const auto tab = m_settingsTabs.find(pluginId);
+    return tab != m_settingsTabs.end() && tab->second.form && tab->second.form->update(key, update);
 }
 
 bool EditorPlugins::closeForm(const std::string& pluginId)
@@ -663,6 +747,12 @@ PluginSettingsDialog* EditorPlugins::settingsWindow(const std::string& pluginId)
 {
     const auto settings = m_settings.find(pluginId);
     return settings == m_settings.end() ? nullptr : settings->second.dialog.data();
+}
+
+PluginForm* EditorPlugins::settingsForm(const std::string& pluginId) const
+{
+    const auto tab = m_settingsTabs.find(pluginId);
+    return tab == m_settingsTabs.end() ? nullptr : tab->second.form.data();
 }
 
 void EditorPlugins::closeWindows(const std::string& pluginId)

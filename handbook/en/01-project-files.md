@@ -147,7 +147,9 @@ Some plugins work only on projects that are released under the PPUC Colorization
 only (PPUC-CL-1.0-PDO), and signed. Before such a plugin changes a project, the editor asks you
 once: `Agree` gives the project this license and turns `Sign the exported .cROMc` on, both for
 good; `Do Not Change` leaves the project as it is, and the plugin does not change it. A project
-that has both already is not asked about; the status bar says that they are now fixed.
+that has both already is not asked about; the status bar says that they are now fixed. So if you
+declined and change your mind, choose this license with `Real pinball machines: PPUC/DMD only` and
+`Sign the exported .cROMc` in the project settings; the plugin's next change then fixes them.
 
 - The license, `Real pinball machines: PPUC/DMD only` and `Sign the exported .cROMc` are then
   locked in the project settings, which say why. `Undo` does not take them back.

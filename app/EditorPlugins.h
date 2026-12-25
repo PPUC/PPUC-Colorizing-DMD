@@ -25,6 +25,8 @@ class QWidget;
 
 namespace colorizing::app {
 
+class SettingsDialog;
+
 // The editor's plugins: VPX plugins in the plugin folder that use the editor API
 // (plugin-api/ColorizingDMDPlugin.h), chosen under Settings -> Plugins and loaded at the
 // editor's start. DMDUtil is not one of them: the DMD output loads it.
@@ -128,6 +130,11 @@ public:
                       const std::string& acceptLabel,
                       std::vector<vpx::SettingField> fields,
                       std::function<void(bool saved)> done) override;
+    void setSettingsTab(const std::string& pluginId,
+                        const std::string& title,
+                        std::vector<vpx::SettingField> fields,
+                        std::function<void()> saved,
+                        std::function<void(const std::string& key)> pressed) override;
     bool showLiveForm(const std::string& pluginId,
                       const std::string& title,
                       const std::string& acceptLabel,
@@ -148,9 +155,16 @@ public:
                          const vpx::FormFieldUpdate& update) override;
     bool closeForm(const std::string& pluginId) override;
 
+    // Puts the tabs of the loaded plugins into the settings window, which is about to open.
+    void addSettingsTabs(SettingsDialog& dialog);
+    // The author pressed OK in it: keeps the values and tells the plugins whose values changed.
+    void saveSettingsTabs();
+
     // The plugin's open windows, for tests; nullptr without one.
     [[nodiscard]] PictureReviewDialog* reviewWindow(const std::string& pluginId) const;
     [[nodiscard]] PluginSettingsDialog* settingsWindow(const std::string& pluginId) const;
+    // The fields of the plugin's settings tab, for tests; nullptr while the settings are closed.
+    [[nodiscard]] PluginForm* settingsForm(const std::string& pluginId) const;
     // The question about the release terms, for tests; nullptr when nobody is asked.
     [[nodiscard]] QMessageBox* termsWindow() const { return m_termsQuestion; }
     // Applies the chosen pictures of the plugin's review window (its Apply button).
@@ -161,6 +175,8 @@ public:
     void tick();
 
 private:
+    // The name of the plugin's plugin.cfg, or its ID.
+    [[nodiscard]] static QString pluginName(const std::string& pluginId);
     bool load(const QString& id, QStringList& errors);
     void unload(const QString& id);
     void updateMenu();
@@ -197,6 +213,17 @@ private:
         std::function<void(int)> closed;
     };
     std::map<std::string, Settings> m_settings;
+    // The plugins' tabs in the settings window; form while it is open.
+    struct SettingsTab {
+        std::string title;
+        std::vector<vpx::SettingField> fields;
+        std::function<void()> saved;
+        std::function<void(const std::string&)> pressed;
+        QPointer<PluginForm> form;
+    };
+    std::map<std::string, SettingsTab> m_settingsTabs;
+    // The settings window with the tabs, while it is open.
+    QPointer<QWidget> m_settingsWindow;
     // A live form while the plugin hears that it closed: its values can still be read, and the
     // plugin can open the next form.
     std::map<std::string, QPointer<PluginSettingsDialog>> m_closingForms;

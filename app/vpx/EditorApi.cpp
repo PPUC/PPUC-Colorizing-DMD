@@ -731,17 +731,26 @@ std::vector<std::pair<std::string, std::string>> choicesOf(const char* text)
 }
 
 static_assert(static_cast<uint32_t>(SettingField::Kind::Image) == CDMDPI_FIELD_IMAGE &&
-              static_cast<uint32_t>(SettingField::Kind::Radio) == CDMDPI_FIELD_RADIO);
+              static_cast<uint32_t>(SettingField::Kind::Radio) == CDMDPI_FIELD_RADIO &&
+              static_cast<uint32_t>(SettingField::Kind::Button) == CDMDPI_FIELD_BUTTON);
 
-// A field of a form, checked: nothing for a field the form cannot show. live: a field of
-// ShowLiveForm, which may be an image and give a note or an image a key.
+// Where a form is shown: a window, a live form's window, or the plugin's settings tab.
+enum class FormPlace { Window, Live, Tab };
+
+// A field of a form, checked: nothing for a field the form cannot show there. Only a live form
+// has images, only a tab buttons; a tab has no consent, as nothing waits for it. Where the
+// plugin can change the fields, a note or an image may have a key.
 std::optional<SettingField> formField(const char* key, const char* label, uint32_t kind,
                                       const char* defaultValue, const char* choices,
-                                      const char* help, bool live)
+                                      const char* help, FormPlace place)
 {
-    if (kind > CDMDPI_FIELD_RADIO || (kind == CDMDPI_FIELD_IMAGE && !live)) {
+    if (kind > CDMDPI_FIELD_BUTTON ||
+        (kind == CDMDPI_FIELD_IMAGE && place != FormPlace::Live) ||
+        (kind == CDMDPI_FIELD_BUTTON && place != FormPlace::Tab) ||
+        (kind == CDMDPI_FIELD_CONSENT && place == FormPlace::Tab)) {
         return std::nullopt;
     }
+    const bool changeable = place != FormPlace::Window;
     const bool note = kind == CDMDPI_FIELD_NOTE;
     const bool image = kind == CDMDPI_FIELD_IMAGE;
     const bool keyed = key && *key;
@@ -752,7 +761,7 @@ std::optional<SettingField> formField(const char* key, const char* label, uint32
         return std::nullopt;
     }
     SettingField field;
-    field.key = (note || image) && !live ? "" : (keyed ? key : "");
+    field.key = (note || image) && !changeable ? "" : (keyed ? key : "");
     field.label = label ? label : (image ? "" : key);
     field.kind = static_cast<SettingField::Kind>(kind);
     field.defaultValue = defaultValue ? defaultValue : "";
@@ -790,6 +799,24 @@ std::optional<std::vector<FormImage>> formImages(const ColorizingDMDFormImage* i
     return pictures;
 }
 
+// The fields of a form, checked: nothing when one cannot be shown.
+std::optional<std::vector<SettingField>> settingFields(const ColorizingDMDSettingField* fields,
+                                                       uint32_t count, FormPlace place)
+{
+    std::vector<SettingField> form;
+    for (uint32_t index = 0; index < count; ++index) {
+        const ColorizingDMDSettingField& item = fields[index];
+        std::optional<SettingField> field = formField(item.key, item.label, item.kind,
+                                                      item.defaultValue, item.choices, item.help,
+                                                      place);
+        if (!field) {
+            return std::nullopt;
+        }
+        form.push_back(std::move(*field));
+    }
+    return form;
+}
+
 int MSGPIAPI showForm(uint32_t endpointId, const char* title, const char* acceptLabel,
                       const ColorizingDMDSettingField* fields, uint32_t count,
                       cdmdpi_settings_callback callback, void* userData)
@@ -797,20 +824,13 @@ int MSGPIAPI showForm(uint32_t endpointId, const char* title, const char* accept
     if (!g_backend || !fields || count == 0 || !callback) {
         return 0;
     }
-    std::vector<SettingField> form;
-    for (uint32_t index = 0; index < count; ++index) {
-        const ColorizingDMDSettingField& item = fields[index];
-        std::optional<SettingField> field = formField(item.key, item.label, item.kind,
-                                                      item.defaultValue, item.choices, item.help,
-                                                      false);
-        if (!field) {
-            return 0;
-        }
-        form.push_back(std::move(*field));
+    std::optional<std::vector<SettingField>> form = settingFields(fields, count, FormPlace::Window);
+    if (!form) {
+        return 0;
     }
     const bool opened = g_backend->editSettings(
         pluginIdOf(endpointId), title ? title : "", acceptLabel ? acceptLabel : "",
-        std::move(form), [callback, userData](bool saved) { callback(userData, saved ? 1 : 0); });
+        std::move(*form), [callback, userData](bool saved) { callback(userData, saved ? 1 : 0); });
     return opened ? 1 : 0;
 }
 
@@ -1145,7 +1165,7 @@ int MSGPIAPI showLiveForm(uint32_t endpointId, const char* title, const char* ac
         const ColorizingDMDFormField& item = fields[index];
         std::optional<SettingField> field = formField(item.key, item.label, item.kind,
                                                       item.defaultValue, item.choices, item.help,
-                                                      true);
+                                                      FormPlace::Live);
         if (!field || (item.flags & ~uint32_t{CDMDPI_FORM_DISABLED | CDMDPI_FORM_HIDDEN})) {
             return 0;
         }
@@ -2277,8 +2297,44 @@ int MSGPIAPI requestReleaseTerms(uint32_t endpointId, int askAgain)
     return CDMDPI_TERMS_REFUSED;
 }
 
+// ---- The settings tab (version 17) ------------------------------------------------------------
+
+int MSGPIAPI setSettingsTab(uint32_t endpointId, const char* title,
+                            const ColorizingDMDSettingField* fields, uint32_t count,
+                            cdmdpi_action_callback saved, cdmdpi_form_changed_callback pressed,
+                            void* userData)
+{
+    if (!g_backend || (count > 0 && !fields)) {
+        return 0;
+    }
+    std::optional<std::vector<SettingField>> tab = settingFields(fields, count, FormPlace::Tab);
+    if (!tab) {
+        return 0;
+    }
+    std::set<std::string> keys;
+    for (const SettingField& field : *tab) {
+        if ((!field.key.empty() && !keys.insert(field.key).second) ||
+            (field.kind == SettingField::Kind::Button && !pressed)) {
+            return 0;
+        }
+    }
+    std::function<void()> onSaved;
+    if (saved) {
+        onSaved = [saved, userData]() { saved(userData); };
+    }
+    std::function<void(const std::string&)> onPressed;
+    if (pressed) {
+        onPressed = [pressed, userData](const std::string& key) {
+            pressed(userData, key.c_str());
+        };
+    }
+    g_backend->setSettingsTab(pluginIdOf(endpointId), title ? title : "", std::move(*tab),
+                              std::move(onSaved), std::move(onPressed));
+    return 1;
+}
+
 const ColorizingDMDEditorAPI kApi{
-    16,
+    17,
     &getProjectInfo,
     &getFrameInfo,
     &getOriginalFrame,
@@ -2368,6 +2424,7 @@ const ColorizingDMDEditorAPI kApi{
     &pasteFrames,
     &getReleaseTerms,
     &requestReleaseTerms,
+    &setSettingsTab,
 };
 
 void MSGPIAPI onGetApi(const unsigned int, void*, void* msgData)

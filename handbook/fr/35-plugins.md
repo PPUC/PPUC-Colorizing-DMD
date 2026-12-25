@@ -34,6 +34,10 @@ n'est pas remplacé par un plugin de même identifiant dans votre dossier.
   plugin coché est chargé immédiatement et à chaque démarrage de l'éditeur ; le décocher le
   décharge. Un plugin qui ne se charge pas est indiqué avec la raison.
 - Le menu `Plugins` apparaît tant qu'un plugin y a des entrées.
+- Un plugin qui a des réglages a son propre onglet dans `Réglages`, derrière ceux de l'éditeur,
+  tant qu'il est chargé. `OK` conserve ce que vous y réglez, `Annuler` non. Un plugin que vous venez
+  de cocher montre son onglet à la prochaine ouverture de `Réglages`. Les plugins plus anciens ont
+  à la place une entrée du menu `Plugins` pour leurs réglages.
 - Ce qu'un plugin modifie dans le projet est une seule étape de l'historique du projet, sous le
   nom que le plugin lui donne : un seul `Annuler` l'annule entièrement (la barre d'état indique
   `Annulation : <nom>`), quel que soit le nombre de frames modifiées. Elle est annulée dans
@@ -156,5 +160,9 @@ PPUC-CL-1.0-PDO et signés : `GetReleaseTerms` indique si vous pouvez signer et 
 conditions, et `RequestReleaseTerms` fait que l'éditeur vous les demande et les fixe pour le projet
 (voir "Une licence fixée" dans le chapitre "Fichiers de projet"). Un plugin ne peut pas les fixer
 sans votre réponse, sauf si le projet les a déjà.
+La version 17 donne à un plugin son propre onglet dans les réglages (`SetSettingsTab`), avec les
+champs d'`EditSettings` et, nouveauté, des boutons (`CDMDPI_FIELD_BUTTON`). Le plugin d'un bouton
+peut lire les valeurs affichées avant qu'elles soient conservées et modifier les champs, par exemple
+pour tester une adresse et montrer le résultat.
 Ses fonctions s'exécutent sur le thread principal de l'éditeur ; un thread de plugin passe par
 `RunOnMainThread`.
