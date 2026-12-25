@@ -3,6 +3,7 @@
 #include <QByteArray>
 #include <QString>
 
+#include <deque>
 #include <functional>
 #include <map>
 #include <optional>
@@ -45,6 +46,26 @@ void saveToGitHub(GitHubClient& client,
                   QString message,
                   QByteArray basedOn,
                   std::function<void(GitHubSaveResult)> done);
+
+// The commits on their way to GitHub, one after the other. A save can come while the commit of
+// the one before is still being sent; sent at the same time, both would be based on the same
+// commit of the branch, and GitHub refuses the second ("cannot lock ref").
+class GitHubCommitQueue {
+public:
+    // Sends one commit and calls `finished` once when it has ended, either way.
+    using Commit = std::function<void(std::function<void()> finished)>;
+
+    // Runs the commit at once, or when the ones before it have ended.
+    void add(Commit commit);
+    // Whether a commit is being sent.
+    [[nodiscard]] bool busy() const { return m_busy; }
+
+private:
+    void runNext();
+
+    std::deque<Commit> m_waiting;
+    bool m_busy = false;
+};
 
 // The project's entries of a version downloaded from GitHub (downloadArchive()): the archive's
 // files of the project's layout (project::isProjectEntryName()), without the folder GitHub puts

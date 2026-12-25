@@ -134,6 +134,28 @@ void saveToGitHub(GitHubClient& client,
     });
 }
 
+void GitHubCommitQueue::add(Commit commit)
+{
+    m_waiting.push_back(std::move(commit));
+    if (!m_busy) {
+        runNext();
+    }
+}
+
+void GitHubCommitQueue::runNext()
+{
+    if (m_waiting.empty()) {
+        return;
+    }
+    const Commit commit = std::move(m_waiting.front());
+    m_waiting.pop_front();
+    m_busy = true;
+    commit([this]() {
+        m_busy = false;
+        runNext();
+    });
+}
+
 std::optional<std::map<std::string, std::string>> projectEntriesOfArchive(const QByteArray& zip,
                                                                           QString& error)
 {

@@ -406,6 +406,104 @@ void testSaveToGitHub()
            "a newer version on GitHub: refused before anything is sent");
 }
 
+// GitHub with one branch, whose answers come only when they are let through: the branch moves
+// with a push, and a push based on another commit is refused as GitHub refuses it.
+class SlowGitHub final : public app::HttpTransport {
+public:
+    void send(const HttpRequest& request, std::function<void(HttpReply)> done) override
+    {
+        const QString url = request.url.toString();
+        waiting.push_back([this, url, body = request.body, done = std::move(done)]() {
+            done({200, answer(url, body), {}});
+        });
+    }
+
+    // Each request in turn, those the answers lead to as well.
+    void run()
+    {
+        while (!waiting.empty()) {
+            const std::function<void()> next = std::move(waiting.front());
+            waiting.pop_front();
+            next();
+        }
+    }
+
+    QByteArray head = "d699b154139d2df78ad4095ff7101709e5304146";
+    std::deque<std::function<void()>> waiting;
+
+private:
+    QByteArray answer(const QString& url, const QByteArray& body)
+    {
+        if (url.contains(QStringLiteral("info/refs"))) {
+            return app::pktLine("# service=git-receive-pack\n") + "0000" +
+                   app::pktLine(head + " refs/heads/main\n") + "0000";
+        }
+        if (url.contains(QStringLiteral("/git/trees/"))) {
+            return R"({"sha":"09deb6f9d451af80074d0752d900f9ef0caed5a5","truncated":false,
+                "tree":[]})";
+        }
+        if (url.endsWith(QStringLiteral("git-receive-pack"))) {
+            // "<length><old> <new> <ref>"
+            const QByteArray expected = body.mid(4, 40);
+            if (expected != head) {
+                return app::pktLine("unpack ok\n") +
+                       app::pktLine("ng refs/heads/main cannot lock ref 'refs/heads/main': is at " +
+                                    head + " but expected " + expected + "\n") +
+                       "0000";
+            }
+            head = body.mid(45, 40);
+            return app::pktLine("unpack ok\n") + app::pktLine("ok refs/heads/main\n") + "0000";
+        }
+        return R"({"default_branch":"main"})";
+    }
+};
+
+// A save while the commit of the one before is still being sent: committed after it.
+void testCommitsOneAfterTheOther()
+{
+    const auto twoSaves = [](bool queued) {
+        SlowGitHub transport;
+        GitHubClient client(transport, QStringLiteral("Iv1.client"));
+        client.setToken(QStringLiteral("token"));
+        QByteArray base = transport.head;
+        QStringList errors;
+        app::GitHubCommitQueue queue;
+        for (int save = 1; save <= 2; ++save) {
+            const app::GitHubCommitQueue::Commit commit =
+                [&, save](std::function<void()> finished) {
+                    std::map<QString, QByteArray> files = projectFiles();
+                    files[QStringLiteral("manifest.json")] = QByteArray::number(save);
+                    app::saveToGitHub(
+                        client, QStringLiteral("author/afm"), files,
+                        {QStringLiteral("Tester"), QStringLiteral("t@example.com"), 1700000000},
+                        QStringLiteral("Save"), base,
+                        [&, finished](const app::GitHubSaveResult& result) {
+                            errors << result.error;
+                            if (result.error.isEmpty()) {
+                                base = result.commitHex;
+                            }
+                            finished();
+                        });
+                };
+            if (queued) {
+                queue.add(commit);
+            } else {
+                commit([]() {});
+            }
+        }
+        expect(queue.busy() == queued, "busy while a commit is being sent");
+        transport.run();
+        expect(!queue.busy() && base == transport.head, "nothing is left to send");
+        return errors;
+    };
+    const QStringList together = twoSaves(false);
+    expect(together.size() == 2 && together[0].isEmpty() &&
+               together[1].contains(QStringLiteral("cannot lock ref")),
+           "two commits at the same time: GitHub refuses the second");
+    expect(twoSaves(true) == QStringList({QString(), QString()}),
+           "one after the other, both are committed");
+}
+
 // Open from GitHub: the versions of the branch, and a version's project from its archive.
 void testOpenFromGitHub()
 {
@@ -603,5 +701,6 @@ void runGitHubWidgetTests()
     testCertificateRequest();
     testGitObjects();
     testSaveToGitHub();
+    testCommitsOneAfterTheOther();
     testOpenFromGitHub();
 }

@@ -7565,6 +7565,10 @@ Peignez son image uniquement dans les couleurs originales simples (les %3 couleu
         <translation>Non modifié : %1. Fusionnez d&apos;abord les modifications des partenaires, ou demandez-leur.</translation>
     </message>
     <message>
+        <source>Project saved; it is committed to %1 after the save before it</source>
+        <translation>Projet enregistré ; le commit dans %1 suivra celui de l&apos;enregistrement précédent</translation>
+    </message>
+    <message>
         <source>%1 is a project file. An unpacked project needs a folder: choose another one.</source>
         <translation>%1 est un fichier de projet. Un projet décompressé a besoin d&apos;un dossier : choisissez-en un autre.</translation>
     </message>

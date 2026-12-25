@@ -171,6 +171,8 @@ Nothing has to be installed besides the editor: it sends the commit to GitHub it
 - The project is always saved first; when the commit fails (no network, no access to the
   repository, or someone else pushed to it meanwhile), the editor says why and the project
   stays saved. A commit with no change is not made.
+- You can go on working and save again while a commit is still being sent: the commits are sent
+  one after the other.
 - Signed out, `Save to GitHub...` asks to sign in first, and an automatic commit after `Save`
   is skipped with a note in the status bar.
 

@@ -189,6 +189,8 @@ lui-même le commit à GitHub.
 - Le projet est toujours enregistré d'abord ; si le commit échoue (pas de réseau, pas d'accès
   au dépôt, ou quelqu'un d'autre y a poussé entre-temps), l'éditeur dit pourquoi et le projet
   reste enregistré. Un commit sans changement n'est pas fait.
+- Vous pouvez continuer à travailler et enregistrer de nouveau pendant qu'un commit est encore en
+  cours d'envoi : les commits sont envoyés l'un après l'autre.
 - Sans connexion, `Enregistrer sur GitHub...` demande d'abord de se connecter, et le commit
   automatique après `Enregistrer` est omis avec une note dans la barre d'état.
 

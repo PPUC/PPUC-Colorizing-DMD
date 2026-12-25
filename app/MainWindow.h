@@ -42,6 +42,7 @@
 #include "edit/StructureCommand.h"
 #include "edit/UndoHistories.h"
 #include "legacy/LegacyProjectFileReader.h"
+#include "team/GitHubSave.h"
 #include "team/GitPush.h"
 #include "team/TeamController.h"
 #include "FrameImageUtils.h"
@@ -773,19 +774,20 @@ private:
     [[nodiscard]] bool gitHubEverySave() const;
     void setGitHubRepository(const QString& repository, bool everySave);
     // Commits the saved project (its file or folder as it is now) to the repository, with the
-    // steps since the last save.
+    // steps since the last save; after the commits still being sent.
     void commitToGitHub(const QString& repository, const QString& firstLine,
                         const QStringList& steps);
     // The commit the project was last committed to or opened from (hex), kept with the
     // repository: a push on top of another one is refused (another computer saved meanwhile).
-    [[nodiscard]] QByteArray gitHubBase() const;
+    [[nodiscard]] static QByteArray gitHubBase(const document::ComponentId& projectId);
     static void setGitHubBase(const document::ComponentId& projectId, const QByteArray& commit);
     void pushGitHubCommit(const QString& repository,
                           std::map<QString, QByteArray> files,
                           const GitAuthor& author,
                           const QString& message,
                           const QByteArray& basedOn,
-                          const document::ComponentId& projectId);
+                          const document::ComponentId& projectId,
+                          std::function<void()> finished);
     // File -> Open from GitHub...: a version of a repository as an unpacked project here.
     // restore: File -> Restore an Earlier Version..., the project's own repository and folder.
     void openFromGitHub(bool restore = false);
@@ -1055,6 +1057,8 @@ private:
     uint64_t m_autosavedRevision = 0;
     std::unique_ptr<Autosaver> m_autosaver;
     // The Team menu and the claims of a team project (TeamController.h).
+    // Before m_team, whose requests end in it.
+    GitHubCommitQueue m_gitHubCommits;
     std::unique_ptr<TeamController> m_team;
     // Edits refused for a partner's claim, kept until the event loop (pushToHistory()).
     std::vector<std::unique_ptr<edit::EditCommand>> m_refusedCommands;

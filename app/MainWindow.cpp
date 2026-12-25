@@ -15145,21 +15145,31 @@ void MainWindow::commitToGitHub(const QString& repository,
     }
     const QString message = gitHubCommitMessage(
         firstLine.isEmpty() ? tr("Save %1").arg(projectBaseName()) : firstLine, steps);
-    statusBar()->showMessage(tr("Committing to %1 on GitHub...").arg(repository));
-    const QString author = authorName();
-    client.currentUser([this, repository, files = std::move(files), message, author,
-                        projectId = m_document->projectId()](QString login,
-                                                             QString error) mutable {
-        if (!error.isEmpty()) {
-            statusBar()->showMessage(tr("Not committed to GitHub: %1").arg(error), 10000);
-            return;
-        }
-        GitAuthor who;
-        who.name = author.isEmpty() ? login : author;
-        // GitHub's private address of the account, so that no real one is published.
-        who.email = login + QStringLiteral("@users.noreply.github.com");
-        who.seconds = QDateTime::currentSecsSinceEpoch();
-        pushGitHubCommit(repository, std::move(files), who, message, gitHubBase(), projectId);
+    if (m_gitHubCommits.busy()) {
+        statusBar()->showMessage(
+            tr("Project saved; it is committed to %1 after the save before it").arg(repository));
+    }
+    m_gitHubCommits.add([this, repository, files = std::move(files), message,
+                         author = authorName(), seconds = QDateTime::currentSecsSinceEpoch(),
+                         projectId = m_document->projectId()](std::function<void()> finished) {
+        statusBar()->showMessage(tr("Committing to %1 on GitHub...").arg(repository));
+        m_team->gitHub().currentUser([this, repository, files, message, author, seconds,
+                                      projectId, finished](QString login, QString error) {
+            if (!error.isEmpty()) {
+                statusBar()->showMessage(tr("Not committed to GitHub: %1").arg(error), 10000);
+                finished();
+                return;
+            }
+            GitAuthor who;
+            who.name = author.isEmpty() ? login : author;
+            // GitHub's private address of the account, so that no real one is published.
+            who.email = login + QStringLiteral("@users.noreply.github.com");
+            who.seconds = seconds;
+            // Read only now: the commit before this one has set it. Of the project saved,
+            // which need not be the one open by now.
+            pushGitHubCommit(repository, files, who, message, gitHubBase(projectId), projectId,
+                             finished);
+        });
     });
 }
 
@@ -15313,9 +15323,8 @@ void MainWindow::setFolderGitHubVersion(const QString& folder, const QByteArray&
 void MainWindow::checkGitHubVersion()
 {
     const QString repository = gitHubRepository();
-    const QByteArray base = gitHubBase();
-    if (!m_document || repository.isEmpty() || base.isEmpty() ||
-        m_team->gitHub().token().isEmpty()) {
+    if (!m_document || repository.isEmpty() ||
+        gitHubBase(m_document->projectId()).isEmpty() || m_team->gitHub().token().isEmpty()) {
         return;
     }
     const document::ComponentId projectId = m_document->projectId();
@@ -15328,9 +15337,10 @@ void MainWindow::checkGitHubVersion()
             repository, branch,
             [this, repository, projectId](QByteArray head, QString error) {
                 // The version it is based on as it is now: Open from GitHub sets it after
-                // the open.
+                // the open. A commit from here still being sent is no newer version.
                 if (!error.isEmpty() || head.isEmpty() || !m_document ||
-                    m_document->projectId() != projectId || head == gitHubBase().toLower()) {
+                    m_document->projectId() != projectId || m_gitHubCommits.busy() ||
+                    head == gitHubBase(projectId).toLower()) {
                     return;
                 }
                 QMessageBox* note = new QMessageBox(
@@ -15346,12 +15356,11 @@ void MainWindow::checkGitHubVersion()
     });
 }
 
-QByteArray MainWindow::gitHubBase() const
+QByteArray MainWindow::gitHubBase(const document::ComponentId& projectId)
 {
-    if (!m_document) {
-        return QByteArray();
-    }
-    return QSettings().value(gitHubSettingsKey(*m_document, "base")).toByteArray();
+    return QSettings()
+        .value(QStringLiteral("gitHub/base/%1").arg(QString::fromStdString(projectId.toString())))
+        .toByteArray();
 }
 
 void MainWindow::setGitHubBase(const document::ComponentId& projectId, const QByteArray& commit)
@@ -15366,13 +15375,15 @@ void MainWindow::pushGitHubCommit(const QString& repository,
                                   const GitAuthor& author,
                                   const QString& message,
                                   const QByteArray& basedOn,
-                                  const document::ComponentId& projectId)
+                                  const document::ComponentId& projectId,
+                                  std::function<void()> finished)
 {
     // The files are kept for a second try on top of a newer version.
     auto kept = std::make_shared<std::map<QString, QByteArray>>(std::move(files));
     app::saveToGitHub(
         m_team->gitHub(), repository, *kept, author, message, basedOn,
-        [this, repository, kept, author, message, projectId](GitHubSaveResult result) {
+        [this, repository, kept, author, message, projectId,
+         finished = std::move(finished)](GitHubSaveResult result) {
             if (result.outdated) {
                 statusBar()->clearMessage();
                 QMessageBox question(this);
@@ -15395,8 +15406,10 @@ void MainWindow::pushGitHubCommit(const QString& repository,
                     statusBar()->showMessage(
                         tr("Committing to %1 on GitHub...").arg(repository));
                     pushGitHubCommit(repository, *kept, author, message, result.headHex,
-                                     projectId);
+                                     projectId, finished);
+                    return;
                 }
+                finished();
                 return;
             }
             if (!result.error.isEmpty()) {
@@ -15404,6 +15417,7 @@ void MainWindow::pushGitHubCommit(const QString& repository,
                                      tr("The project is saved here, but not committed to %1: %2")
                                          .arg(repository, result.error));
                 statusBar()->clearMessage();
+                finished();
                 return;
             }
             const QByteArray committed =
@@ -15420,6 +15434,7 @@ void MainWindow::pushGitHubCommit(const QString& repository,
                     : tr("Committed to %1 (%2) on GitHub")
                           .arg(repository, QString::fromLatin1(result.commitHex.left(7))),
                 6000);
+            finished();
         });
 }
 

@@ -7565,6 +7565,10 @@ Malen Sie sein Bild nur in den schlichten Originalfarben (den %3 Farben eines un
         <translation>Nicht geändert: %1. Führen Sie zuerst die Änderungen der Partner zusammen, oder fragen Sie sie.</translation>
     </message>
     <message>
+        <source>Project saved; it is committed to %1 after the save before it</source>
+        <translation>Projekt gespeichert; der Commit nach %1 folgt nach dem der vorherigen Speicherung</translation>
+    </message>
+    <message>
         <source>%1 is a project file. An unpacked project needs a folder: choose another one.</source>
         <translation>%1 ist eine Projektdatei. Ein entpacktes Projekt braucht einen Ordner: Wählen Sie einen anderen.</translation>
     </message>
