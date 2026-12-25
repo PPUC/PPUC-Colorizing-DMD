@@ -81,8 +81,8 @@ void runDmdOutputWidgetTests()
            "COLORIZINGDMD_USER_PLUGIN_DIR names the folder for the user's plugins");
 
     // The plugin log keeps what the bus and the plugins logged, also with no handler set: the
-    // bus names its plugin folder when it opens, which the output above did.
-    if (vpx::Host::isBuiltIn()) {
+    // bus names its plugin folder when it opens, which the output above did if it could run.
+    if (available) {
         const std::vector<vpx::Host::LogLine> lines = vpx::Host::instance().logLines();
         const bool named = std::any_of(lines.begin(), lines.end(), [](const auto& line) {
             return line.source.empty() &&
