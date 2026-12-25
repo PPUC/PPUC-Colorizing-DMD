@@ -27,6 +27,8 @@ tagged; the changes since the last tag are listed under *Next version*.
   changed. `File -> Open Unpacked Project...` opens such a folder.
 - `File -> Save to GitHub...` saves the project and commits it to a private GitHub repository,
   optionally with every `Save`; each commit lists the steps since the last save.
+- The ROM name of a project can be changed: `ROM name` in `File -> Project Settings...`. It is the
+  name in the exported `.cROMc` that libserum reports.
 - Saving again while a commit is still being sent to GitHub no longer fails with "cannot lock
   ref": the commits are sent one after the other.
 - `File -> Open from GitHub...` opens a project from its GitHub repository, the newest version

@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <array>
 #include <functional>
+#include <string>
 
 #include "document/ProjectLicense.h"
 #include "document/SpeakerLights.h"
@@ -24,7 +25,8 @@ namespace colorizing::app {
 
 class LightActionEditor;
 
-// The settings of the whole colorization that libserum takes from it: its scaling settings
+// The settings of the whole colorization that libserum takes from it: its ROM name, its scaling
+// settings
 // (document::ColorizationSettings), whether the exported cROMc is signed, the speaker lights'
 // defaults and the license, as
 // ProjectSettingsDialog shows them. It shows them and reports a change.
@@ -37,6 +39,13 @@ public:
     // nullptr without a project.
     void setProject(const document::ProjectDocument* document);
 
+    // Whether the ROM name can be used changed.
+    std::function<void()> onRomNameChanged;
+    // The ROM name as typed, and what is wrong with it: empty for one that can be used, and for
+    // the project's own.
+    [[nodiscard]] std::string romName() const;
+    [[nodiscard]] std::string romNameProblem() const;
+    [[nodiscard]] QLineEdit* romNameEdit() const { return m_romNameEdit; }
     std::function<void(uint8_t scalingAlgorithm, uint8_t shadowOffset)> onScalingChanged;
     // The values chosen.
     [[nodiscard]] uint8_t scalingAlgorithm() const;
@@ -67,8 +76,12 @@ public:
 
 private:
     void updateLicenseLabel();
+    void updateRomNameProblem();
+    void fitWindow();
 
     const document::ProjectDocument* m_document = nullptr;
+    QLineEdit* m_romNameEdit = nullptr;
+    QLabel* m_romNameProblemLabel = nullptr;
     QComboBox* m_scalingComboBox = nullptr;
     std::array<LightActionEditor*, document::kLightChannels> m_lightDefaults{};
     QComboBox* m_shadowComboBox = nullptr;

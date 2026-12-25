@@ -1,6 +1,7 @@
 #include "dialogs/ProjectSettingsDialog.h"
 
 #include <QDialogButtonBox>
+#include <QPushButton>
 #include <QVBoxLayout>
 
 #include "panels/ProjectSettingsPanel.h"
@@ -18,12 +19,20 @@ ProjectSettingsDialog::ProjectSettingsDialog(const document::ProjectDocument& do
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    m_panel->onRomNameChanged = [this, ok = buttons->button(QDialogButtonBox::Ok)]() {
+        ok->setEnabled(m_panel->romNameProblem().empty());
+    };
     auto* layout = new QVBoxLayout(this);
     layout->addWidget(m_panel);
     layout->addStretch(1);
     layout->addWidget(buttons);
     // Wide enough for the license's explanation to wrap in a few lines.
     setMinimumWidth(520);
+}
+
+std::string ProjectSettingsDialog::romName() const
+{
+    return m_panel->romName();
 }
 
 uint8_t ProjectSettingsDialog::scalingAlgorithm() const

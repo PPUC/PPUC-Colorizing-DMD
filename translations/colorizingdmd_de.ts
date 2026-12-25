@@ -5696,6 +5696,10 @@ Use Create %1 Frame.</source>
         <translation>%1: beschädigte Daten reparieren</translation>
     </message>
     <message>
+        <source>%1: change the ROM name</source>
+        <translation>%1: ROM-Namen ändern</translation>
+    </message>
+    <message>
         <source>%1 (one step of %2 changes)</source>
         <translation>%1 (ein Schritt aus %2 Änderungen)</translation>
     </message>
@@ -7394,6 +7398,10 @@ Use Create %1 Frame.</source>
         <translation>Die Einstellungen wurden nicht geändert: %1. Führen Sie zuerst die Änderungen der Partner zusammen, oder fragen Sie sie.</translation>
     </message>
     <message>
+        <source>Changed the ROM name</source>
+        <translation>ROM-Name geändert</translation>
+    </message>
+    <message>
         <source>Changed the speaker lights&apos; defaults</source>
         <translation>Voreinstellungen der Lautsprecherlichter geändert</translation>
     </message>
@@ -8568,6 +8576,10 @@ Malen Sie sein Bild nur in den schlichten Originalfarben (den %3 Farben eines un
         <translation type="vanished">An einem echten Flipper nur mit einem PPUC/DMD, auch wenn nicht kommerziell genutzt; nicht mit Geräten, die nicht auf ppuc.org oder ppucdmd.org aufgeführt sind, etwa PIN2DMD oder PIN2DMD MMI. Virtueller Flipper ist nicht betroffen.</translation>
     </message>
     <message>
+        <source>The ROM name written into the .cROMc, which libserum reports, and the name proposed for the exported file. The project&apos;s file or folder keeps its name.</source>
+        <translation>Der ROM-Name, der in die .cROMc geschrieben und von libserum gemeldet wird, und der Name, der für die exportierte Datei vorgeschlagen wird. Die Datei oder der Ordner des Projekts behält den Namen.</translation>
+    </message>
+    <message>
         <source>An additional permission (CC+): commercial use on a real pinball machine only with a PPUC/DMD, one of the devices listed at ppuc.org or ppucdmd.org; not with devices that are not listed there, for example PIN2DMD or PIN2DMD MMI.</source>
         <translation>Eine zusätzliche Erlaubnis (CC+): kommerzielle Nutzung an einem echten Flipper nur mit einem PPUC/DMD, einem der auf ppuc.org oder ppucdmd.org aufgeführten Geräte; nicht mit Geräten, die dort nicht aufgeführt sind, etwa PIN2DMD oder PIN2DMD MMI.</translation>
     </message>
@@ -8582,6 +8594,10 @@ Malen Sie sein Bild nur in den schlichten Originalfarben (den %3 Farben eines un
     <message>
         <source>How to reach you about the colorization; the exported .cROMc names it</source>
         <translation>Wie man Sie zur Kolorierung erreicht; die exportierte .cROMc nennt es</translation>
+    </message>
+    <message>
+        <source>ROM name</source>
+        <translation>ROM-Name</translation>
     </message>
     <message>
         <source>Upscaling</source>

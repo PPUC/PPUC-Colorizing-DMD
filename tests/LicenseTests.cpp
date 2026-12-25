@@ -12,6 +12,8 @@
 
 #include "RuntimeFixtures.h"
 #include "edit/LicenseEdits.h"
+#include "edit/RomNameEdits.h"
+#include "team/TeamChanges.h"
 #include "legacy/LegacyProjectFileReader.h"
 #include "platform/Utf8Path.h"
 #include "project/ProjectFile.h"
@@ -82,6 +84,41 @@ void testDocumentAndUndo()
         refused = true;
     }
     expect(refused && document.license() == makeLicense(), "an unknown kind is refused");
+}
+
+// The ROM name can be changed; the first one is remembered until it is set again.
+void testRomName()
+{
+    document::ProjectDocument document = document::ProjectDocument::fromSnapshot(
+        runtime_fixtures::makeProject(render::PlaneLayout::Ordinary, 2));
+    const std::string first = document.romName();
+    const uint64_t settings = team::settingsHash(document);
+    const auto command = edit::setRomName(document, "afm_113b");
+    expect(command && document.romName() == "afm_113b" && document.firstRomName() == first &&
+               document.isDirty() && team::settingsHash(document) != settings,
+           "changing the ROM name changes the project and its settings");
+    expect(edit::setRomName(document, "afm_113b") == nullptr, "the same name is no step");
+
+    const document::ProjectDocument loaded =
+        document::ProjectDocument::fromSnapshot(document.toSnapshot());
+    expect(loaded.romName() == "afm_113b" && loaded.firstRomName() == first &&
+               team::settingsHash(loaded) == team::settingsHash(document),
+           "a snapshot carries both names");
+    for (const std::string& name : {std::string(), std::string("a/b"), std::string(64, 'a')}) {
+        bool refused = false;
+        try {
+            (void)edit::setRomName(document, name);
+        } catch (const std::invalid_argument&) {
+            refused = true;
+        }
+        expect(refused && document.romName() == "afm_113b", "a name no file can have is refused");
+    }
+    command->revert(document);
+    expect(document.romName() == first && document.firstRomName() == first &&
+               team::settingsHash(document) == settings,
+           "undo leaves no trace in the settings");
+    command->apply(document);
+    expect(document.romName() == "afm_113b", "redo changes it again");
 }
 
 std::filesystem::path tempPath(const std::string& suffix)
@@ -340,6 +377,7 @@ void runLicenseTests()
     testFixedTerms();
     testNames();
     testDocumentAndUndo();
+    testRomName();
     testFiles();
     testTermsAndText();
     testProjectFile();

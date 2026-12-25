@@ -283,6 +283,24 @@ void testAddDeleteSettingsAndUndo()
            "undo brings the frames and the team state back");
 }
 
+// A changed ROM name reaches the partners with the settings, through the files.
+void testRomName()
+{
+    Team team = startTeam();
+    const std::string first = team.partner.romName();
+    team.owner.setRomName("afm_113b");
+    const team::ChangePackage package = share(team.owner, team.ownerPath, "kraken", 2000, "r1");
+    const team::MergePlan plan = team::planMerge(team.partner, package);
+    expect(package.settingsChanged && plan.takeSettings, "the settings are shared");
+    const auto merge = team::mergeChangePackage(team.partner, package, {}, "enthusiast");
+    expect(team.partner.romName() == "afm_113b" && team.partner.firstRomName() == first,
+           "the partner has the new ROM name");
+    save(team.partner, team.partnerPath, "enthusiast", 3000);
+    expect(team::changesSinceCommon(team.partner).empty(), "and nothing of its own to share");
+    merge->revert(team.partner);
+    expect(team.partner.romName() == first, "undoing the merge brings the old name back");
+}
+
 // Release terms a partner fixed hold here too, whatever this copy's settings say.
 void testFixedReleaseTerms()
 {
@@ -632,6 +650,7 @@ void runTeamTests()
     testTakeAndAcknowledge();
     testConflicts();
     testAddDeleteSettingsAndUndo();
+    testRomName();
     testFixedReleaseTerms();
     testRefusals();
     testClaims();

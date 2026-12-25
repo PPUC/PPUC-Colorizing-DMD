@@ -369,6 +369,9 @@ public:
 
     [[nodiscard]] const std::string& romName() const;
     void setRomName(std::string name);
+    // The name the project had first: what an unsaved project's autosave is named by, and what
+    // tells a team that the name was changed.
+    [[nodiscard]] const std::string& firstRomName() const;
 
     [[nodiscard]] std::size_t frameCount() const;
     [[nodiscard]] uint32_t colorCount() const;
@@ -1003,6 +1006,8 @@ private:
     void visitItemBlocks(std::size_t item, Visit&& visit);
 
     std::string m_romName;
+    // Empty while m_romName is the first one.
+    std::string m_firstRomName;
     ComponentId m_projectId;
     std::optional<TeamState> m_team;
     std::vector<FrameRecord> m_frames;

@@ -189,6 +189,7 @@ ProjectSnapshot makeProjectFromPackage(ProjectSnapshot package)
     // ProjectDocument::fromSnapshot() gives a null ID a new one.
     package.projectId = ComponentId{};
     package.team.reset();
+    package.firstRomName.clear();
     package.colorizationSettings.reset();
     // A project of an earlier editor can have no palettes, and so its packages: the new project
     // then gets the palettes a project from a dump starts with, palette 0 beginning with the

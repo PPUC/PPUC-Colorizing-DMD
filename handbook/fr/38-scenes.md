@@ -267,8 +267,8 @@ scène d'arrière-plan.
 
 ## Mise à l'échelle
 
-`Fichier -> Paramètres du projet...` ouvre les réglages de toute la colorisation : les réglages de
-mise à l'échelle et les valeurs par défaut des lumières de haut-parleur (voir "Lumières de
+`Fichier -> Paramètres du projet...` ouvre les réglages de toute la colorisation : le nom de ROM et
+la licence (voir « Fichiers de projet »), les réglages de mise à l'échelle et les valeurs par défaut des lumières de haut-parleur (voir "Lumières de
 haut-parleur" ; leur modification est une étape d'annulation à part). `Agrandissement` est la
 façon dont libserum crée l'image 256x64 d'une frame qui n'en a pas : `Scale2x` (la valeur par
 défaut de libserum) ou `Doublement des lignes`. `Décalage des ombres agrandies` est la distance à

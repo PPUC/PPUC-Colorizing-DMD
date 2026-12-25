@@ -160,6 +160,7 @@
 #include "edit/SigningNotice.h"
 #include "runtime/CromcExport.h"
 #include "edit/LicenseEdits.h"
+#include "edit/RomNameEdits.h"
 #include "edit/PackageImport.h"
 #include "runtime/Scenes.h"
 #include "legacy/LegacyProjectSerializer.h"
@@ -3327,7 +3328,7 @@ bool MainWindow::saveProjectAs(bool unpacked)
     if (saveProject()) {
         if (untitled) {
             // Its autosave goes beside the project file from now on.
-            QFile::remove(untitledAutosavePath(m_document->romName()));
+            QFile::remove(untitledAutosavePath(m_document->firstRomName()));
         }
         rememberRecentProject(m_projectPath);
         updateWindowTitle();
@@ -5532,7 +5533,7 @@ std::optional<Autosaver::Job> MainWindow::autosaveJob()
         return std::nullopt;
     }
     Autosaver::Job job;
-    job.path = isUntitledProject() ? untitledAutosavePath(m_document->romName())
+    job.path = isUntitledProject() ? untitledAutosavePath(m_document->firstRomName())
                                    : autosavePathFor(m_projectPath);
     // A project opened from an autosave by hand is written over itself.
     if (isAutosavePath(m_projectPath)) {
@@ -5578,7 +5579,7 @@ void MainWindow::forgetAutosave()
     // Nothing more of the discarded changes is written.
     m_autosaver->cancelAndWait();
     if (isUntitledProject()) {
-        QFile::remove(untitledAutosavePath(m_document->romName()));
+        QFile::remove(untitledAutosavePath(m_document->firstRomName()));
         return;
     }
     // The file beside the project stays, as the Win32 editor leaves it; only the offer to
@@ -13784,6 +13785,13 @@ void MainWindow::openProjectSettings()
     settings.shadowOffset = dialog.shadowOffset();
     settings.signCromc = dialog.signCromc();
     try {
+        if (auto command = edit::setRomName(*m_document, dialog.romName())) {
+            m_droppedStructureSteps =
+                pushToHistory(edit::structureHistoryKey(), std::move(command));
+            updateUndoRedoActions();
+            updateProjectHeaderStatus();
+            showStructureEditStatus(tr("Changed the ROM name"), 3000);
+        }
         recordSceneEdit(
             edit::setColorizationSettings(*m_document, std::move(settings)));
         document::SpeakerLightSettings lights = m_document->speakerLights();
@@ -15498,6 +15506,9 @@ QString MainWindow::undoRedoStatusText(const edit::EditCommand& command, bool un
     if (dynamic_cast<const edit::ProjectRepairCommand*>(&command)) {
         return tr("%1: repair damaged data").arg(verb);
     }
+    if (dynamic_cast<const edit::RomNameCommand*>(&command)) {
+        return tr("%1: change the ROM name").arg(verb);
+    }
     return verb + editKindStatusSuffix(command, showsHdAndSd());
 }
 
@@ -15647,6 +15658,10 @@ void MainWindow::updateProjectHeaderStatus()
     if (!m_document) {
         setStatusText(tr("No project loaded"));
         return;
+    }
+    // The title of a project without a file is its ROM name, which can be changed.
+    if (isUntitledProject()) {
+        updateWindowTitle();
     }
     int hdCount = 0;
     int notRenderedCount = 0;

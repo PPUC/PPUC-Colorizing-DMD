@@ -361,6 +361,28 @@ void testProjectSettings()
            "a choice in the dialog changes nothing until the owner applies it");
 }
 
+// The ROM name in the project settings.
+void testRomName()
+{
+    document::ProjectSnapshot snapshot =
+        runtime_fixtures::makeProject(render::PlaneLayout::Ordinary, 1);
+    snapshot.romName = "old:name";
+    const document::ProjectDocument document =
+        document::ProjectDocument::fromSnapshot(std::move(snapshot));
+    app::ProjectSettingsDialog dialog(document);
+    QLineEdit* edit = dialog.panel()->romNameEdit();
+    const QPushButton* ok =
+        dialog.findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok);
+    expect(dialog.romName() == "old:name" && ok->isEnabled(),
+           "the project's own name can stay, also one that is refused for a new one");
+    edit->setText(QStringLiteral("a/b"));
+    expect(!ok->isEnabled() && !dialog.panel()->romNameProblem().empty(),
+           "a name no file can have cannot be chosen");
+    edit->setText(QStringLiteral("afm_113b"));
+    expect(ok->isEnabled() && dialog.romName() == "afm_113b" && document.romName() == "old:name",
+           "another name is chosen, and changes nothing until it is applied");
+}
+
 // The license in the project settings.
 void testLicense()
 {
@@ -807,6 +829,7 @@ void runScenesWidgetTests()
     testUnusedBadgeCorner();
     testSettingsPanel();
     testProjectSettings();
+    testRomName();
     testLicense();
     testDialog();
     testVariantFields();

@@ -805,6 +805,9 @@ ProjectDocument ProjectDocument::fromSnapshot(ProjectSnapshot snapshot)
         document.m_discardedExtraPlane += extraPlanePictures(snapshot);
     }
     document.m_romName = std::move(snapshot.romName);
+    if (snapshot.firstRomName != document.m_romName) {
+        document.m_firstRomName = std::move(snapshot.firstRomName);
+    }
     document.m_projectId = snapshot.projectId;
     document.m_team = std::move(snapshot.team);
     // The sprite slots of a cROM before format version 1 filled up; a new slot is empty and
@@ -1056,8 +1059,18 @@ void ProjectDocument::setRomName(std::string name)
     if (m_romName == name) {
         return;
     }
+    if (m_firstRomName.empty()) {
+        m_firstRomName = m_romName;
+    } else if (m_firstRomName == name) {
+        m_firstRomName.clear();
+    }
     m_romName = std::move(name);
     markChanged();
+}
+
+const std::string& ProjectDocument::firstRomName() const
+{
+    return m_firstRomName.empty() ? m_romName : m_firstRomName;
 }
 
 std::size_t ProjectDocument::frameCount() const
@@ -4461,6 +4474,7 @@ ProjectSnapshot ProjectDocument::toSubsetSnapshot(const std::vector<std::size_t>
 
     ProjectSnapshot snapshot;
     snapshot.romName = m_romName;
+    snapshot.firstRomName = m_firstRomName;
     snapshot.colorCount = m_colorCount;
     snapshot.geometry = m_geometry;
     snapshot.colorizationSettings = m_colorizationSettings;
@@ -4514,6 +4528,7 @@ ProjectSnapshot ProjectDocument::toSnapshot() const
 {
     ProjectSnapshot snapshot;
     snapshot.romName = m_romName;
+    snapshot.firstRomName = m_firstRomName;
     snapshot.frames.reserve(m_frames.size());
     for (const FrameRecord& frame : m_frames) {
         snapshot.frames.push_back(frameSnapshot(frame));

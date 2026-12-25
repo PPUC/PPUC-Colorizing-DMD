@@ -12,6 +12,7 @@
 #include <algorithm>
 
 #include "document/ProjectDocument.h"
+#include "import/FrameDumpImport.h"
 #include "panels/FrameLightsPanel.h"
 #include "panels/InspectorForm.h"
 
@@ -20,6 +21,13 @@ namespace colorizing::app {
 ProjectSettingsPanel::ProjectSettingsPanel(QWidget* parent)
     : QWidget(parent)
 {
+    m_romNameEdit = new QLineEdit(this);
+    m_romNameEdit->setMaxLength(static_cast<int>(importing::kMaxRomNameLength));
+    m_romNameEdit->setToolTip(
+        tr("The ROM name written into the .cROMc, which libserum reports, and the name proposed "
+           "for the exported file. The project's file or folder keeps its name."));
+    m_romNameProblemLabel = new QLabel(this);
+    m_romNameProblemLabel->setWordWrap(true);
     m_scalingComboBox = new QComboBox(this);
     m_scalingComboBox->addItem(tr("Scale2x"), document::kScalingScale2x);
     m_scalingComboBox->addItem(tr("Line doubling"), document::kScalingLineDoubling);
@@ -87,6 +95,8 @@ ProjectSettingsPanel::ProjectSettingsPanel(QWidget* parent)
     }
     QFormLayout* layout = makeInspectorForm(this);
     layout->setContentsMargins(0, 0, 0, 0);
+    layout->addRow(tr("ROM name"), m_romNameEdit);
+    layout->addRow(m_romNameProblemLabel);
     layout->addRow(tr("Upscaling"), m_scalingComboBox);
     layout->addRow(tr("Upscaled shadow offset"), m_shadowComboBox);
     m_signCheckBox = new QCheckBox(tr("Sign the exported .cROMc"), this);
@@ -112,6 +122,7 @@ ProjectSettingsPanel::ProjectSettingsPanel(QWidget* parent)
     layout->addRow(tr("Link"), m_licenseUrlEdit);
     layout->addRow(tr("Contact"), m_contactEdit);
 
+    connect(m_romNameEdit, &QLineEdit::textChanged, this, [this]() { updateRomNameProblem(); });
     const auto changed = [this](int) {
         if (!m_filling && onScalingChanged) {
             onScalingChanged(static_cast<uint8_t>(m_scalingComboBox->currentData().toInt()),
@@ -136,6 +147,9 @@ void ProjectSettingsPanel::setProject(const document::ProjectDocument* document)
         document ? document->colorizationSettings().value_or(document::ColorizationSettings{})
                  : document::ColorizationSettings{};
     m_document = document;
+    m_romNameEdit->setText(document ? QString::fromStdString(document->romName()) : QString());
+    m_romNameEdit->setEnabled(document != nullptr);
+    updateRomNameProblem();
     m_filling = true;
     m_scalingComboBox->setCurrentIndex(
         std::max(0, m_scalingComboBox->findData(settings.scalingAlgorithm)));
@@ -198,6 +212,32 @@ void ProjectSettingsPanel::setProject(const document::ProjectDocument* document)
     }
     m_scalingComboBox->setEnabled(document != nullptr);
     m_shadowComboBox->setEnabled(document != nullptr);
+}
+
+std::string ProjectSettingsPanel::romName() const
+{
+    return m_romNameEdit->text().toStdString();
+}
+
+std::string ProjectSettingsPanel::romNameProblem() const
+{
+    // A project of an earlier editor may have a name that is refused here: it can stay.
+    return !m_document || romName() == m_document->romName()
+               ? std::string()
+               : importing::romNameProblem(romName());
+}
+
+void ProjectSettingsPanel::updateRomNameProblem()
+{
+    const std::string problem = romNameProblem();
+    m_romNameProblemLabel->setText(QString::fromStdString(problem));
+    if (m_romNameProblemLabel->isVisibleTo(this) == problem.empty()) {
+        m_romNameProblemLabel->setVisible(!problem.empty());
+        fitWindow();
+    }
+    if (onRomNameChanged) {
+        onRomNameChanged();
+    }
 }
 
 uint8_t ProjectSettingsPanel::scalingAlgorithm() const
@@ -319,9 +359,13 @@ void ProjectSettingsPanel::updateLicenseLabel()
     }
     m_licenseLabel->setText(text);
     m_licenseTextEdit->setVisible(kind == document::LicenseKind::Custom);
-    // The text and the boxes shown change the height the settings need: the window follows,
-    // or the text is cut off.
-    // Once the layout has taken in the change.
+    fitWindow();
+}
+
+void ProjectSettingsPanel::fitWindow()
+{
+    // The texts and the boxes shown change the height the settings need: the window follows,
+    // or the license's text is cut off. Once the layout has taken in the change.
     if (QWidget* top = window(); top != this && top->isVisible()) {
         QTimer::singleShot(0, top, [top]() { top->adjustSize(); });
     }

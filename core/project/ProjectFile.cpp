@@ -485,6 +485,9 @@ JsonValue manifestJson(const ProjectSnapshot& snapshot, const ProjectFileOptions
     manifest.set("editorVersion", options.editorVersion);
     manifest.set("projectId", snapshot.projectId.toString());
     manifest.set("romName", snapshot.romName);
+    if (!snapshot.firstRomName.empty()) {
+        manifest.set("firstRomName", snapshot.firstRomName);
+    }
     manifest.set("colorCount", snapshot.colorCount);
     manifest.set("libserumTarget", kLibserumTargetName);
     manifest.set("layout", layoutName(snapshot.geometry.layout()));
@@ -1537,6 +1540,7 @@ void readManifest(const JsonValue& value, ProjectSnapshot& snapshot, FileKind* f
     }
     snapshot.projectId = parseId(manifest.string("projectId"), "manifest");
     snapshot.romName = manifest.string("romName");
+    snapshot.firstRomName = manifest.string("firstRomName", "");
     snapshot.colorCount = static_cast<uint32_t>(manifest.integer("colorCount", 1, 64));
     const std::string& layout = manifest.string("layout");
     if (layout == "ordinary") {
@@ -2423,6 +2427,10 @@ KindLoadResult loadFileOfKind(const std::string& path,
 std::string settingsContent(const ProjectSnapshot& snapshot)
 {
     JsonValue root = JsonValue::object();
+    // Only a changed name, so that a team project's settings that did not change stay the same.
+    if (!snapshot.firstRomName.empty()) {
+        root.set("romName", snapshot.romName);
+    }
     JsonValue license = JsonValue::object();
     license.set("kind", kLicenseNames[static_cast<std::size_t>(snapshot.license.kind)]);
     license.set("text", snapshot.license.customText);

@@ -89,6 +89,20 @@ It also carries structured background data from `.cROM`:
 - Per-frame background assignments.
 - Per-frame SD and HD background masks.
 
+## ROM name
+
+`File -> Project Settings...` has the `ROM name` of the colorization, as it was given when the
+project was created or read from the files of an earlier editor. It is written into the exported
+`.cROMc`; libserum reports it to the program that plays the colorization, a PPUC/DMD for example.
+It is also the name `Export .cROMc` proposes for the file.
+
+- It has 1 to 63 characters, unaccented, and none of `/ \ : * ? " < > |`; while it is not usable
+  the line below it says why and `OK` is disabled.
+- `OK` changes it as an undo step of its own. The project's file or folder keeps its name. A
+  `.cROMc` exported before still has the old ROM name: export it again.
+- libserum looks a colorization up by the name of its folder and file. For another ROM version
+  they need that ROM's name as well: `<ROM name>/<ROM name>.cROMc`.
+
 ## License
 
 `File -> Project Settings...` has a `License` for the colorization: what others may do with it.

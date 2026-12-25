@@ -146,6 +146,9 @@ uint64_t settingsHash(const ProjectDocument& document)
     // A snapshot with what the settings hold, and the frames by their IDs only.
     document::ProjectSnapshot settings;
     settings.romName = document.romName();
+    if (document.firstRomName() != document.romName()) {
+        settings.firstRomName = document.firstRomName();
+    }
     settings.license = document.license();
     settings.colorizationSettings = document.colorizationSettings();
     settings.speakerLights = document.speakerLights();

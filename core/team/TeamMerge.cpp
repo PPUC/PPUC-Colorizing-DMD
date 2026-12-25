@@ -113,6 +113,7 @@ uint64_t theirSettingsHash(const ChangePackage& package)
     ProjectSnapshot settings;
     const ProjectSnapshot& snapshot = package.snapshot;
     settings.romName = snapshot.romName;
+    settings.firstRomName = snapshot.firstRomName;
     settings.license = snapshot.license;
     settings.colorizationSettings = snapshot.colorizationSettings;
     settings.speakerLights = snapshot.speakerLights;
@@ -587,6 +588,7 @@ std::unique_ptr<TeamMergeCommand> mergeChangePackage(ProjectDocument& document,
 
     // The settings.
     if (plan.takeSettings || (plan.settingsConflict && choices.settings == MergeChoice::Theirs)) {
+        after.setRomName(theirs.romName);
         after.setLicense(theirs.license);
         after.setColorizationSettings(theirs.colorizationSettings);
         after.setHelperLines(theirs.helperLines);

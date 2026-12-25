@@ -30,6 +30,7 @@
 #include "edit/EditBatch.h"
 #include "edit/FrameMove.h"
 #include "edit/LicenseEdits.h"
+#include "edit/RomNameEdits.h"
 #include "edit/ProjectRepair.h"
 #include "edit/SceneEdits.h"
 #include "edit/SpeakerLightEdits.h"
@@ -1343,7 +1344,8 @@ TeamController::Touched TeamController::touchedBy(const edit::EditCommand& comma
             }
         } else if (dynamic_cast<const edit::SceneEditCommand*>(&command) ||
                    dynamic_cast<const edit::SpeakerLightsCommand*>(&command) ||
-                   dynamic_cast<const edit::LicenseCommand*>(&command)) {
+                   dynamic_cast<const edit::LicenseCommand*>(&command) ||
+                   dynamic_cast<const edit::RomNameCommand*>(&command)) {
             touched.settings = true;
         }
         break;

@@ -35,6 +35,7 @@ add_library(colorizing_qt_v2_core STATIC
     edit/SceneEdits.cpp
     edit/DocumentStateCommand.cpp
     edit/LicenseEdits.cpp
+    edit/RomNameEdits.cpp
     edit/PackageImport.cpp
     edit/SpeakerLightEdits.cpp
     edit/SpriteClipboard.cpp

@@ -42,6 +42,8 @@ struct ProjectFrameSnapshot {
 
 struct ProjectSnapshot {
     std::string romName;
+    // The ROM name the project had first, once it has another (ProjectDocument::setRomName()).
+    std::string firstRomName;
     std::vector<ProjectFrameSnapshot> frames;
     std::vector<IndexedFrame> comparisonMasks;
     std::vector<BackgroundRecord> backgrounds;

@@ -97,6 +97,21 @@ Il contient aussi des données structurées d'arrière-plans issues du `.cROM` :
 - Les attributions d'arrière-plan par frame.
 - Les masques d'arrière-plan SD et HD par frame.
 
+## Nom de ROM
+
+`Fichier -> Paramètres du projet...` contient le `Nom de ROM` de la colorisation, tel qu'il a été
+donné à la création du projet ou lu dans les fichiers d'un éditeur antérieur. Il est écrit dans le
+`.cROMc` exporté ; libserum l'indique au programme qui joue la colorisation, un PPUC/DMD par
+exemple. C'est aussi le nom que l'export du `.cROMc` propose pour le fichier.
+
+- Il compte de 1 à 63 caractères, sans accents, et aucun de `/ \ : * ? " < > |` ; tant qu'il n'est
+  pas utilisable, la ligne en dessous dit pourquoi et `OK` est désactivé.
+- `OK` le modifie en une étape d'annulation à part. Le fichier ou dossier du projet garde son nom,
+  et un `.cROMc` déjà exporté garde l'ancien nom de ROM : exportez-le de nouveau.
+- libserum cherche une colorisation par le nom de son dossier et de son fichier. Pour une autre
+  version de ROM, ils doivent eux aussi porter le nom de cette ROM :
+  `<nom de ROM>/<nom de ROM>.cROMc`.
+
 ## Licence
 
 `Fichier -> Paramètres du projet...` comporte une `Licence` pour la colorisation : ce que

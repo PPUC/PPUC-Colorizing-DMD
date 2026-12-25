@@ -23,7 +23,8 @@ namespace colorizing::project {
 //
 // Entries:
 //   manifest.json    format, formatVersion (kProjectFormatVersion; a reader refuses a newer
-//                    one), editorVersion, projectId, romName, colorCount, libserumTarget
+//                    one), editorVersion, projectId, romName, firstRomName (the one it
+//                    had first, when it was changed), colorCount, libserumTarget
 //                    ("2.9"; earlier files may say "2.8", read and ignored), layout
 //                    ("ordinary", "native-extra", "native-original"), cromRevision (21, read
 //                    and ignored), license (kind, text, attribution, url, and contact,
@@ -198,8 +199,9 @@ struct KindLoadResult {
                                             const std::vector<std::string>& extraEntryNames,
                                             legacy::LegacyIoProgress* progress = nullptr);
 
-// The project's settings that are no component, as one text for a hash: license, libserum
-// target, scenes and scaling, speaker lights, sections (by frame ID), helper lines.
+// The project's settings that are no component, as one text for a hash: a changed ROM name,
+// license, libserum target, scenes and scaling, speaker lights, sections (by frame ID), helper
+// lines.
 [[nodiscard]] std::string settingsContent(const document::ProjectSnapshot& snapshot);
 
 // Each author's time (EditorMetadata::authorTimeMs) as a JSON object of milliseconds by name,

@@ -4,6 +4,7 @@
 #include <QDialog>
 
 #include <cstdint>
+#include <string>
 
 #include "document/ProjectLimits.h"
 #include "document/ProjectLicense.h"
@@ -26,6 +27,7 @@ public:
     explicit ProjectSettingsDialog(const document::ProjectDocument& document,
                                    QWidget* parent = nullptr);
 
+    [[nodiscard]] std::string romName() const;
     [[nodiscard]] uint8_t scalingAlgorithm() const;
     [[nodiscard]] uint8_t shadowOffset() const;
     [[nodiscard]] bool signCromc() const;
