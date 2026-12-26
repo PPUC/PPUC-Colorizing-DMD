@@ -180,22 +180,30 @@ bool Host::open(std::string* error)
                 m_impl->log(level, source, message);
             }
         });
+    // The user's plugins come after those the editor ships, so that a plugin of the same id
+    // there does not replace one of them. A build without shipped plugins has no folder of its
+    // own; the bus then starts with the user's, as it starts only with a folder that exists.
+    const std::string shippedFolder = pluginDirectory();
+    const std::string userFolder = userPluginDirectory();
+    if (!userFolder.empty()) {
+        QDir().mkpath(QString::fromStdString(userFolder));
+    }
+    const bool shipped = QFileInfo(QString::fromStdString(shippedFolder)).isDir();
+    const std::string& firstFolder =
+        shipped || userFolder.empty() ? shippedFolder : userFolder;
     std::string message;
-    if (!bus->Initialize(pluginDirectory(), &message)) {
+    if (!bus->Initialize(firstFolder, &message)) {
         m_impl->openError = message;
         if (error) {
             *error = message;
         }
         return false;
     }
-    // The user's plugins, after those the editor ships, so that a plugin of the same id there
-    // does not replace one of them.
-    const QString userFolder = QString::fromStdString(userPluginDirectory());
-    if (!userFolder.isEmpty() &&
-        userFolder != QDir::cleanPath(QString::fromStdString(pluginDirectory()))) {
-        QDir().mkpath(userFolder);
+    if (!userFolder.empty() &&
+        QString::fromStdString(userFolder) !=
+            QDir::cleanPath(QString::fromStdString(firstFolder))) {
         std::string userError;
-        if (!bus->AddPluginFolder(userFolder.toStdString(), &userError)) {
+        if (!bus->AddPluginFolder(userFolder, &userError)) {
             logHistory().add(0x20, std::string(), userError);
         }
     }

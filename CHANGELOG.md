@@ -51,6 +51,8 @@ tagged; the changes since the last tag are listed under *Next version*.
   export. If a save finds damage that was not there when the project was opened, the editor asks
   to report it. `Repair Selected` takes the damage out, as one step that can be undone. Notes tell
   of frames that are never shown because another one looks the same and is always found first.
+- Plugins in your own plugin folder are found also when the editor comes without a plugin folder
+  of its own, as when it is built without the DMD output and PuP; before, none was listed.
 
 ## 4.0.0
 

@@ -12,11 +12,14 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCoreApplication>
+#include <QDir>
+#include <QFile>
 #include <QGridLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
+#include <QProcess>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSettings>
@@ -39,6 +42,7 @@
 #include "edit/RecolorHelpers.h"
 #include "edit/UndoHistories.h"
 #include "vpx/EditorApi.h"
+#include "vpx/VpxHost.h"
 
 #ifdef COLORIZINGDMD_HAS_EDITOR_PLUGIN_API
 #include "ColorizingDMDPlugin.h"
@@ -54,6 +58,50 @@ void expect(bool condition, const std::string& message)
         std::cerr << "FAIL: editor plugins: " << message << '\n';
         std::exit(1);
     }
+}
+
+// The user's plugins are found also when the editor has no plugin folder of its own (a build
+// without the DMDUtil and PUP plugins). The plugin host is one per process and opens once, so
+// another run of this program looks (listFoundPlugins()).
+void testUserPluginsWithoutShippedFolder()
+{
+    if (!vpx::Host::isBuiltIn()) {
+        return;
+    }
+    QTemporaryDir directory;
+    const QDir root(directory.path());
+    const QString user = root.filePath(QStringLiteral("user"));
+    expect(QDir().mkpath(user + QStringLiteral("/UserTest")), "a folder for a plugin");
+    QFile config(user + QStringLiteral("/UserTest/plugin.cfg"));
+    expect(config.open(QIODevice::WriteOnly), "its plugin.cfg");
+    // The library is only looked for by name here, nothing loads it.
+    QByteArray text = "[configuration]\nid = \"UserTest\"\nname = \"User Test\"\n"
+                      "description = \"Test\"\nauthor = \"Test\"\nversion = \"1.0\"\n"
+                      "link = \"\"\n\n[libraries]\n";
+    for (const char* platform :
+         {"windows.x64", "windows.arm64", "linux.x64", "linux.aarch64", "macos.arm64",
+          "macos.x64"}) {
+        text += QByteArray(platform) + " = \"plugin-usertest.lib\"\n";
+    }
+    config.write(text);
+    config.close();
+    QFile library(user + QStringLiteral("/UserTest/plugin-usertest.lib"));
+    expect(library.open(QIODevice::WriteOnly), "its library");
+    library.close();
+
+    QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+    environment.insert(QStringLiteral("COLORIZINGDMD_VPX_PLUGIN_DIR"),
+                       root.filePath(QStringLiteral("missing")));
+    environment.insert(QStringLiteral("COLORIZINGDMD_USER_PLUGIN_DIR"), user);
+    QProcess process;
+    process.setProcessEnvironment(environment);
+    process.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--list-plugins")});
+    expect(process.waitForFinished(30000) && process.exitStatus() == QProcess::NormalExit &&
+               process.exitCode() == 0,
+           "the plugins are listed");
+    const QByteArray found = process.readAllStandardOutput().trimmed();
+    expect(found == "UserTest",
+           "the user's plugin is found without the editor's folder, not: " + found.toStdString());
 }
 
 #ifdef COLORIZINGDMD_HAS_EDITOR_PLUGIN_API
@@ -1384,8 +1432,18 @@ void testVersion15()
 
 }  // namespace
 
+// What `--list-plugins` runs instead of the tests: the ids of the plugins found.
+int listFoundPlugins()
+{
+    for (const std::string& id : vpx::Host::instance().pluginIds()) {
+        std::cout << id << '\n';
+    }
+    return 0;
+}
+
 void runEditorPluginsWidgetTests()
 {
+    testUserPluginsWithoutShippedFolder();
     document::ProjectDocument document = document::ProjectDocument::createEmpty({"api", 3, false, 16});
     document.setColorizedPixel(1, render::Resolution::Sd, 5, 2, 0xf800);
     document.markClean();

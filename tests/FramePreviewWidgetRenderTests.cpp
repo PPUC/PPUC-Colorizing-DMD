@@ -4872,6 +4872,7 @@ void runTeamSessionWidgetTests();
 void runTeamControllerWidgetTests();
 void runDmdOutputWidgetTests();
 void runEditorPluginsWidgetTests();
+int listFoundPlugins();
 void runVideoClipWidgetTests();
 void runImageImportWidgetTests();
 void runFramesPngExportWidgetTests();
@@ -4906,6 +4907,11 @@ void runProjectTaskWidgetTests();
 int main(int argc, char* argv[])
 {
     qputenv("QT_QPA_PLATFORM", "offscreen");
+    // Started by testUserPluginsWithoutShippedFolder(), which names the folders.
+    if (argc == 2 && std::string(argv[1]) == "--list-plugins") {
+        QApplication app(argc, argv);
+        return listFoundPlugins();
+    }
     // A folder of the run's own for the user's plugins: the tests see none the developer
     // installed, and the plugin host makes it there.
     QTemporaryDir userPlugins;

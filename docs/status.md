@@ -1422,7 +1422,8 @@ instability is no obstacle (the owner works with the plugin developers).
   until exit), plugin folder lookup (`COLORIZINGDMD_VPX_PLUGIN_DIR`, `plugins` beside the exe,
   `../PlugIns/vpx` in the bundle, `<build>/vpx-plugins`), then the user's plugin folder
   (`COLORIZINGDMD_USER_PLUGIN_DIR` or `<AppDataLocation>/plugins`, libvpxhost's
-  `AddPluginFolder`; the editor's folder wins on the same id); `vpx::DisplaySource`, a picture
+  `AddPluginFolder`; the editor's folder wins on the same id; without the editor's folder the
+  bus starts with the user's); `vpx::DisplaySource`, a picture
   offered as an SRGB565 `DisplaySrcId` (three buffers, reserved for 256x64, so a pointer a
   plugin thread got stays valid).
 - `app/DmdOutput` loads the `DMDUtil` plugin with the settings of the DMD Output dialog as

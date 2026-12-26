@@ -39,7 +39,7 @@ public:
     // id is there already is skipped): COLORIZINGDMD_USER_PLUGIN_DIR if set; otherwise
     // "plugins" in the editor's folder of application data, writable also where the
     // program's folder is not (a macOS app bundle, a Linux AppImage). Made when the plugins
-    // are first looked for.
+    // are first looked for, and looked into also when pluginDirectory() does not exist.
     [[nodiscard]] static std::string userPluginDirectory();
 
     // Whether the plugin folder has the plugin. Opens the bus on first use.
