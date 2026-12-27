@@ -16,8 +16,10 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QCoreApplication>
 #include <QLabel>
 #include <QListWidget>
+#include <QSettings>
 #include <QTemporaryDir>
 #include <QUrlQuery>
 
@@ -25,6 +27,7 @@
 #include "dialogs/GitHubOpenDialog.h"
 #include "team/CertificateRequest.h"
 #include "team/GitHub.h"
+#include "team/GitHubLinks.h"
 #include "team/GitHubSave.h"
 #include "team/GitPush.h"
 
@@ -727,8 +730,74 @@ void testCertificateRequest()
            "a request closed without a certificate is refused");
 }
 
+// A copy of a project has its project ID, but not its repository: saving the copy must not
+// commit over the project it was made from, and opening it must not turn that one's commits to
+// the copy's repository.
+void testLinksPerFile()
+{
+    QTemporaryDir directory;
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, directory.path());
+    QCoreApplication::setOrganizationName(QStringLiteral("GitHubWidgetTests"));
+
+    const QString id = QStringLiteral("5f0c1d1e-0000-4000-8000-000000000001");
+    const QString first = directory.filePath(QStringLiteral("first.cdmd"));
+    const QString copy = directory.filePath(QStringLiteral("copy.cdmd"));
+    const QString third = directory.filePath(QStringLiteral("third.cdmd"));
+    expect(!app::gitHubLink(id, first) && !app::gitHubLinkElsewhere(id, first, QString()),
+           "a project is linked to no repository at first");
+    app::setGitHubLink(id, first, {QStringLiteral("author/first"), false, "aa"});
+    const auto linked = app::gitHubLink(id, first);
+    expect(linked && linked->repository == QStringLiteral("author/first") &&
+               !linked->everySave && linked->base == "aa",
+           "the link is kept");
+    expect(app::gitHubLink(id, directory.path() + QStringLiteral("/./x/../first.cdmd")).has_value(),
+           "for the file, however its path is written");
+
+    // The copy: no link of its own, only the question whether it is the same project.
+    expect(!app::gitHubLink(id, copy), "a copy is not linked to the project's repository");
+    const auto elsewhere = app::gitHubLinkElsewhere(id, copy, first);
+    expect(elsewhere && elsewhere->repository == QStringLiteral("author/first") &&
+               elsewhere->base == "aa",
+           "the repository of the project it was saved from is offered");
+    app::setGitHubLink(id, copy, {QStringLiteral("author/copy"), true, "bb"});
+    expect(app::gitHubLink(id, first)->repository == QStringLiteral("author/first") &&
+               app::gitHubLink(id, first)->base == "aa",
+           "the copy's repository leaves the project's as it is");
+    app::setGitHubLinkBase(id, copy, QStringLiteral("author/copy"), "cc");
+    app::setGitHubLinkBase(id, first, QStringLiteral("author/copy"), "dd");
+    expect(app::gitHubLink(id, copy)->base == "cc" && app::gitHubLink(id, first)->base == "aa",
+           "a commit is kept for its file and repository");
+
+    // A copy the author wants no commits of: neither it nor a copy of it is asked about again.
+    app::setGitHubLink(id, copy, {QString(), true, QByteArray()});
+    expect(app::gitHubLink(id, copy) && app::gitHubLink(id, copy)->repository.isEmpty() &&
+               !app::gitHubLinkElsewhere(id, third, copy),
+           "a refused link is kept");
+    expect(app::gitHubLinkElsewhere(id, third, QString())->repository ==
+               QStringLiteral("author/first"),
+           "a file found without its source is asked about");
+    app::removeGitHubLink(id, first);
+    expect(!app::gitHubLink(id, first) && !app::gitHubLinkElsewhere(id, third, QString()),
+           "a removed link is gone");
+
+    // Links kept by the project's ID alone, before: a file is not linked by them unasked.
+    const QString old = QStringLiteral("5f0c1d1e-0000-4000-8000-000000000002");
+    QSettings().setValue(QStringLiteral("gitHub/repository/") + old, QStringLiteral("author/old"));
+    QSettings().setValue(QStringLiteral("gitHub/base/") + old, QByteArray("ee"));
+    expect(!app::gitHubLink(old, first), "an earlier link counts for no file by itself");
+    const auto earlier = app::gitHubLinkElsewhere(old, first, QString());
+    expect(earlier && earlier->repository == QStringLiteral("author/old") &&
+               earlier->everySave && earlier->base == "ee",
+           "but is offered");
+
+    QCoreApplication::setOrganizationName(QString());
+    QSettings::setDefaultFormat(QSettings::NativeFormat);
+}
+
 void runGitHubWidgetTests()
 {
+    testLinksPerFile();
     testDeviceFlow();
     testFiles();
     testRepositories();

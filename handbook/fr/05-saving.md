@@ -177,7 +177,7 @@ lui-même le commit à GitHub.
   donné (le nom du projet est proposé), `Dépôt` en prend un qui existe déjà (`propriétaire/nom`
   ou son adresse) et dans lequel vous pouvez pousser.
 - `Chaque enregistrement fait aussi un commit dans ce dépôt` : dès lors, chaque `Enregistrer`
-  (et `Enregistrer sous...`) fait aussi un commit du projet là-bas. Sans cette option, seul
+  fait aussi un commit du projet là-bas. Sans cette option, seul
   `Enregistrer sur GitHub...` fait un commit. Les sauvegardes automatiques ne font jamais de
   commit.
 - Le message du commit est le message facultatif donné, sinon `Enregistrement de <nom>`, suivi
@@ -188,7 +188,15 @@ lui-même le commit à GitHub.
   le projet soit enregistré comme fichier ou comme dossier. Les autres fichiers du dépôt (son
   `README`) restent tels quels ; un dépôt sans `.gitignore` en reçoit un qui laisse de côté les
   fichiers de projet (`*.cdmd`). Un clone du dépôt est un projet décompressé que l'éditeur ouvre.
-- Le dépôt et le choix sont conservés sur cet ordinateur pour le projet ; un fichier de projet
+- Une copie du projet (`Enregistrer sous...`, `Enregistrer décompressé sous...`, ou le fichier
+  copié) ne fait pas de commit dans le dépôt du projet sans qu'on vous le demande. À son premier
+  enregistrement, l'éditeur demande si c'est `Le même projet`, qui continue d'y faire ses
+  commits, ou `Une copie`, qui n'en fait nulle part tant que `Enregistrer sur GitHub...` ne lui
+  donne pas son propre dépôt. Il pose la même question une fois pour un fichier de projet que
+  vous avez déplacé ou renommé, et une fois pour chaque projet qu'une version antérieure de
+  l'éditeur a enregistré sur GitHub.
+- Le dépôt et le choix sont conservés sur cet ordinateur pour le fichier de projet ; un fichier
+  de projet
   transmis à quelqu'un d'autre ne fait de commit nulle part. Sur un autre ordinateur,
   `Ouvrir depuis GitHub...` (ci-dessous) relie de nouveau le projet à son dépôt.
 - Le projet est toujours enregistré d'abord ; si le commit échoue (pas de réseau, pas d'accès

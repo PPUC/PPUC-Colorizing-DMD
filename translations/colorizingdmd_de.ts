@@ -7573,6 +7573,22 @@ Malen Sie sein Bild nur in den schlichten Originalfarben (den %3 Farben eines un
         <translation>Nicht geändert: %1. Führen Sie zuerst die Änderungen der Partner zusammen, oder fragen Sie sie.</translation>
     </message>
     <message>
+        <source>Is %1 the project that is saved to %2 on GitHub, or a copy of it?</source>
+        <translation>Ist %1 das Projekt, das in %2 auf GitHub gespeichert wird, oder eine Kopie davon?</translation>
+    </message>
+    <message>
+        <source>The same project goes on committing there. A copy commits nowhere until File -&gt; Save to GitHub... gives it a repository of its own.</source>
+        <translation>Dasselbe Projekt macht seine Commits weiterhin dort. Eine Kopie macht nirgends Commits, bis Datei -&gt; Auf GitHub speichern... ihr ein eigenes Repository gibt.</translation>
+    </message>
+    <message>
+        <source>The Same Project</source>
+        <translation>Dasselbe Projekt</translation>
+    </message>
+    <message>
+        <source>A Copy</source>
+        <translation>Eine Kopie</translation>
+    </message>
+    <message>
         <source>Project saved; it is committed to %1 after the save before it</source>
         <translation>Projekt gespeichert; der Commit nach %1 folgt nach dem der vorherigen Speicherung</translation>
     </message>

@@ -5,6 +5,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- `Save to GitHub`: a project made as a copy of another one (`Save As...`, or its file copied) no
+  longer commits to the other project's repository. The first save of the copy asks whether it is
+  the same project or a copy; projects saved to GitHub before are asked about once.
 - Saving an unpacked project adds `*.cdmd` to the folder's `.gitignore`, and `Save to GitHub...`
   adds a `.gitignore` to a repository without one, so that project files are not committed.
 - The autosave of an unpacked project opened from a path ending in `/` goes beside the folder, as

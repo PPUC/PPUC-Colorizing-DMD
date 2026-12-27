@@ -80,8 +80,11 @@ behaviour reference; what changed when, and why, is in the git history (commit m
   (`app/team/GitPush.h`, `GitHubSave.h`: a pack to `git-receive-pack`, the OAuth token as git's
   password), not the REST API, whose content requests are rate-limited far below a project's
   file count; no git is needed. The commit message is the steps since the last save
-  (`MainWindow::m_changeLog`). The repository and "every Save" are kept in QSettings by
-  project ID, not in the project file, so a file passed on commits nowhere.
+  (`MainWindow::m_changeLog`). The repository, "every Save" and the commit the file
+  is based on are kept in QSettings by project ID and file path (`app/team/GitHubLinks.h`), not
+  in the project file, so a file passed on commits nowhere. The project ID alone does not do:
+  a copy has the same one. A file without a link whose ID another file has one for is asked
+  about once (`MainWindow::askGitHubLink()`).
 
 ## Repositories and branches
 

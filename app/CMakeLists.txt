@@ -166,6 +166,8 @@ add_library(colorizing_qt_v2_widgets STATIC
     team/CertificateRequest.cpp
     team/GitHub.cpp
     team/GitHub.h
+    team/GitHubLinks.cpp
+    team/GitHubLinks.h
     team/GitHubSave.cpp
     team/GitHubSave.h
     team/GitPush.cpp

@@ -3240,9 +3240,11 @@ bool MainWindow::saveProject()
     const QStringList steps = m_changeLog;
     m_changeLog.clear();
     reportNewErrors(findings, steps);
-    const QString repository = gitHubRepository();
-    if (!repository.isEmpty() && (m_commitNextSave || gitHubEverySave())) {
-        commitToGitHub(repository, m_gitHubMessage, steps);
+    if (m_commitNextSave) {
+        setGitHubLink(projectIdText(), m_projectPath, m_gitHubTarget);
+        commitToGitHub(m_gitHubTarget.repository, m_gitHubMessage, steps);
+    } else if (const std::optional<GitHubLink> link = askGitHubLink(true)) {
+        commitToGitHub(link->repository, QString(), steps);
     }
     return true;
 }
@@ -3325,7 +3327,10 @@ bool MainWindow::saveProjectAs(bool unpacked)
 
     const QString oldPath = m_projectPath;
     m_projectPath = targetPath;
-    if (saveProject()) {
+    m_savedAsFrom = oldPath;
+    const bool saved = saveProject();
+    m_savedAsFrom.clear();
+    if (saved) {
         if (untitled) {
             // Its autosave goes beside the project file from now on.
             QFile::remove(untitledAutosavePath(m_document->firstRomName()));
@@ -15044,38 +15049,55 @@ std::size_t MainWindow::pushToHistory(const edit::HistoryKey& key,
 
 // ---- Save to GitHub -------------------------------------------------------------------------
 
-namespace {
-
-QString gitHubSettingsKey(const document::ProjectDocument& document, const char* what)
+QString MainWindow::projectIdText() const
 {
-    return QStringLiteral("gitHub/%1/%2")
-        .arg(QLatin1String(what), QString::fromStdString(document.projectId().toString()));
+    return m_document ? QString::fromStdString(m_document->projectId().toString()) : QString();
 }
 
-}  // namespace
-
-QString MainWindow::gitHubRepository() const
+std::optional<GitHubLink> MainWindow::askGitHubLink(bool forEverySave)
 {
-    if (!m_document) {
-        return QString();
+    if (!m_document || m_projectPath.isEmpty()) {
+        return std::nullopt;
     }
-    return QSettings().value(gitHubSettingsKey(*m_document, "repository")).toString();
-}
-
-bool MainWindow::gitHubEverySave() const
-{
-    return m_document &&
-           QSettings().value(gitHubSettingsKey(*m_document, "everySave"), true).toBool();
-}
-
-void MainWindow::setGitHubRepository(const QString& repository, bool everySave)
-{
-    if (!m_document) {
-        return;
+    const QString projectId = projectIdText();
+    if (!m_savedAsFrom.isEmpty()) {
+        // What the file replaced by Save As was linked to does not count for this project.
+        removeGitHubLink(projectId, m_projectPath);
+        // The copy of a copy that commits nowhere is one too.
+        const std::optional<GitHubLink> source = gitHubLink(projectId, m_savedAsFrom);
+        if (source && source->repository.isEmpty()) {
+            setGitHubLink(projectId, m_projectPath, *source);
+        }
     }
-    QSettings settings;
-    settings.setValue(gitHubSettingsKey(*m_document, "repository"), repository);
-    settings.setValue(gitHubSettingsKey(*m_document, "everySave"), everySave);
+    std::optional<GitHubLink> link = gitHubLink(projectId, m_projectPath);
+    if (!link) {
+        link = gitHubLinkElsewhere(projectId, m_projectPath, m_savedAsFrom);
+        if (!link || (forEverySave && !link->everySave)) {
+            return std::nullopt;
+        }
+        QMessageBox question(this);
+        question.setIcon(QMessageBox::Question);
+        question.setWindowTitle(tr("Save to GitHub"));
+        question.setText(tr("Is %1 the project that is saved to %2 on GitHub, or a copy of it?")
+                             .arg(QFileInfo(m_projectPath).fileName(), link->repository));
+        question.setInformativeText(
+            tr("The same project goes on committing there. A copy commits nowhere until File -> "
+               "Save to GitHub... gives it a repository of its own."));
+        QPushButton* same = question.addButton(tr("The Same Project"), QMessageBox::AcceptRole);
+        QPushButton* copy = question.addButton(tr("A Copy"), QMessageBox::RejectRole);
+        question.setDefaultButton(copy);
+        question.setEscapeButton(copy);
+        question.exec();
+        if (question.clickedButton() != same) {
+            link->repository.clear();
+            link->base.clear();
+        }
+        setGitHubLink(projectId, m_projectPath, *link);
+    }
+    if (link->repository.isEmpty() || (forEverySave && !link->everySave)) {
+        return std::nullopt;
+    }
+    return link;
 }
 
 void MainWindow::saveToGitHub()
@@ -15084,33 +15106,36 @@ void MainWindow::saveToGitHub()
         statusBar()->showMessage(tr("No project loaded"), 2500);
         return;
     }
-    GitHubSaveDialog dialog(gitHubRepository(), gitHubRepositoryName(projectBaseName()),
-                            gitHubEverySave(), m_changeLog, this);
+    const GitHubLink linked = askGitHubLink(false).value_or(GitHubLink{});
+    GitHubSaveDialog dialog(linked.repository, gitHubRepositoryName(projectBaseName()),
+                            linked.everySave, m_changeLog, this);
     if (dialog.exec() != QDialog::Accepted || !m_team->requireSignIn()) {
         return;
     }
     const GitHubSaveDialog::Choice choice = dialog.choice();
-    const auto saveAndCommit = [this, choice](const QString& repository) {
-        setGitHubRepository(repository, choice.everySave);
+    const auto saveAndCommit = [this, choice](const QString& repository, const QByteArray& base) {
         m_commitNextSave = true;
+        m_gitHubTarget = {repository, choice.everySave, base};
         m_gitHubMessage = choice.message;
         if (!saveProject()) {
             statusBar()->showMessage(tr("Not saved, so nothing was committed to GitHub"), 5000);
         }
         m_commitNextSave = false;
+        m_gitHubTarget = {};
         m_gitHubMessage.clear();
     };
     if (!choice.create) {
-        saveAndCommit(choice.repository);
+        saveAndCommit(choice.repository, linked.base);
         return;
     }
     statusBar()->showMessage(tr("Creating the repository %1 on GitHub...").arg(choice.repository));
     m_team->gitHub().createRepository(
         QString(), choice.repository,
         tr("A colorization made with PPUC Colorizing DMD"),
-        [this, saveAndCommit, projectId = m_document->projectId()](QString fullName,
-                                                                     QString error) {
-            if (!m_document || m_document->projectId() != projectId) {
+        [this, saveAndCommit, projectId = projectIdText(),
+         path = m_projectPath](QString fullName, QString error) {
+            // A copy has the same ID: the file has to be the same too.
+            if (!m_document || projectIdText() != projectId || m_projectPath != path) {
                 return;
             }
             if (!error.isEmpty()) {
@@ -15119,7 +15144,8 @@ void MainWindow::saveToGitHub()
                 statusBar()->clearMessage();
                 return;
             }
-            saveAndCommit(fullName);
+            // Based on nothing: the new repository has no version of the project.
+            saveAndCommit(fullName, QByteArray());
         });
 }
 
@@ -15159,10 +15185,11 @@ void MainWindow::commitToGitHub(const QString& repository,
     }
     m_gitHubCommits.add([this, repository, files = std::move(files), message,
                          author = authorName(), seconds = QDateTime::currentSecsSinceEpoch(),
-                         projectId = m_document->projectId()](std::function<void()> finished) {
+                         projectId = projectIdText(),
+                         path = m_projectPath](std::function<void()> finished) {
         statusBar()->showMessage(tr("Committing to %1 on GitHub...").arg(repository));
         m_team->gitHub().currentUser([this, repository, files, message, author, seconds,
-                                      projectId, finished](QString login, QString error) {
+                                      projectId, path, finished](QString login, QString error) {
             if (!error.isEmpty()) {
                 statusBar()->showMessage(tr("Not committed to GitHub: %1").arg(error), 10000);
                 finished();
@@ -15175,8 +15202,10 @@ void MainWindow::commitToGitHub(const QString& repository,
             who.seconds = seconds;
             // Read only now: the commit before this one has set it. Of the project saved,
             // which need not be the one open by now.
-            pushGitHubCommit(repository, files, who, message, gitHubBase(projectId), projectId,
-                             finished);
+            const std::optional<GitHubLink> link = gitHubLink(projectId, path);
+            pushGitHubCommit(repository, files, who, message,
+                             link && link->repository == repository ? link->base : QByteArray(),
+                             projectId, path, finished);
         });
     });
 }
@@ -15184,7 +15213,8 @@ void MainWindow::commitToGitHub(const QString& repository,
 void MainWindow::openFromGitHub(bool restore)
 {
     // Restore: the project's own repository and folder, an earlier version.
-    const QString linked = restore ? gitHubRepository() : QString();
+    const std::optional<GitHubLink> link = restore ? askGitHubLink(false) : std::nullopt;
+    const QString linked = link ? link->repository : QString();
     const QString linkedFolder =
         restore && project::isProjectFolder(m_projectPath.toStdString()) ? m_projectPath
                                                                           : QString();
@@ -15226,6 +15256,13 @@ void MainWindow::openFromGitHub(bool restore)
     const GitHubClient::Commit version = dialog.version();
     const QByteArray newest = dialog.newest();
     const QString folder = dialog.folder();
+    // The project opened commits to the repository from now on, on top of its newest version;
+    // other files of the same project ID keep theirs.
+    const auto linkOpened = [this, repository, newest]() {
+        const std::optional<GitHubLink> before = gitHubLink(projectIdText(), m_projectPath);
+        setGitHubLink(projectIdText(), m_projectPath,
+                      {repository, !before || before->everySave, newest});
+    };
     QSettings settings;
     settings.setValue(QStringLiteral("gitHub/lastOpened"), repository);
     settings.setValue(QStringLiteral("gitHub/folder/") + repository, folder);
@@ -15245,8 +15282,7 @@ void MainWindow::openFromGitHub(bool restore)
         RecentFolders::remember(RecentFolders::kProjects, folder);
         loadProject(folder);
         if (m_document && m_projectPath == folder) {
-            setGitHubRepository(repository, gitHubEverySave());
-            setGitHubBase(m_document->projectId(), newest);
+            linkOpened();
             statusBar()->showMessage(
                 tr("Opened %1: the folder holds this version from GitHub already")
                     .arg(QDir::toNativeSeparators(folder)),
@@ -15271,7 +15307,7 @@ void MainWindow::openFromGitHub(bool restore)
     statusBar()->showMessage(tr("Downloading %1 from GitHub...").arg(repository));
     m_team->gitHub().downloadArchive(
         repository, version.sha,
-        [this, repository, version, newest, folder](QByteArray zip, QString error) {
+        [this, repository, version, newest, folder, linkOpened](QByteArray zip, QString error) {
             statusBar()->clearMessage();
             std::optional<std::map<std::string, std::string>> entries;
             if (error.isEmpty()) {
@@ -15294,9 +15330,7 @@ void MainWindow::openFromGitHub(bool restore)
             if (!m_document || m_projectPath != folder) {
                 return;
             }
-            // The project commits to the repository from now on, on top of its newest version.
-            setGitHubRepository(repository, gitHubEverySave());
-            setGitHubBase(m_document->projectId(), newest);
+            linkOpened();
             if (version.sha != newest) {
                 // An earlier version: the next save makes it the newest.
                 m_document->markUnsaved();
@@ -15330,25 +15364,28 @@ void MainWindow::setFolderGitHubVersion(const QString& folder, const QByteArray&
 
 void MainWindow::checkGitHubVersion()
 {
-    const QString repository = gitHubRepository();
-    if (!m_document || repository.isEmpty() ||
-        gitHubBase(m_document->projectId()).isEmpty() || m_team->gitHub().token().isEmpty()) {
+    const QString projectId = projectIdText();
+    const QString path = m_projectPath;
+    const std::optional<GitHubLink> link = gitHubLink(projectId, path);
+    if (!m_document || !link || link->repository.isEmpty() || link->base.isEmpty() ||
+        m_team->gitHub().token().isEmpty()) {
         return;
     }
-    const document::ComponentId projectId = m_document->projectId();
-    m_team->gitHub().defaultBranch(repository, [this, repository,
-                                                projectId](QString branch, QString error) {
-        if (!error.isEmpty() || !m_document || m_document->projectId() != projectId) {
+    const QString repository = link->repository;
+    m_team->gitHub().defaultBranch(repository, [this, repository, projectId,
+                                                path](QString branch, QString error) {
+        if (!error.isEmpty() || projectIdText() != projectId || m_projectPath != path) {
             return;
         }
         m_team->gitHub().branchHead(
             repository, branch,
-            [this, repository, projectId](QByteArray head, QString error) {
+            [this, repository, projectId, path](QByteArray head, QString error) {
                 // The version it is based on as it is now: Open from GitHub sets it after
                 // the open. A commit from here still being sent is no newer version.
-                if (!error.isEmpty() || head.isEmpty() || !m_document ||
-                    m_document->projectId() != projectId || m_gitHubCommits.busy() ||
-                    head == gitHubBase(projectId).toLower()) {
+                const std::optional<GitHubLink> now = gitHubLink(projectId, path);
+                if (!error.isEmpty() || head.isEmpty() || projectIdText() != projectId ||
+                    m_projectPath != path || m_gitHubCommits.busy() || !now ||
+                    now->repository != repository || head == now->base.toLower()) {
                     return;
                 }
                 QMessageBox* note = new QMessageBox(
@@ -15364,33 +15401,20 @@ void MainWindow::checkGitHubVersion()
     });
 }
 
-QByteArray MainWindow::gitHubBase(const document::ComponentId& projectId)
-{
-    return QSettings()
-        .value(QStringLiteral("gitHub/base/%1").arg(QString::fromStdString(projectId.toString())))
-        .toByteArray();
-}
-
-void MainWindow::setGitHubBase(const document::ComponentId& projectId, const QByteArray& commit)
-{
-    QSettings().setValue(QStringLiteral("gitHub/base/%1")
-                             .arg(QString::fromStdString(projectId.toString())),
-                         commit);
-}
-
 void MainWindow::pushGitHubCommit(const QString& repository,
                                   std::map<QString, QByteArray> files,
                                   const GitAuthor& author,
                                   const QString& message,
                                   const QByteArray& basedOn,
-                                  const document::ComponentId& projectId,
+                                  const QString& projectId,
+                                  const QString& path,
                                   std::function<void()> finished)
 {
     // The files are kept for a second try on top of a newer version.
     auto kept = std::make_shared<std::map<QString, QByteArray>>(std::move(files));
     app::saveToGitHub(
         m_team->gitHub(), repository, *kept, author, message, basedOn,
-        [this, repository, kept, author, message, projectId,
+        [this, repository, kept, author, message, projectId, path,
          finished = std::move(finished)](GitHubSaveResult result) {
             if (result.outdated) {
                 statusBar()->clearMessage();
@@ -15414,7 +15438,7 @@ void MainWindow::pushGitHubCommit(const QString& repository,
                     statusBar()->showMessage(
                         tr("Committing to %1 on GitHub...").arg(repository));
                     pushGitHubCommit(repository, *kept, author, message, result.headHex,
-                                     projectId, finished);
+                                     projectId, path, finished);
                     return;
                 }
                 finished();
@@ -15430,10 +15454,9 @@ void MainWindow::pushGitHubCommit(const QString& repository,
             }
             const QByteArray committed =
                 result.commitHex.isEmpty() ? result.headHex : result.commitHex;
-            setGitHubBase(projectId, committed);
-            if (m_document && m_document->projectId() == projectId &&
-                project::isProjectFolder(m_projectPath.toStdString())) {
-                setFolderGitHubVersion(m_projectPath, committed);
+            setGitHubLinkBase(projectId, path, repository, committed);
+            if (project::isProjectFolder(path.toStdString())) {
+                setFolderGitHubVersion(path, committed);
             }
             statusBar()->showMessage(
                 result.commitHex.isEmpty()

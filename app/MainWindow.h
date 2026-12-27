@@ -42,6 +42,7 @@
 #include "edit/StructureCommand.h"
 #include "edit/UndoHistories.h"
 #include "legacy/LegacyProjectFileReader.h"
+#include "team/GitHubLinks.h"
 #include "team/GitHubSave.h"
 #include "team/GitPush.h"
 #include "team/TeamController.h"
@@ -768,25 +769,23 @@ private:
     void logChange(const QString& step);
     // File -> Save to GitHub...: the dialog, then the save and the commit.
     void saveToGitHub();
-    // The repository the project is saved to on GitHub ("owner/name"), kept on this computer
-    // by the project's ID; empty for none. everySave: every Save commits to it too.
-    [[nodiscard]] QString gitHubRepository() const;
-    [[nodiscard]] bool gitHubEverySave() const;
-    void setGitHubRepository(const QString& repository, bool everySave);
+    // The repository the open project's file is saved to on GitHub (GitHubLinks.h); nothing for
+    // none. When only another file of the same project ID has one, asks whether this one is that
+    // project or a copy, and keeps the answer. forEverySave: only when every Save commits.
+    [[nodiscard]] std::optional<GitHubLink> askGitHubLink(bool forEverySave);
+    [[nodiscard]] QString projectIdText() const;
     // Commits the saved project (its file or folder as it is now) to the repository, with the
     // steps since the last save; after the commits still being sent.
     void commitToGitHub(const QString& repository, const QString& firstLine,
                         const QStringList& steps);
-    // The commit the project was last committed to or opened from (hex), kept with the
-    // repository: a push on top of another one is refused (another computer saved meanwhile).
-    [[nodiscard]] static QByteArray gitHubBase(const document::ComponentId& projectId);
-    static void setGitHubBase(const document::ComponentId& projectId, const QByteArray& commit);
+    // projectId and path: of the project saved, which need not be the one open by then.
     void pushGitHubCommit(const QString& repository,
                           std::map<QString, QByteArray> files,
                           const GitAuthor& author,
                           const QString& message,
                           const QByteArray& basedOn,
-                          const document::ComponentId& projectId,
+                          const QString& projectId,
+                          const QString& path,
                           std::function<void()> finished);
     // File -> Open from GitHub...: a version of a repository as an unpacked project here.
     // restore: File -> Restore an Earlier Version..., the project's own repository and folder.
@@ -1025,8 +1024,11 @@ private:
     edit::UndoHistories m_undoHistories;
     // The steps since the last save (changeLogText()), for Save to GitHub's commit message.
     QStringList m_changeLog;
-    // The next save commits to GitHub even without "every Save" (Save to GitHub...).
+    // The next save links the project to m_gitHubTarget and commits to it (Save to GitHub...).
     bool m_commitNextSave = false;
+    // While Save As writes the project's new file: the file it was saved in before.
+    QString m_savedAsFrom;
+    GitHubLink m_gitHubTarget;
     QString m_gitHubMessage;
     ActionUndoGroups m_actionGroups{m_undoHistories};
     edit::SameFrameFinder m_sameFrameFinder;

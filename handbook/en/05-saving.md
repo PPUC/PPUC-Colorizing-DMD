@@ -158,8 +158,8 @@ Nothing has to be installed besides the editor: it sends the commit to GitHub it
 - The window asks for the repository: `New private repository` creates one in your account
   under the name given (the project's name proposed), `Repository` takes one there already
   (`owner/name` or its address) that you may push to.
-- `Every Save commits to this repository too`: from then on every `Save` (and `Save As...`)
-  also commits the project there. Without it only `Save to GitHub...` commits. Autosaves are
+- `Every Save commits to this repository too`: from then on every `Save` also commits the
+  project there. Without it only `Save to GitHub...` commits. Autosaves are
   never committed.
 - The commit's message is the optional message given, else `Save <name>`, followed by the steps
   since the last save, as Undo names them (`Paint (frame 12)`, the name of a plugin's step):
@@ -169,7 +169,12 @@ Nothing has to be installed besides the editor: it sends the commit to GitHub it
   whether the project is saved as a file or as a folder. Other files of the repository (its
   `README`) stay as they are; a repository without a `.gitignore` gets one that leaves out
   project files (`*.cdmd`). A clone of it is an unpacked project the editor opens.
-- The repository and the choice are kept on this computer for the project; a project file
+- A copy of the project (`Save As...`, `Save Unpacked As...`, or the file copied) does not commit
+  to the project's repository unasked. When it is first saved, the editor asks whether it is
+  `The Same Project`, which goes on committing there, or `A Copy`, which commits nowhere until
+  `Save to GitHub...` gives it a repository of its own. It asks the same once for a project file
+  you moved or renamed, and once for each project an earlier build saved to GitHub.
+- The repository and the choice are kept on this computer for the project file; a project file
   passed to someone else commits nowhere. On another computer, `Open from GitHub...` (below)
   links the project to its repository again.
 - The project is always saved first; when the commit fails (no network, no access to the
