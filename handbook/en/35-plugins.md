@@ -41,7 +41,8 @@ by one of the same id in your folder.
   backgrounds. Undo steps made before it on the frames it changed are no longer available.
 - A plugin that proposes new pictures (an upscaler, for example) shows them in a review window:
   the list on the left names each frame, background or sprite with its plane, checked at first;
-  beside it is the picture now and the proposed one. `Mark the pixels the proposal leaves as
+  beside it is the picture now and the proposed one. A picture the plugin proposes in several
+  parts is one entry and is applied as a whole. `Mark the pixels the proposal leaves as
   they are` tints the pixels the plugin does not write (where a frame shows its background, for
   example). `Apply` writes the checked pictures as one step of the history; a frame, background
   or sprite without HD gets it first, as `Create HD` makes it. `Discard` writes nothing. The

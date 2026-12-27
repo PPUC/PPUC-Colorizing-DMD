@@ -45,9 +45,10 @@ n'est pas remplacé par un plugin de même identifiant dans votre dossier.
   d'annulation faites avant elle sur les frames qu'elle a modifiées ne sont plus disponibles.
 - Un plugin qui propose de nouvelles images (un agrandisseur, par exemple) les montre dans une
   fenêtre de revue : la liste de gauche nomme chaque frame, arrière-plan ou sprite avec son plan,
-  cochés au départ ; à côté se trouvent l'image actuelle et l'image proposée. `Marquer les pixels
-  que la proposition laisse tels quels` teinte les pixels que le plugin n'écrit pas (là où une
-  frame montre son arrière-plan, par exemple). `Appliquer` écrit les images cochées en une seule
+  cochés au départ ; à côté se trouvent l'image actuelle et l'image proposée. Une image que le
+  plugin propose en plusieurs parties est une seule entrée et s'applique en entier. `Marquer les
+  pixels que la proposition laisse tels quels` teinte les pixels que le plugin n'écrit pas (là où
+  une frame montre son arrière-plan, par exemple). `Appliquer` écrit les images cochées en une seule
   étape de l'historique ; une frame, un arrière-plan ou un sprite sans HD la reçoit d'abord, comme
   `Créer HD` la crée. `Abandonner` n'écrit rien. La fenêtre ne bloque pas l'éditeur, on peut donc
   regarder les frames entre-temps ; mais dès que le projet change, la proposition est obsolète et

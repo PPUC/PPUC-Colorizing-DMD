@@ -562,7 +562,10 @@ typedef struct ColorizingDMDEditorAPI
    // Proposes new pictures: the window shows each beside the picture it replaces, and the
    // author picks which to apply. The editor applies them as one edit batch under undoName
    // (one Undo). The pictures are checked and copied at the call. If the project changes
-   // while the window is open, nothing can be applied any more.
+   // while the window is open, nothing can be applied any more. Entries for the same picture
+   // on the same plane are parts of it: the window shows them as one picture, picked as a
+   // whole, with the first label given; they are written in their order, and each of them
+   // counts in `applied`.
    int(MSGPIAPI* ReviewPictures)(uint32_t endpointId, const char* title, const char* undoName,
                                  const ColorizingDMDPicture* pictures, uint32_t count,
                                  cdmdpi_review_callback callback, void* userData);

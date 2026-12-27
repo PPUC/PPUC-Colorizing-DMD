@@ -1298,7 +1298,8 @@ table as a plugin does.
 v3 (2026-11-04, for the SeedVR upscaler plugin): pictures (background masks, background and
 sprite pictures and shapes, a frame's sprites, the current background and sprite) and
 SetFramePicture/SetBackgroundPicture/SetSpritePicture (`edit::setPicture`, which creates HD as
-Create HD does); ReviewPictures (`dialogs/PictureReviewDialog`, not modal, outdated by any
+Create HD does); ReviewPictures (`dialogs/PictureReviewDialog`, entries for the same picture and
+plane shown and picked as one, not modal, outdated by any
 revision change, applied by `EditorPlugins::applyReview` as one `EditBatchCommand`) and
 EditSettings (`dialogs/PluginSettingsDialog`). A plugin's windows close without a callback when
 it unloads. The plugin lives in `../ColorizingDMD-SeedVR` (local).

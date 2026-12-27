@@ -12,6 +12,9 @@
 
 #include <algorithm>
 #include <exception>
+#include <map>
+#include <string>
+#include <tuple>
 #include <utility>
 
 #include "FramePictureView.h"
@@ -116,24 +119,49 @@ PictureReviewDialog::PictureReviewDialog(const document::ProjectDocument& docume
     setWindowTitle(title.isEmpty() ? tr("Review pictures") : title);
 
     m_list = new QListWidget(this);
-    for (const vpx::ProposedPicture& proposed : m_pictures) {
-        Entry entry;
-        entry.size = edit::checkPictureEdit(document, proposed.picture);
-        entry.before = currentPicture(document, proposed.picture, entry.size);
-        entry.after = entry.before;
+    std::map<std::tuple<edit::PictureKind, std::size_t, Resolution>, std::size_t> entryOfPicture;
+    // The first label the plugin gave a picture; empty without one.
+    std::vector<std::string> labels;
+    for (std::size_t position = 0; position < m_pictures.size(); ++position) {
+        const vpx::ProposedPicture& proposed = m_pictures[position];
+        const edit::PictureEdit& picture = proposed.picture;
+        const render::Size size = edit::checkPictureEdit(document, picture);
+        const auto [found, isNew] = entryOfPicture.try_emplace(
+            std::tuple(picture.kind, picture.index, picture.plane),
+            m_entries.size());
+        if (isNew) {
+            Entry entry;
+            entry.first = position;
+            entry.size = size;
+            entry.before = currentPicture(document, picture, size);
+            entry.after = entry.before;
+            entry.written.assign(entry.after.size(), 0);
+            m_entries.push_back(std::move(entry));
+            labels.emplace_back();
+        }
+        m_entryOf.push_back(found->second);
+        // Parts are laid over each other in their order, as applying them does.
+        Entry& entry = m_entries[found->second];
         for (std::size_t index = 0; index < entry.after.size(); ++index) {
-            if (proposed.picture.write.empty() || proposed.picture.write[index] != 0) {
-                entry.after[index] = proposed.picture.pixels[index];
+            if (picture.write.empty() || picture.write[index] != 0) {
+                entry.after[index] = picture.pixels[index];
+                entry.written[index] = 1;
             }
+        }
+        if (labels[found->second].empty()) {
+            labels[found->second] = proposed.label;
+        }
+    }
+    for (std::size_t row = 0; row < m_entries.size(); ++row) {
+        Entry& entry = m_entries[row];
+        for (std::size_t index = 0; index < entry.after.size(); ++index) {
             if (entry.after[index] != entry.before[index]) {
                 ++entry.changed;
             }
         }
-        m_entries.push_back(std::move(entry));
-
         auto* item = new QListWidgetItem(
-            proposed.label.empty() ? defaultLabel(document, proposed.picture)
-                                   : QString::fromStdString(proposed.label),
+            labels[row].empty() ? defaultLabel(document, m_pictures[entry.first].picture)
+                                : QString::fromStdString(labels[row]),
             m_list);
         item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
         item->setCheckState(Qt::Checked);
@@ -216,37 +244,56 @@ const std::vector<vpx::ProposedPicture>& PictureReviewDialog::pictures() const
 std::vector<std::size_t> PictureReviewDialog::chosen() const
 {
     std::vector<std::size_t> result;
-    for (int row = 0; row < m_list->count(); ++row) {
-        if (m_list->item(row)->checkState() == Qt::Checked) {
-            result.push_back(static_cast<std::size_t>(row));
+    for (std::size_t position = 0; position < m_entryOf.size(); ++position) {
+        if (m_list->item(static_cast<int>(m_entryOf[position]))->checkState() == Qt::Checked) {
+            result.push_back(position);
         }
     }
     return result;
 }
 
+std::size_t PictureReviewDialog::checkedEntries() const
+{
+    std::size_t count = 0;
+    for (int row = 0; row < m_list->count(); ++row) {
+        if (m_list->item(row)->checkState() == Qt::Checked) {
+            ++count;
+        }
+    }
+    return count;
+}
+
 void PictureReviewDialog::setChecked(std::size_t picture, bool checked)
 {
-    if (picture < static_cast<std::size_t>(m_list->count())) {
-        m_list->item(static_cast<int>(picture))
+    if (picture < m_entryOf.size()) {
+        m_list->item(static_cast<int>(m_entryOf[picture]))
             ->setCheckState(checked ? Qt::Checked : Qt::Unchecked);
     }
 }
 
 std::size_t PictureReviewDialog::current() const
 {
-    return m_list->currentRow() < 0 ? 0 : static_cast<std::size_t>(m_list->currentRow());
+    return m_list->currentRow() < 0
+               ? 0
+               : m_entries[static_cast<std::size_t>(m_list->currentRow())].first;
 }
 
 void PictureReviewDialog::setCurrent(std::size_t picture)
 {
-    if (picture < static_cast<std::size_t>(m_list->count())) {
-        m_list->setCurrentRow(static_cast<int>(picture));
+    if (picture < m_entryOf.size()) {
+        m_list->setCurrentRow(static_cast<int>(m_entryOf[picture]));
     }
 }
 
 std::size_t PictureReviewDialog::changedPixels() const
 {
-    return m_entries.empty() ? 0 : m_entries[current()].changed;
+    return m_entries.empty() ? 0 : m_entries[m_entryOf[current()]].changed;
+}
+
+const std::vector<uint16_t>& PictureReviewDialog::proposedPixels() const
+{
+    static const std::vector<uint16_t> kNone;
+    return m_entries.empty() ? kNone : m_entries[m_entryOf[current()]].after;
 }
 
 void PictureReviewDialog::setOutdated(const QString& reason)
@@ -294,7 +341,7 @@ void PictureReviewDialog::showPicture()
         m_details->clear();
         return;
     }
-    const Entry& entry = m_entries[current()];
+    const Entry& entry = m_entries[m_entryOf[current()]];
     m_before->setFrame(entry.size, [this, &entry](int scale) {
         return render(entry, false, scale);
     });
@@ -307,9 +354,7 @@ void PictureReviewDialog::showPicture()
 QImage PictureReviewDialog::render(const Entry& entry, bool proposed, int pixelScale) const
 {
     QImage image = pictureImage(entry.size, proposed ? entry.after : entry.before, pixelScale);
-    const edit::PictureEdit& picture = m_pictures[static_cast<std::size_t>(
-        &entry - m_entries.data())].picture;
-    if (!proposed || !m_markSkipped->isChecked() || picture.write.empty()) {
+    if (!proposed || !m_markSkipped->isChecked()) {
         return image;
     }
     // The pixels it does not write, tinted.
@@ -320,7 +365,7 @@ QImage PictureReviewDialog::render(const Entry& entry, bool proposed, int pixelS
             const std::size_t index =
                 static_cast<std::size_t>(y / scale) * static_cast<std::size_t>(entry.size.width) +
                 static_cast<std::size_t>(x / scale);
-            if (picture.write[index] == 0) {
+            if (entry.written[index] == 0) {
                 const QRgb color = line[x];
                 line[x] = qRgb((qRed(color) + 255) / 2, (qGreen(color) + 200) / 2,
                                qBlue(color) / 2);
@@ -332,7 +377,7 @@ QImage PictureReviewDialog::render(const Entry& entry, bool proposed, int pixelS
 
 void PictureReviewDialog::updateApply()
 {
-    const std::size_t count = chosen().size();
+    const std::size_t count = checkedEntries();
     m_apply->setText(count > 0
                          ? tr("Apply %n Picture(s)", nullptr, static_cast<int>(count))
                          : tr("Apply"));

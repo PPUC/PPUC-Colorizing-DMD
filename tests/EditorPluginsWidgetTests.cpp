@@ -17,6 +17,7 @@
 #include <QGridLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QMenu>
 #include <QMessageBox>
 #include <QProcess>
@@ -495,6 +496,62 @@ void testPictures()
         expect(answers.reviews == 2 && answers.applied == 0 && !plugins.reviewWindow(""),
                "Discard tells the plugin that nothing was applied");
 
+        // Parts of one picture: one entry, shown whole and applied as shown. The SD picture of
+        // the same frame between them is another one.
+        histories.undo(edit::structureHistoryKey(), document);
+        std::vector<std::vector<uint16_t>> partPixels(4, std::vector<uint16_t>(256 * 64, 0xffff));
+        std::vector<std::vector<uint8_t>> partWrites(4, std::vector<uint8_t>(256 * 64, 0));
+        std::vector<uint16_t> whole(256 * 64);
+        for (std::size_t index = 0; index < whole.size(); ++index) {
+            whole[index] = static_cast<uint16_t>(index * 3 + 1);
+            const std::size_t part = (index % 256 < 128 ? 0 : 1) + (index / 256 < 32 ? 0 : 2);
+            partPixels[part][index] = whole[index];
+            partWrites[part][index] = 1;
+        }
+        // An overlap: the later part counts.
+        partWrites[0][200] = 1;
+        ColorizingDMDPicture parts[5] = {
+            {CDMDPI_PICTURE_FRAME, 4, 1, partPixels[0].data(), partWrites[0].data(), 256 * 64, ""},
+            {CDMDPI_PICTURE_FRAME, 4, 0, sdPicture.data(), nullptr, 128 * 32, nullptr},
+            {CDMDPI_PICTURE_FRAME, 4, 1, partPixels[1].data(), partWrites[1].data(), 256 * 64,
+             "Whole"},
+            {CDMDPI_PICTURE_FRAME, 4, 1, partPixels[2].data(), partWrites[2].data(), 256 * 64,
+             "Part"},
+            {CDMDPI_PICTURE_FRAME, 4, 1, partPixels[3].data(), partWrites[3].data(), 256 * 64,
+             nullptr},
+        };
+        const std::size_t before = recorded.size();
+        expect(api->ReviewPictures(plugin, "Parts", "Parts", parts, 5, &onReviewed, &answers) == 1,
+               "a picture in parts");
+        review = plugins.reviewWindow("");
+        auto* list = review ? review->findChild<QListWidget*>() : nullptr;
+        expect(list && review->entryCount() == 2 && list->count() == 2 &&
+                   list->item(0)->text() == "Whole" && review->chosen().size() == 5,
+               "is one entry with the first label, beside the SD picture");
+        expect(review->proposedPixels() == whole, "that shows all parts");
+        review->setChecked(3, false);
+        expect(review->chosen() == std::vector<std::size_t>{1},
+               "unchecking a part unchecks the picture");
+        review->setChecked(0, true);
+        review->setChecked(1, false);
+        review->setCurrent(1);
+        expect(review->current() == 1 && review->proposedPixels() == sdPicture,
+               "the SD picture is shown on its own");
+        review->setCurrent(4);
+        expect(review->current() == 0 && review->chosen() ==
+                   std::vector<std::size_t>({0, 2, 3, 4}),
+               "the parts are chosen together");
+        plugins.applyReview("");
+        bool asShown = document.hasHdFrame(4);
+        for (std::size_t index = 0; asShown && index < whole.size(); ++index) {
+            asShown = document.colorizedPixel(4, render::Resolution::Hd,
+                                              static_cast<int>(index % 256),
+                                              static_cast<int>(index / 256)) == whole[index];
+        }
+        expect(asShown && recorded.size() == before + 1 && answers.reviews == 3 &&
+                   answers.applied == 4,
+               "Apply writes the picture as it was shown, in one step");
+
         // The settings form.
         const ColorizingDMDSettingField fields[] = {
             {"url", "Service", CDMDPI_FIELD_TEXT, "http://127.0.0.1:8976", nullptr, "Where"},
@@ -582,7 +639,7 @@ void testPictures()
                                    &answers) == 1,
                "a window left open");
     }
-    expect(answers.reviews == 2, "is closed without calling back into a plugin that is gone");
+    expect(answers.reviews == 3, "is closed without calling back into a plugin that is gone");
 }
 
 // What a plugin with a live form sees: the fields the author changed, and how the form closed.

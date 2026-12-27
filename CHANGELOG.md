@@ -5,6 +5,8 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- Plugins: a picture a plugin proposes in several parts is one entry of the review window, shown
+  and applied as a whole.
 - `Save to GitHub`: a project made as a copy of another one (`Save As...`, or its file copied) no
   longer commits to the other project's repository. The first save of the copy asks whether it is
   the same project or a copy; projects saved to GitHub before are asked about once.
