@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <filesystem>
 #include <iostream>
 #include <memory>
 #include <stdexcept>
@@ -16,6 +17,8 @@
 #include "edit/FrameSettingsCopy.h"
 #include "edit/StructureCommand.h"
 #include "edit/UndoHistories.h"
+#include "platform/Utf8Path.h"
+#include "project/ProjectFile.h"
 
 namespace {
 
@@ -465,6 +468,183 @@ void testPictures()
     expect(refused, "a sprite that does not exist is refused");
 }
 
+std::vector<uint8_t> maskPixels(const ProjectDocument& document, std::size_t frame,
+                                Resolution plane)
+{
+    const document::FrameBackgroundData& data = *document.backgroundData(frame);
+    return (plane == Resolution::Hd ? data.maskHd : data.maskSd).pixels.toVector();
+}
+
+template <typename Exception, typename Call>
+bool refuses(Call&& call)
+{
+    try {
+        static_cast<void>(call());
+    } catch (const Exception&) {
+        return true;
+    }
+    return false;
+}
+
+// A new background, given to frames with a mask of their own, in one batch.
+void testBackgrounds()
+{
+    ProjectDocument document =
+        ProjectDocument::fromSnapshot(fixtures::makeFullProject(render::PlaneLayout::Ordinary));
+    const render::Size sd = document.geometry().planeSize(Resolution::Sd);
+    const render::Size hd = document.geometry().planeSize(Resolution::Hd);
+    const std::vector<uint16_t> picture = patternPicture(sd);
+    const std::size_t count = document.backgroundCount();
+    // Frame 1 has HD and background 2, frame 4 background 0 and no HD, frame 2 no background
+    // data at all.
+    expect(document.hasHdFrame(1) && !document.hasHdFrame(4) && !document.hasHdFrame(2) &&
+               !document.backgroundData(2),
+           "the fixture's frames for the backgrounds");
+    const std::vector<uint8_t> mask1 = maskPixels(document, 1, Resolution::Sd);
+    const std::vector<uint8_t> mask1Hd = maskPixels(document, 1, Resolution::Hd);
+    const std::vector<uint8_t> mask4 = maskPixels(document, 4, Resolution::Sd);
+
+    // A mask per frame: all but the pixels of its own column.
+    const auto maskOf = [](render::Size size, int column) {
+        std::vector<uint8_t> mask(static_cast<std::size_t>(size.width) *
+                                      static_cast<std::size_t>(size.height),
+                                  1);
+        for (int y = 0; y < size.height; ++y) {
+            mask[static_cast<std::size_t>(y * size.width + column)] = 0;
+        }
+        return mask;
+    };
+    edit::EditBatch batch("Background");
+    std::unique_ptr<edit::StructureCommand> added = edit::addBackground(document, picture, {});
+    expect(added->recordIndices() == std::vector<std::size_t>{count} &&
+               document.backgroundCount() == count + 1 &&
+               document.backgroundFrame(count, Resolution::Sd).pixels.toVector() == picture &&
+               !document.background(count).colorizedHd,
+           "the background is appended, without HD");
+    batch.add(std::move(added));
+    const std::vector<std::size_t> frames{1, 2, 4};
+    for (std::size_t frame : frames) {
+        batch.add(edit::setBackgroundMask(document, frame, Resolution::Sd,
+                                          maskOf(sd, static_cast<int>(frame))));
+        batch.add(edit::setFrameBackground(document, frame, static_cast<uint16_t>(count)));
+    }
+    batch.add(edit::setBackgroundMask(document, 1, Resolution::Hd, maskOf(hd, 77)));
+    expect(!edit::setBackgroundMask(document, 1, Resolution::Hd, maskOf(hd, 77)),
+           "the same mask again changes nothing");
+    batch.add(edit::createFramesHd(document, frames, document::UpscaleFilter::Scale2x, true,
+                                   true));
+
+    const auto expectMade = [&](const ProjectDocument& made, const std::string& when) {
+        for (std::size_t frame : frames) {
+            const std::vector<uint8_t> mask = maskOf(sd, static_cast<int>(frame));
+            expect(made.backgroundId(frame) == count &&
+                       maskPixels(made, frame, Resolution::Sd) == mask,
+                   when + ", frame " + std::to_string(frame) + " has the background and its mask");
+            const std::vector<uint8_t> maskHd = maskPixels(made, frame, Resolution::Hd);
+            if (frame == 1) {
+                expect(maskHd == maskOf(hd, 77), when + ", the frame with HD has its own HD mask");
+                continue;
+            }
+            bool doubled = true;
+            for (int y = 0; y < hd.height; ++y) {
+                for (int x = 0; x < hd.width; ++x) {
+                    doubled = doubled && maskHd[static_cast<std::size_t>(y * hd.width + x)] ==
+                                             mask[static_cast<std::size_t>(y / 2 * sd.width +
+                                                                           x / 2)];
+                }
+            }
+            expect(made.hasHdFrame(frame) && doubled, when + ", Create HD doubled the mask");
+        }
+        expect(made.backgroundCount() == count + 1 &&
+                   made.backgroundFrame(count, Resolution::Sd).pixels.toVector() == picture &&
+                   made.background(count).colorizedHd,
+               when + ", the background has its picture, and HD from Create HD");
+    };
+    expectMade(document, "made");
+
+    // Saved and loaded again.
+    const std::filesystem::path path =
+        std::filesystem::temp_directory_path() / "colorizing-edit-batch-backgrounds.cdmd";
+    const std::string file = platform::utf8FromPath(path);
+    expect(project::saveProjectFile(file, document.toSnapshot(), {"test"}).ok, "saved");
+    legacy::LegacyLoadResult loaded = project::loadProjectFile(file);
+    std::filesystem::remove(path);
+    expect(loaded.ok, "and loaded");
+    expectMade(ProjectDocument::fromSnapshot(std::move(loaded.snapshot)), "loaded");
+
+    edit::UndoHistories histories;
+    histories.push(edit::structureHistoryKey(), batch.finish());
+    expect(histories.undo(edit::structureHistoryKey(), document) &&
+               document.backgroundCount() == count && document.backgroundId(1) == 2 &&
+               document.backgroundId(4) == 0 && !document.backgroundData(2) &&
+               !document.hasHdFrame(2) && !document.hasHdFrame(4) &&
+               maskPixels(document, 1, Resolution::Sd) == mask1 &&
+               maskPixels(document, 1, Resolution::Hd) == mask1Hd &&
+               maskPixels(document, 4, Resolution::Sd) == mask4,
+           "one undo takes it all back");
+    expect(histories.redo(edit::structureHistoryKey(), document) != nullptr, "one redo");
+    expectMade(document, "redone");
+    histories.undo(edit::structureHistoryKey(), document);
+
+    // What is refused, changing nothing.
+    const uint64_t revision = document.revision();
+    expect(refuses<std::logic_error>([&]() {
+               return edit::setBackgroundMask(document, 4, Resolution::Hd, maskOf(hd, 0));
+           }) &&
+               refuses<std::invalid_argument>([&]() {
+                   return edit::setBackgroundMask(document, 4, Resolution::Sd, maskOf(hd, 0));
+               }) &&
+               refuses<std::out_of_range>([&]() {
+                   return edit::setBackgroundMask(document, document.frameCount(), Resolution::Sd,
+                                                  maskOf(sd, 0));
+               }),
+           "an HD mask without HD, a mask of another size, a frame that does not exist");
+    expect(refuses<std::invalid_argument>(
+               [&]() { return edit::addBackground(document, {}, {}); }) &&
+               refuses<std::invalid_argument>([&]() {
+                   return edit::addBackground(document, picture, picture);
+               }) &&
+               document.revision() == revision,
+           "a background without a picture, or with an HD picture of another size");
+    const std::vector<uint16_t> pictureHd = patternPicture(hd);
+    std::unique_ptr<edit::StructureCommand> both =
+        edit::addBackground(document, picture, pictureHd);
+    expect(document.backgroundFrame(count, Resolution::Hd).pixels.toVector() == pictureHd,
+           "a background with an HD picture");
+    both->revert(document);
+
+    // The projects of one plane take the picture and the mask of that plane only.
+    ProjectDocument hdOnly = ProjectDocument::fromSnapshot(
+        fixtures::makeFullProject(render::PlaneLayout::NativeExtra));
+    expect(refuses<std::invalid_argument>([&]() {
+               return edit::addBackground(hdOnly, picture, pictureHd);
+           }) &&
+               refuses<std::logic_error>([&]() {
+                   return edit::setBackgroundMask(hdOnly, 1, Resolution::Sd, maskOf(sd, 0));
+               }),
+           "a 256x64 project has no SD picture or mask");
+    std::unique_ptr<edit::StructureCommand> native = edit::addBackground(hdOnly, {}, pictureHd);
+    std::unique_ptr<edit::EditCommand> nativeMask =
+        edit::setBackgroundMask(hdOnly, 1, Resolution::Hd, maskOf(hd, 9));
+    expect(native && nativeMask &&
+               hdOnly.backgroundFrame(native->recordIndices().front(), Resolution::Hd)
+                       .pixels.toVector() == pictureHd &&
+               maskPixels(hdOnly, 1, Resolution::Hd) == maskOf(hd, 9),
+           "but those of its own plane");
+    ProjectDocument original = ProjectDocument::fromSnapshot(
+        fixtures::makeFullProject(render::PlaneLayout::NativeOriginal));
+    const render::Size rom = original.geometry().planeSize(Resolution::Sd);
+    expect(refuses<std::invalid_argument>([&]() {
+               return edit::addBackground(original, patternPicture(rom), pictureHd);
+           }) &&
+               edit::addBackground(original, patternPicture(rom), {}) &&
+               !original.backgroundData(2) &&
+               edit::setBackgroundMask(original, 2, Resolution::Sd, maskOf(rom, 3)) &&
+               maskPixels(original, 2, Resolution::Sd) == maskOf(rom, 3) &&
+               maskPixels(original, 2, Resolution::Hd).empty(),
+           "a 192x64 project has no HD picture or mask");
+}
+
 }  // namespace
 
 // Edit -> Duplicate Frame (issue #69): a copy right behind the frame, with the parts of its
@@ -587,5 +767,6 @@ void runEditBatchTests()
     testAddFrameLike();
     testCreateFramesHd();
     testPictures();
+    testBackgrounds();
     testDuplicateFrame();
 }

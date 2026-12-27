@@ -132,6 +132,32 @@ std::vector<RecordReference> BackgroundHdRemoveCommand::recordReferences() const
     return {{RecordKind::Background, m_backgroundIndex}};
 }
 
+BackgroundDataCreateCommand::BackgroundDataCreateCommand(std::size_t frameIndex)
+    : m_frameIndex(frameIndex)
+{
+}
+
+void BackgroundDataCreateCommand::apply(document::ProjectDocument& document) const
+{
+    document.createBackgroundData(m_frameIndex);
+}
+
+void BackgroundDataCreateCommand::revert(document::ProjectDocument& document) const
+{
+    document.removeBackgroundData(m_frameIndex);
+}
+
+EditTarget BackgroundDataCreateCommand::target() const
+{
+    return EditTarget{
+        EditKind::BackgroundMask, m_frameIndex, render::Resolution::Sd, {m_frameIndex}};
+}
+
+std::vector<RecordReference> BackgroundDataCreateCommand::recordReferences() const
+{
+    return {{RecordKind::Frame, m_frameIndex}};
+}
+
 MaskEditCommand::MaskEditCommand(EditKind kind,
                                  std::size_t index,
                                  render::Resolution resolution,

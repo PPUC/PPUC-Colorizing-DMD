@@ -121,6 +121,14 @@ enum class SpriteNameCheck {
 [[nodiscard]] std::unique_ptr<StructureCommand> addBackgroundFromFrame(
     document::ProjectDocument& document,
     std::size_t frameIndex);
+// Appends a background of the pictures given (RGB565, the plane's size, row-major). The picture
+// on the original's plane is needed; an ordinary project also takes an HD picture or none
+// (empty). The plane a project does not edit takes no picture: the SD plane of a 256x64 project,
+// the HD plane of a 192x64 one. Throws std::invalid_argument for other pictures.
+[[nodiscard]] std::unique_ptr<StructureCommand> addBackground(
+    document::ProjectDocument& document,
+    const std::vector<uint16_t>& sdPixels,
+    const std::vector<uint16_t>& hdPixels);
 [[nodiscard]] std::unique_ptr<StructureCommand> deleteBackground(
     document::ProjectDocument& document,
     std::size_t backgroundIndex);

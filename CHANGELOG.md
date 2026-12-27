@@ -5,6 +5,8 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- Editor API version 18 for plugins: add a background (`AddBackground`) and set a frame's
+  background mask (`SetBackgroundMask`), SD and HD apart.
 - Plugins: a picture a plugin proposes in several parts is one entry of the review window, shown
   and applied as a whole.
 - `Save to GitHub`: a project made as a copy of another one (`Save As...`, or its file copied) no

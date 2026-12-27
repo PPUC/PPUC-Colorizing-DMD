@@ -89,6 +89,14 @@ private:
 [[nodiscard]] std::unique_ptr<EditCommand> setFrameBackground(document::ProjectDocument& document,
                                                               std::size_t frameIndex,
                                                               uint16_t backgroundId);
+// The frame's background mask on the plane: the background shows through where `shown` (the
+// plane's size, row-major) is not 0. A frame without background data gets it, with no
+// background. Throws std::logic_error for a plane the project does not edit, and for the HD
+// plane of a frame without HD, whose mask Create HD makes.
+[[nodiscard]] std::unique_ptr<EditCommand> setBackgroundMask(document::ProjectDocument& document,
+                                                             std::size_t frameIndex,
+                                                             render::Resolution plane,
+                                                             const std::vector<uint8_t>& shown);
 // Removes every color rotation of the frame, on both planes.
 [[nodiscard]] std::unique_ptr<EditCommand> clearColorRotations(
     document::ProjectDocument& document,

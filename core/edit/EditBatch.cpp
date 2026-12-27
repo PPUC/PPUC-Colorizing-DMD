@@ -378,6 +378,53 @@ std::unique_ptr<EditCommand> setFrameBackground(ProjectDocument& document,
                    document);
 }
 
+std::unique_ptr<EditCommand> setBackgroundMask(ProjectDocument& document,
+                                               std::size_t frameIndex,
+                                               Resolution plane,
+                                               const std::vector<uint8_t>& shown)
+{
+    checkFrame(document, frameIndex);
+    if (!document.geometry().isEditable(plane)) {
+        throw std::logic_error("the project does not edit this plane");
+    }
+    const render::Size size = document.geometry().planeSize(plane);
+    if (shown.size() !=
+        static_cast<std::size_t>(size.width) * static_cast<std::size_t>(size.height)) {
+        throw std::invalid_argument("the background mask has not the size of the plane");
+    }
+    if (plane == Resolution::Hd && !document.hasHdFrame(frameIndex)) {
+        throw std::logic_error("the frame has no HD");
+    }
+    const bool hasData = document.backgroundData(frameIndex).has_value();
+    std::vector<MaskPixelChange> changes;
+    for (int y = 0; y < size.height; ++y) {
+        for (int x = 0; x < size.width; ++x) {
+            const uint8_t before =
+                hasData ? document.backgroundMaskPixel(frameIndex, plane, x, y) : uint8_t{0};
+            const bool shows = shown[static_cast<std::size_t>(y) *
+                                         static_cast<std::size_t>(size.width) +
+                                     static_cast<std::size_t>(x)] != 0;
+            if ((before != 0) != shows) {
+                changes.push_back(
+                    MaskPixelChange{x, y, before, static_cast<uint8_t>(shows ? 1 : 0)});
+            }
+        }
+    }
+    if (changes.empty()) {
+        return nullptr;
+    }
+    std::vector<std::unique_ptr<EditCommand>> commands;
+    if (!hasData) {
+        commands.push_back(
+            applied(std::make_unique<BackgroundDataCreateCommand>(frameIndex), document));
+    }
+    commands.push_back(applied(std::make_unique<MaskEditCommand>(EditKind::BackgroundMask,
+                                                                 frameIndex, plane,
+                                                                 std::move(changes)),
+                               document));
+    return groupCommands(std::move(commands));
+}
+
 std::unique_ptr<EditCommand> clearColorRotations(ProjectDocument& document,
                                                  std::size_t frameIndex)
 {

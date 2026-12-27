@@ -1,6 +1,7 @@
 // license:GPLv3+
 //
-// ColorizingDMD editor API for plugins, version 17 (version 16 without the settings tab,
+// ColorizingDMD editor API for plugins, version 18 (version 17 without new backgrounds and
+// background masks, version 16 without the settings tab either,
 // version 15 without the release terms either, version 14 without sprites, palettes, color
 // sets, color rotations, triggers, DOF events, speaker lights, brightness and pasted frames
 // either, version 13 without CDMDPI_SCENE_START_WITH_NEXT_FRAME either, version 12 without
@@ -954,5 +955,26 @@ typedef struct ColorizingDMDEditorAPI
                                  const ColorizingDMDSettingField* fields, uint32_t count,
                                  cdmdpi_action_callback saved,
                                  cdmdpi_form_changed_callback pressed, void* userData);
+
+   // ---- New backgrounds and background masks (version 18) --------------------------------------
+   // Changes of an edit batch, as those of version 2.
+   //
+   // Adds a background behind the others and returns its index, which later calls of the batch
+   // can use; CDMDPI_NONE when it is refused. The pictures are RGB565, row-major, of the sizes
+   // GetBackgroundPicture gives. The SD picture is needed; hdPixels null (hdCount 0): the
+   // background has no HD, which SetBackgroundPicture or CreateFrameHd can give it later. In a
+   // project of 256x64 originals, which has the HD plane only, the HD picture is needed and
+   // sdPixels is null; one without an HD plane (hdWidth 0) takes no HD picture. Refused for a
+   // picture of another size and in a project with 255 backgrounds.
+   uint32_t(MSGPIAPI* AddBackground)(uint32_t endpointId, const uint16_t* sdPixels,
+                                     uint32_t sdCount, const uint16_t* hdPixels,
+                                     uint32_t hdCount);
+   // The frame's background mask on the plane, as GetBackgroundMask gives it: the background
+   // shows through where the pixel is not 0 and the original is shade 0 there. SD and HD have
+   // masks of their own; CreateFrameHd with CDMDPI_HD_BACKGROUND_MASK doubles the SD one. A
+   // frame without background data gets it: give such a frame its mask before its background.
+   // Refused for a count other than the plane's size and for the HD plane of a frame without HD.
+   int(MSGPIAPI* SetBackgroundMask)(uint32_t endpointId, uint32_t frame, int hd,
+                                    const uint8_t* pixels, uint32_t count);
 
 } ColorizingDMDEditorAPI;

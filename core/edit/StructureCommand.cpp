@@ -436,6 +436,43 @@ std::unique_ptr<StructureCommand> addBackgroundFromFrame(document::ProjectDocume
     return std::make_unique<BackgroundCommand>(backgroundIndex, true);
 }
 
+std::unique_ptr<StructureCommand> addBackground(document::ProjectDocument& document,
+                                                const std::vector<uint16_t>& sdPixels,
+                                                const std::vector<uint16_t>& hdPixels)
+{
+    const auto picture = [&document](render::Resolution plane,
+                                     const std::vector<uint16_t>& pixels) {
+        document::Rgb565Frame frame;
+        frame.size = document.geometry().planeSize(plane);
+        if (pixels.size() != static_cast<std::size_t>(frame.size.width) *
+                                 static_cast<std::size_t>(frame.size.height)) {
+            throw std::invalid_argument("the picture has not the size of the plane");
+        }
+        frame.pixels = document::CompactArray<uint16_t>(pixels);
+        return frame;
+    };
+    document::BackgroundRecord background;
+    if (document.rendersHdPlaneOnly()) {
+        if (!sdPixels.empty()) {
+            throw std::invalid_argument("the project does not edit this plane");
+        }
+        // The stored SD picture is never shown.
+        background.colorizedSd = document::makeRgb565Frame(
+            document.geometry().planeSize(render::Resolution::Sd));
+        background.colorizedHd = picture(render::Resolution::Hd, hdPixels);
+    } else {
+        background.colorizedSd = picture(render::Resolution::Sd, sdPixels);
+        if (!hdPixels.empty()) {
+            if (document.editsOriginalPlaneOnly()) {
+                throw std::invalid_argument("the project does not edit this plane");
+            }
+            background.colorizedHd = picture(render::Resolution::Hd, hdPixels);
+        }
+    }
+    return std::make_unique<BackgroundCommand>(document.appendBackground(std::move(background)),
+                                               true);
+}
+
 std::unique_ptr<StructureCommand> deleteBackground(document::ProjectDocument& document,
                                                    std::size_t backgroundIndex)
 {

@@ -2703,6 +2703,32 @@ IndexedFrame& requireBackgroundMask(FrameRecord& frame, Resolution resolution)
 
 }  // namespace
 
+void ProjectDocument::createBackgroundData(std::size_t frameIndex)
+{
+    FrameRecord& frame = requireFrame(m_frames, frameIndex);
+    if (frame.backgroundData) {
+        throw std::logic_error("the frame has background data");
+    }
+    FrameBackgroundData data;
+    data.backgroundId = kNoBackgroundId;
+    data.maskSd = makeIndexedFrame(m_geometry.planeSize(Resolution::Sd));
+    if (!editsOriginalPlaneOnly()) {
+        data.maskHd = makeIndexedFrame(m_geometry.planeSize(Resolution::Hd));
+    }
+    frame.backgroundData = std::move(data);
+    markChanged();
+}
+
+void ProjectDocument::removeBackgroundData(std::size_t frameIndex)
+{
+    FrameRecord& frame = requireFrame(m_frames, frameIndex);
+    if (!frame.backgroundData) {
+        throw std::logic_error("background data is not available");
+    }
+    frame.backgroundData.reset();
+    markChanged();
+}
+
 uint8_t ProjectDocument::backgroundMaskPixel(std::size_t frameIndex,
                                              Resolution resolution,
                                              int x,

@@ -165,5 +165,9 @@ La version 17 donne à un plugin son propre onglet dans les réglages (`SetSetti
 champs d'`EditSettings` et, nouveauté, des boutons (`CDMDPI_FIELD_BUTTON`). Le plugin d'un bouton
 peut lire les valeurs affichées avant qu'elles soient conservées et modifier les champs, par exemple
 pour tester une adresse et montrer le résultat.
+La version 18 permet aux lots d'édition d'ajouter un arrière-plan, avec une image SD et, au
+besoin, une image HD (`AddBackground`, qui donne son numéro pour les modifications suivantes du
+lot), et de définir le masque d'arrière-plan d'une frame sur le plan SD ou HD
+(`SetBackgroundMask`). Le masque HD demande une frame avec HD.
 Ses fonctions s'exécutent sur le thread principal de l'éditeur ; un thread de plugin passe par
 `RunOnMainThread`.

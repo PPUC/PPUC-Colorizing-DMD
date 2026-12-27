@@ -1381,6 +1381,10 @@ plugin's form are the widget `dialogs/PluginForm`, shown by `PluginSettingsDialo
 window opens, `saveSettingsTabs()` after OK, before unchecked plugins unload); a value equal to the
 field's default is not stored. GetFormValue and SetFormField reach the tab while the plugin has no
 live form. EditSettings stays for older plugins.
+v18 (2026-12-27, for the AI assistant): AddBackground (`edit::addBackground`, a StructureCommand)
+and SetBackgroundMask (`edit::setBackgroundMask`). Only the latter gives a frame without background
+data some (`BackgroundDataCreateCommand`); SetFrameBackground still refuses such a frame. Frames
+from a dump always have it.
 The plugin API tests only build with plugin hosting (`COLORIZINGDMD_LIBVPXHOST_DIR`,
 `COLORIZINGDMD_VPINBALL_DIR`): a build without them skips `EditorApi.cpp` and the API part of
 `EditorPluginsWidgetTests.cpp`. Locally, use libvpxhost and the vpinball SDK at CI's pins.

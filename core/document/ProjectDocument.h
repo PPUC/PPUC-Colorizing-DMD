@@ -696,6 +696,11 @@ public:
     void setBackgroundId(std::size_t frameIndex, uint16_t backgroundId);
     // As restoreComparisonMaskId(), for undo only.
     void restoreBackgroundId(std::size_t frameIndex, uint16_t backgroundId);
+    // Gives a frame without background data (a project from elsewhere can have such frames)
+    // some: no background, and masks that let none show, as such a frame reads. Taking the data
+    // away again is for undo only. Both throw std::logic_error when there is nothing to do.
+    void createBackgroundData(std::size_t frameIndex);
+    void removeBackgroundData(std::size_t frameIndex);
     [[nodiscard]] uint8_t backgroundMaskPixel(std::size_t frameIndex,
                                               Resolution resolution,
                                               int x,

@@ -2333,8 +2333,46 @@ int MSGPIAPI setSettingsTab(uint32_t endpointId, const char* title,
     return 1;
 }
 
+// ---- New backgrounds and background masks (version 18) ----------------------------------------
+
+uint32_t MSGPIAPI addBackground(uint32_t endpointId, const uint16_t* sdPixels, uint32_t sdCount,
+                                const uint16_t* hdPixels, uint32_t hdCount)
+{
+    if ((!sdPixels && sdCount > 0) || (!hdPixels && hdCount > 0)) {
+        return CDMDPI_NONE;
+    }
+    std::vector<uint16_t> sd;
+    std::vector<uint16_t> hd;
+    if (sdPixels) {
+        sd.assign(sdPixels, sdPixels + sdCount);
+    }
+    if (hdPixels) {
+        hd.assign(hdPixels, hdPixels + hdCount);
+    }
+    uint32_t added = CDMDPI_NONE;
+    const int made = change(endpointId, [&](document::ProjectDocument& document) {
+        std::unique_ptr<edit::StructureCommand> command = edit::addBackground(document, sd, hd);
+        added = static_cast<uint32_t>(command->recordIndices().front());
+        return std::unique_ptr<edit::EditCommand>(std::move(command));
+    });
+    return made ? added : CDMDPI_NONE;
+}
+
+int MSGPIAPI setBackgroundMask(uint32_t endpointId, uint32_t frame, int hd, const uint8_t* pixels,
+                               uint32_t count)
+{
+    if (!pixels) {
+        return 0;
+    }
+    const std::vector<uint8_t> shown(pixels, pixels + count);
+    return change(endpointId, [&](document::ProjectDocument& document) {
+        return edit::setBackgroundMask(document, frame, hd ? Resolution::Hd : Resolution::Sd,
+                                       shown);
+    });
+}
+
 const ColorizingDMDEditorAPI kApi{
-    17,
+    18,
     &getProjectInfo,
     &getFrameInfo,
     &getOriginalFrame,
@@ -2425,6 +2463,8 @@ const ColorizingDMDEditorAPI kApi{
     &getReleaseTerms,
     &requestReleaseTerms,
     &setSettingsTab,
+    &addBackground,
+    &setBackgroundMask,
 };
 
 void MSGPIAPI onGetApi(const unsigned int, void*, void* msgData)

@@ -161,6 +161,21 @@ private:
     document::Rgb565Frame m_frame;
 };
 
+// Gives a frame without background data some (ProjectDocument::createBackgroundData());
+// reverting takes it away again.
+class BackgroundDataCreateCommand final : public EditCommand {
+public:
+    explicit BackgroundDataCreateCommand(std::size_t frameIndex);
+
+    void apply(document::ProjectDocument& document) const override;
+    void revert(document::ProjectDocument& document) const override;
+    [[nodiscard]] EditTarget target() const override;
+    [[nodiscard]] std::vector<RecordReference> recordReferences() const override;
+
+private:
+    std::size_t m_frameIndex;
+};
+
 struct MaskPixelChange {
     int x = 0;
     int y = 0;

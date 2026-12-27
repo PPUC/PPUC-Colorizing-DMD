@@ -145,4 +145,8 @@ Version 17 gives a plugin its own tab in the settings (`SetSettingsTab`), with t
 `EditSettings` and, new, buttons (`CDMDPI_FIELD_BUTTON`). A button's plugin can read the values
 shown before they are kept and change the fields, for example to test an address and show the
 result.
+Version 18 lets edit batches add a background, with an SD picture and an HD picture if wanted
+(`AddBackground`, which gives its index for the batch's next changes), and set a frame's
+background mask on the SD or the HD plane (`SetBackgroundMask`). The HD mask needs a frame with
+HD.
 Its functions run on the editor's main thread; a plugin thread goes through `RunOnMainThread`.

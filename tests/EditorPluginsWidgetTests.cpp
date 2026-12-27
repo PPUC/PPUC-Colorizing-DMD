@@ -728,6 +728,127 @@ void MSGPIAPI onTabPressed(void* userData, const char* key)
     plugin->api->SetFormField(7, "state", &update);
 }
 
+// Version 18: a background added and shown through a mask per frame, on both planes, as
+// libserum shows it (RuntimeFixtures::makeFullProject; frame 7 has no background data).
+void testBackgrounds()
+{
+    document::ProjectDocument document = document::ProjectDocument::fromSnapshot(
+        runtime_fixtures::makeFullProject(render::PlaneLayout::Ordinary));
+    edit::UndoHistories histories;
+    QMenu menu;
+    app::EditorPlugins::Window window;
+    window.menu = &menu;
+    window.document = [&document]() { return &document; };
+    window.editableDocument = [&document]() { return &document; };
+    window.recordEdit = [&](std::unique_ptr<edit::EditCommand> command) {
+        histories.push(edit::structureHistoryKey(), std::move(command));
+        return true;
+    };
+    window.currentFrame = []() { return std::optional<std::size_t>(0); };
+    window.selectedFrames = []() { return std::vector<std::size_t>{0}; };
+    app::EditorPlugins plugins(std::move(window));
+    const auto* api = static_cast<const ColorizingDMDEditorAPI*>(vpx::editorApiTable());
+    const uint32_t plugin = 7;
+    constexpr uint32_t kFrame = 7;
+    constexpr uint32_t kSd = 128 * 32;
+    constexpr uint32_t kHd = 256 * 64;
+
+    const std::vector<uint16_t> sdPicture(kSd, 0x07e0);
+    const std::vector<uint16_t> hdPicture(kHd, 0x001f);
+    // Different masks: the left half, and on the HD plane the right half.
+    std::vector<uint8_t> sdMask(kSd);
+    for (uint32_t index = 0; index < kSd; ++index) {
+        sdMask[index] = index % 128 < 64 ? 1 : 0;
+    }
+    std::vector<uint8_t> hdMask(kHd);
+    for (uint32_t index = 0; index < kHd; ++index) {
+        hdMask[index] = index % 256 < 128 ? 0 : 1;
+    }
+    const auto count = static_cast<uint32_t>(document.backgroundCount());
+    expect(api->AddBackground(plugin, sdPicture.data(), kSd, nullptr, 0) == CDMDPI_NONE &&
+               api->SetBackgroundMask(plugin, kFrame, 0, sdMask.data(), kSd) == 0 &&
+               document.backgroundCount() == count,
+           "no background and no mask without a batch");
+    expect(api->BeginEdit(plugin, "Background") == 1, "a batch for the background");
+    expect(api->AddBackground(plugin, sdPicture.data(), 5, nullptr, 0) == CDMDPI_NONE &&
+               api->AddBackground(plugin, nullptr, kSd, nullptr, 0) == CDMDPI_NONE &&
+               api->AddBackground(plugin, sdPicture.data(), kSd, hdPicture.data(), kSd) ==
+                   CDMDPI_NONE &&
+               api->SetBackgroundMask(plugin, kFrame, 0, sdMask.data(), 5) == 0 &&
+               api->SetBackgroundMask(plugin, kFrame, 0, nullptr, kSd) == 0 &&
+               api->SetBackgroundMask(plugin, kFrame, 1, hdMask.data(), kHd) == 0 &&
+               api->SetBackgroundMask(plugin, 999, 0, sdMask.data(), kSd) == 0 &&
+               document.backgroundCount() == count,
+           "wrong sizes, an HD mask without HD and a frame that does not exist are refused");
+    expect(api->AddBackground(plugin, sdPicture.data(), kSd, hdPicture.data(), kHd) == count &&
+               document.backgroundCount() == count + 1,
+           "the new background's index");
+    const uint32_t frames[] = {kFrame};
+    expect(api->SetBackgroundMask(plugin, kFrame, 0, sdMask.data(), kSd) == 1 &&
+               api->SetFrameBackground(plugin, kFrame, count) == 1 &&
+               api->CreateFrameHd(plugin, frames, 1, CDMDPI_UPSCALE_NEAREST,
+                                  CDMDPI_HD_BACKGROUND_MASK) == 1,
+           "a frame's mask and background, and its HD");
+    std::vector<uint8_t> read(kHd);
+    expect(api->GetBackgroundMask(kFrame, 1, read.data(), kHd, nullptr, nullptr) == kHd &&
+               read[5 * 256 + 100] == 1 && read[5 * 256 + 200] == 0,
+           "the HD mask is the SD mask doubled");
+    expect(api->SetBackgroundMask(plugin, kFrame, 1, hdMask.data(), kHd) == 1 &&
+               api->GetBackgroundMask(kFrame, 1, read.data(), kHd, nullptr, nullptr) == kHd &&
+               read == hdMask,
+           "then the one set");
+    read.resize(kSd);
+    expect(api->GetBackgroundMask(kFrame, 0, read.data(), kSd, nullptr, nullptr) == kSd &&
+               read == sdMask,
+           "beside the SD mask, which stays");
+    expect(api->EndEdit(plugin, 1) == 1, "one step");
+
+    const document::IndexedFrame original = document.originalFrame(kFrame);
+    const std::vector<uint8_t> rom = original.pixels.toVector();
+    for (const bool hd : {false, true}) {
+        const uint32_t width = hd ? 256 : 128;
+        const uint32_t pixels = hd ? kHd : kSd;
+        const std::vector<uint8_t>& mask = hd ? hdMask : sdMask;
+        const uint16_t color = hd ? hdPicture[0] : sdPicture[0];
+        const document::Rgb565Frame& colorized = document.colorizedFrame(
+            kFrame, hd ? render::Resolution::Hd : render::Resolution::Sd);
+        ColorizingDMDRuntimeResult result{};
+        std::vector<uint16_t> shown(pixels);
+        expect(api->RunOriginals(rom.data(), 1, hd ? 1 : 0, &result, shown.data()) == 1 &&
+                   result.identified == kFrame,
+               "libserum shows the frame");
+        std::size_t allowed = 0;
+        std::size_t blocked = 0;
+        std::size_t background = 0;
+        bool same = true;
+        for (uint32_t index = 0; index < pixels; ++index) {
+            const uint32_t scale = width / 128;
+            const bool black =
+                rom[index / width / scale * 128 + index % width / scale] == 0;
+            const bool shows = black && mask[index] != 0;
+            allowed += shows ? 1 : 0;
+            blocked += black && !shows ? 1 : 0;
+            background += shown[index] == color ? 1 : 0;
+            same = same && (shown[index] == color ? shows
+                                                  : shown[index] == colorized.pixels[index]);
+        }
+        expect(same && blocked > 0,
+               "the background only where the original is black and the mask lets it show");
+        // On the HD plane libserum fills inner corners of the game's content.
+        expect(hd ? background > allowed / 2 : background == allowed && background > 0,
+               "and it shows there");
+    }
+    expect(histories.undo(edit::structureHistoryKey(), document) &&
+               document.backgroundCount() == count && !document.backgroundData(kFrame) &&
+               !document.hasHdFrame(kFrame),
+           "one undo takes it all back");
+    expect(histories.redo(edit::structureHistoryKey(), document) &&
+               document.backgroundId(kFrame) == count &&
+               document.backgroundData(kFrame)->maskHd.pixels.toVector() == hdMask &&
+               document.backgroundData(kFrame)->maskSd.pixels.toVector() == sdMask,
+           "and redo makes it again");
+}
+
 // Version 17: a plugin's tab in the settings window.
 void testSettingsTab()
 {
@@ -1598,7 +1719,7 @@ void runEditorPluginsWidgetTests()
 
 #ifdef COLORIZINGDMD_HAS_EDITOR_PLUGIN_API
     const auto* api = static_cast<const ColorizingDMDEditorAPI*>(vpx::editorApiTable());
-    expect(api && api->version == 17, "the API table is version 17");
+    expect(api && api->version == 18, "the API table is version 18");
 
     // Version 11 (issue #80): the language in effect and whether the theme is dark.
     char code[8] = {};
@@ -1794,6 +1915,7 @@ void runEditorPluginsWidgetTests()
            "no plugin is chosen at first");
 #ifdef COLORIZINGDMD_HAS_EDITOR_PLUGIN_API
     testPictures();
+    testBackgrounds();
     testIdentification();
     testLiveForm();
     testRadioButtons();
