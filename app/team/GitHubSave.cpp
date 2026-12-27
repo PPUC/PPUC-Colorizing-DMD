@@ -42,6 +42,12 @@ void push(const std::shared_ptr<SaveRun>& run,
           const std::map<QString, QByteArray>& remote,
           const QByteArray& headTree)
 {
+    // A clone is an unpacked project, so it ignores project files as one does. A .gitignore the
+    // repository has stays as it is.
+    const QString gitignore = QStringLiteral(".gitignore");
+    if (!remote.count(gitignore)) {
+        run->files[gitignore] = QByteArray::fromStdString(project::ignoringProjectFiles({}));
+    }
     const GitCommitPlan plan = planGitCommit(
         run->files, remote,
         [](const QString& path) { return project::isProjectEntryName(path.toStdString()); },

@@ -15,8 +15,9 @@ namespace colorizing::project {
 // entries of the project file (ProjectFile.h) as files, one per entry under the entry's name
 // (frames/<uuid>.bin ...). It is made for version control: a save rewrites only the entries
 // whose content changed and removes the entries the project no longer has, and it leaves
-// every other file of the folder alone (.git, a README). saveProjectFile() and
-// loadProjectFile() take either; a path that is a folder is an unpacked project.
+// every other file of the folder alone (.git, a README), apart from the line the folder's
+// .gitignore gets (ignoringProjectFiles()). saveProjectFile() and loadProjectFile() take
+// either; a path that is a folder is an unpacked project.
 
 // Whether the path is a folder.
 [[nodiscard]] bool isProjectFolder(const std::string& path);
@@ -58,10 +59,17 @@ private:
     std::string m_error;
 };
 
+// The content of a project folder's .gitignore, from its present one (empty without one): with
+// a line that keeps project files (*.cdmd) out of the repository, such as an autosave or a
+// packed copy of the project, which are large and hold nothing the folder does not. A
+// .gitignore that names *.cdmd in any way, "!*.cdmd" too, is returned as it is.
+[[nodiscard]] std::string ignoringProjectFiles(const std::string& gitignore);
+
 // Makes the folder hold the entries: writes each entry whose file is missing or differs
 // (through a temporary file renamed into place), and removes the files of the project's layout
-// that are not among the entries, with the folders they leave empty. Creates the folder when
-// it does not exist. Returns an error text, empty on success.
+// that are not among the entries, with the folders they leave empty; its .gitignore becomes
+// ignoringProjectFiles(). Creates the folder when it does not exist. Returns an error text,
+// empty on success.
 [[nodiscard]] std::string writeProjectFolder(const std::string& path,
                                              const std::map<std::string, std::string>& entries);
 

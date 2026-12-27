@@ -532,6 +532,21 @@ void testFolder()
            "the file of a deleted frame goes: " + saved.error.message);
     expect(fs::exists(folder / ".git" / "HEAD") && fs::exists(folder / "README.md"),
            "the other files stay");
+    const auto textOf = [](const fs::path& path) {
+        std::ifstream in(path, std::ios::binary);
+        return std::string((std::istreambuf_iterator<char>(in)),
+                           std::istreambuf_iterator<char>());
+    };
+    expect(textOf(folder / ".gitignore") == "*.cdmd\n",
+           "git ignores project files in the folder, such as an autosave");
+    std::ofstream(folder / ".gitignore", std::ios::binary) << "*.txt";
+    saved = project::saveProjectFile(utf8, snapshot, {"test"});
+    expect(saved.ok && textOf(folder / ".gitignore") == "*.txt\n*.cdmd\n",
+           "a .gitignore of the user's gets the line and keeps its own");
+    expect(project::ignoringProjectFiles("a\r\nb\r\n") == "a\r\nb\r\n*.cdmd\r\n" &&
+               project::ignoringProjectFiles("!*.cdmd\n") == "!*.cdmd\n" &&
+               project::ignoringProjectFiles("# *.cdmd\n") == "# *.cdmd\n*.cdmd\n",
+           "its line ends are kept, and a line of the user's on project files decides");
     loaded = project::loadProjectFile(utf8);
     expect(loaded.ok && loaded.snapshot.frames.size() == snapshot.frames.size(),
            "opened with one frame less");

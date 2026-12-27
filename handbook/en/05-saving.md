@@ -139,6 +139,9 @@ and taken back.
   changed and removes the files of frames, masks, backgrounds and sprites the project no longer
   has, so version control sees exactly what changed.
 - Every other file of the folder stays as it is: `.git`, a `README`, a `.gitattributes`.
+- The folder's `.gitignore` gets the line `*.cdmd`, so that git leaves out project files that lie
+  in the folder, such as a packed copy. Its other lines stay. A line on `*.cdmd` you wrote
+  yourself decides, for example `!*.cdmd` to commit them.
 - `File -> Open Unpacked Project...` opens such a folder (choose the folder itself); it is in
   `File -> Open Recent` as a project file is.
 - `Save As...` writes a project file again; the folder stays as it is.
@@ -164,7 +167,8 @@ Nothing has to be installed besides the editor: it sends the commit to GitHub it
   be looked at and restored there.
 - The repository holds the project as an unpacked project does (see "Unpacked projects"),
   whether the project is saved as a file or as a folder. Other files of the repository (its
-  `README`) stay as they are. A clone of it is an unpacked project the editor opens.
+  `README`) stay as they are; a repository without a `.gitignore` gets one that leaves out
+  project files (`*.cdmd`). A clone of it is an unpacked project the editor opens.
 - The repository and the choice are kept on this computer for the project; a project file
   passed to someone else commits nowhere. On another computer, `Open from GitHub...` (below)
   links the project to its repository again.

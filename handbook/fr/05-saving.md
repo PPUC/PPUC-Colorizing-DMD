@@ -154,6 +154,10 @@ gestionnaire de versions comme git : faites un commit du dossier, et chaque modi
   qui a changé.
 - Tous les autres fichiers du dossier restent tels quels : `.git`, un `README`, un
   `.gitattributes`.
+- Le `.gitignore` du dossier reçoit la ligne `*.cdmd`, pour que git laisse de côté les fichiers
+  de projet qui se trouvent dans le dossier, par exemple une copie compressée. Ses autres lignes
+  restent. Une ligne sur `*.cdmd` que vous avez écrite vous-même l'emporte, par exemple
+  `!*.cdmd` pour les ajouter aux commits.
 - `Fichier -> Ouvrir un projet décompressé...` ouvre un tel dossier (choisissez le dossier
   lui-même) ; il figure dans `Fichier -> Projets récents` comme un fichier de projet.
 - `Enregistrer sous...` écrit de nouveau un fichier de projet ; le dossier reste tel quel.
@@ -182,7 +186,8 @@ lui-même le commit à GitHub.
   chaque enregistrement, et chaque version peut y être consultée et restaurée.
 - Le dépôt contient le projet comme un projet décompressé (voir « Projets décompressés »), que
   le projet soit enregistré comme fichier ou comme dossier. Les autres fichiers du dépôt (son
-  `README`) restent tels quels. Un clone du dépôt est un projet décompressé que l'éditeur ouvre.
+  `README`) restent tels quels ; un dépôt sans `.gitignore` en reçoit un qui laisse de côté les
+  fichiers de projet (`*.cdmd`). Un clone du dépôt est un projet décompressé que l'éditeur ouvre.
 - Le dépôt et le choix sont conservés sur cet ordinateur pour le projet ; un fichier de projet
   transmis à quelqu'un d'autre ne fait de commit nulle part. Sur un autre ordinateur,
   `Ouvrir depuis GitHub...` (ci-dessous) relie de nouveau le projet à son dépôt.

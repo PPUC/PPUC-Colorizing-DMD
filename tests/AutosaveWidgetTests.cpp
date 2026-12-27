@@ -51,6 +51,11 @@ void testNames()
     expect(app::autosavePathFor(QStringLiteral("/p/afm_113b.cdmd")) ==
                QStringLiteral("/p/afm_113b(auto).cdmd"),
            "the Win32 editor's name beside the project, as a project file");
+    expect(app::autosavePathFor(QStringLiteral("/p/afm_unpacked/")) ==
+                   QStringLiteral("/p/afm_unpacked(auto).cdmd") &&
+               app::autosavePathFor(QStringLiteral("/p/afm_unpacked")) ==
+                   QStringLiteral("/p/afm_unpacked(auto).cdmd"),
+           "an unpacked project's autosave is beside its folder, with a '/' at the end too");
     expect(app::isAutosavePath(QStringLiteral("/p/afm_113b(auto).cdmd")) &&
                !app::isAutosavePath(QStringLiteral("/p/afm_113b.cdmd")),
            "an autosave is recognised by its name");

@@ -5,6 +5,10 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- Saving an unpacked project adds `*.cdmd` to the folder's `.gitignore`, and `Save to GitHub...`
+  adds a `.gitignore` to a repository without one, so that project files are not committed.
+- The autosave of an unpacked project opened from a path ending in `/` goes beside the folder, as
+  documented, instead of into it as `(auto).cdmd`.
 - A plugin can have its own tab in `Settings`, with buttons such as one that tests an address
   (editor API version 17, `SetSettingsTab`), instead of a settings entry in the `Plugins` menu.
 - A plugin can ask for a project to be released under PPUC-CL-1.0-PDO and signed (editor API

@@ -75,6 +75,7 @@ behaviour reference; what changed when, and why, is in the git history (commit m
 - **Unpacked projects and Save to GitHub.** A project path that is a folder (`<name>.cdmd`)
   is an unpacked project: the project file's entries as files (`project/ProjectFolder.h`), a
   save writes only changed entries and removes the project's stale ones, other files stay.
+  Its `.gitignore` gets `*.cdmd` (`ignoringProjectFiles()`).
   Save to GitHub pushes the same entries as one commit with git's smart HTTP protocol
   (`app/team/GitPush.h`, `GitHubSave.h`: a pack to `git-receive-pack`, the OAuth token as git's
   password), not the REST API, whose content requests are rate-limited far below a project's

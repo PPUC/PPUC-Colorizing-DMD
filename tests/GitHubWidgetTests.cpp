@@ -378,6 +378,40 @@ void testSaveToGitHub()
                    "0000PACK"),
            "the branch, its files and one push of the pack, with the token as git's password");
 
+    // The commit adds the .gitignore of an unpacked project; one the repository has stays.
+    const auto commitWith = [&](const QByteArray& gitignoreEntry) {
+        transport.requests.clear();
+        transport.answer(200, R"({"default_branch":"main"})");
+        transport.answer(200, app::pktLine("d699b154139d2df78ad4095ff7101709e5304146 "
+                                           "refs/heads/main\n") +
+                                  "0000");
+        transport.answer(200, R"({"sha":"09deb6f9d451af80074d0752d900f9ef0caed5a5",)"
+                              R"("truncated":false,"tree":[)" +
+                                  gitignoreEntry + "]}");
+        transport.answer(200, "000eunpack ok\n0017ok refs/heads/main\n0000");
+        result.reset();
+        app::saveToGitHub(client, QStringLiteral("author/afm"), projectFiles(),
+                          {QStringLiteral("Tester"), QStringLiteral("t@example.com"), 1700000000},
+                          QStringLiteral("Save"), QByteArray(),
+                          [&](app::GitHubSaveResult answer) { result = answer; });
+        return result ? result->commitHex : QByteArray();
+    };
+    const auto expectedCommit = [&](const QByteArray& gitignoreId) {
+        return app::planGitCommit(projectFiles(), {{QStringLiteral(".gitignore"), gitignoreId}},
+                                  projectPath, "d699b154139d2df78ad4095ff7101709e5304146",
+                                  "09deb6f9d451af80074d0752d900f9ef0caed5a5",
+                                  {QStringLiteral("Tester"), QStringLiteral("t@example.com"),
+                                   1700000000},
+                                  QStringLiteral("Save"))
+            .commitId;
+    };
+    expect(commitWith("") == expectedCommit(app::gitObjectId("blob", "*.cdmd\n").toHex()),
+           "a repository without a .gitignore gets one that keeps project files out");
+    const QByteArray theirs = "45b983be36b73c0788dc9cbcb76cbb80fc7bb057";
+    expect(commitWith(R"({"path":".gitignore","type":"blob","sha":")" + theirs + "\"}") ==
+               expectedCommit(theirs),
+           "the repository's own .gitignore stays as it is");
+
     transport.requests.clear();
     transport.answer(200, R"({"default_branch":"main"})");
     transport.answer(403, "");

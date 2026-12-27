@@ -23,7 +23,9 @@ const QString kProjectSuffix = QStringLiteral(".cdmd");
 
 QString autosavePathFor(const QString& projectPath)
 {
-    const QFileInfo info(projectPath);
+    // An unpacked project's folder can come with a '/' at its end; the name before it is the
+    // project's, and the autosave goes beside the folder, not into it.
+    const QFileInfo info(QDir::cleanPath(projectPath));
     return info.dir().absoluteFilePath(info.completeBaseName() + kAutoSuffix + kProjectSuffix);
 }
 

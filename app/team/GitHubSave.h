@@ -20,7 +20,8 @@ namespace colorizing::app {
 // so the repository's history shows what was done; GitHub keeps every version.
 //
 // The files of the repository that are not the project's (a README, a .gitattributes) stay
-// as they are; the project's files it no longer has go.
+// as they are; the project's files it no longer has go. A repository without a .gitignore gets
+// the one of an unpacked project (project::ignoringProjectFiles()).
 
 struct GitHubSaveResult {
     // Empty on success.

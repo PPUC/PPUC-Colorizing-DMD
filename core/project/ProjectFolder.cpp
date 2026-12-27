@@ -6,6 +6,7 @@
 #include <fstream>
 #include <iterator>
 #include <set>
+#include <sstream>
 #include <system_error>
 
 #include "platform/Utf8Path.h"
@@ -38,6 +39,39 @@ std::optional<std::string> readFile(const fs::path& path)
         return std::nullopt;
     }
     return bytes;
+}
+
+// Writes a file of the folder, through a temporary file renamed into place, unless it has the
+// content already. Returns an error text, empty on success.
+std::string writeFile(const fs::path& target, const std::string& name, const std::string& bytes)
+{
+    // An unchanged file is kept, so that version control sees only real changes.
+    if (const std::optional<std::string> present = readFile(target); present == bytes) {
+        return {};
+    }
+    std::error_code error;
+    fs::create_directories(target.parent_path(), error);
+    if (error) {
+        return "could not create the folder of " + name + ": " + error.message();
+    }
+    fs::path temporary = target;
+    temporary += ".saving";
+    {
+        std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
+        out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+        out.close();
+        if (!out) {
+            fs::remove(temporary, error);
+            return "could not write " + name + " of the project folder";
+        }
+    }
+    fs::rename(temporary, target, error);
+    if (error) {
+        std::error_code ignored;
+        fs::remove(temporary, ignored);
+        return "could not replace " + name + " of the project folder: " + error.message();
+    }
+    return {};
 }
 
 }  // namespace
@@ -184,6 +218,23 @@ std::vector<std::string> ProjectEntryReader::entryNames() const
     return names;
 }
 
+std::string ignoringProjectFiles(const std::string& gitignore)
+{
+    constexpr const char* kPattern = "*.cdmd";
+    std::istringstream lines(gitignore);
+    for (std::string line; std::getline(lines, line);) {
+        if (line.compare(0, 1, "#") != 0 && line.find(kPattern) != std::string::npos) {
+            return gitignore;
+        }
+    }
+    const std::string newline = gitignore.find("\r\n") != std::string::npos ? "\r\n" : "\n";
+    std::string content = gitignore;
+    if (!content.empty() && content.back() != '\n') {
+        content += newline;
+    }
+    return content + kPattern + newline;
+}
+
 std::string writeProjectFolder(const std::string& path,
                                const std::map<std::string, std::string>& entries)
 {
@@ -197,31 +248,20 @@ std::string writeProjectFolder(const std::string& path,
         if (!isProjectEntryName(name)) {
             return "the entry name '" + name + "' cannot be a file of a project folder";
         }
-        const fs::path target = entryPath(path, name);
-        // An unchanged entry keeps its file, so that version control sees only real changes.
-        if (const std::optional<std::string> present = readFile(target); present == bytes) {
-            continue;
+        if (std::string failed = writeFile(entryPath(path, name), name, bytes);
+            !failed.empty()) {
+            return failed;
         }
-        fs::create_directories(target.parent_path(), error);
-        if (error) {
-            return "could not create the folder of " + name + ": " + error.message();
-        }
-        fs::path temporary = target;
-        temporary += ".saving";
-        {
-            std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
-            out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-            out.close();
-            if (!out) {
-                fs::remove(temporary, error);
-                return "could not write " + name + " of the project folder";
-            }
-        }
-        fs::rename(temporary, target, error);
-        if (error) {
-            std::error_code ignored;
-            fs::remove(temporary, ignored);
-            return "could not replace " + name + " of the project folder: " + error.message();
+    }
+
+    const fs::path gitignore = root / ".gitignore";
+    const std::optional<std::string> ignored = readFile(gitignore);
+    // One that is there but cannot be read is left alone.
+    if (ignored || !fs::exists(gitignore, error)) {
+        if (std::string failed =
+                writeFile(gitignore, ".gitignore", ignoringProjectFiles(ignored.value_or("")));
+            !failed.empty()) {
+            return failed;
         }
     }
 
