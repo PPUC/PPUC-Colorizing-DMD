@@ -36,6 +36,10 @@ namespace colorizing::app {
 [[nodiscard]] QString spriteListCaption(const document::ProjectDocument& document,
                                         std::size_t sprite);
 
+// Below the frame filter: how many of the project's frames the strip lists,
+// "Frames listed: 12 of 679".
+[[nodiscard]] QString listedFramesText(int listed, int total);
+
 // "no picture", translated.
 [[nodiscard]] QString noPictureText();
 

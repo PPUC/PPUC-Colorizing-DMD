@@ -128,7 +128,9 @@ ou utiliser une autre section, affiche ses frames.
 laisse de côté. `Frames HD` inversé liste les frames sans HD, `Frames de scène` les frames du jeu
 seules, un tag les frames sans ce tag. L'option reste active quand un autre filtre est choisi et se
 désactive avec `Toutes les frames`, où il n'y a rien à inverser, comme pour les frames d'une seule
-scène (ci-dessous). Les `<` et `>` de la barre d'outils la conservent aussi.
+scène (ci-dessous). Les `<` et `>` de la barre d'outils la conservent aussi. La ligne en dessous
+compte les frames que la bande liste actuellement, sur toutes les frames du projet :
+`Frames listées : 12 sur 679`.
 
 Un double clic sur une scène liste les frames propres de la scène : le filtre reçoit pour elle
 l'entrée `Frames de la scène ...`. Tant qu'elles sont listées, `Quitter la scène` sous le filtre

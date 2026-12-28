@@ -47,6 +47,13 @@ QString spriteListCaption(const document::ProjectDocument& document, std::size_t
     return label + extraDataSuffix(document, record.hasHd);
 }
 
+QString listedFramesText(int listed, int total)
+{
+    //: Below the frame filter. %1: the frames the filter lists, %2: all frames of the project
+    return QCoreApplication::translate("PlaneLabels", "Frames listed: %1 of %2")
+        .arg(QString::number(listed), QString::number(total));
+}
+
 QString noPictureText()
 {
     return QCoreApplication::translate("PlaneLabels", "no picture");

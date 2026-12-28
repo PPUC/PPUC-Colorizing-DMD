@@ -913,6 +913,8 @@ private:
     QListWidget* m_spriteList = nullptr;
     QComboBox* m_frameFilterComboBox = nullptr;
     QCheckBox* m_invertFilterCheckBox = nullptr;
+    // How many frames the strip lists; empty without a project.
+    QLabel* m_listedFramesLabel = nullptr;
     RecordListPage* m_maskPage = nullptr;
     RecordListPage* m_backgroundPage = nullptr;
     RecordListPage* m_spritePage = nullptr;

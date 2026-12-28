@@ -8,6 +8,7 @@ tagged; the changes since the last tag are listed under *Next version*.
 - Frame filter: `Invert filter` below it lists the frames the chosen filter leaves out, such as
   the frames without HD, without a background or without a tag. It replaces the entries `Without
   scene frames` and `Without ambient lighting`; `With speaker lights` is new.
+- Frame filter: the line below `Invert filter` shows how many of the project's frames are listed.
 - Frame filter: when the filter leaves the current frame out, the next listed frame becomes the
   current one instead of the first of the list.
 - Editor API version 18 for plugins: add a background (`AddBackground`) and set a frame's

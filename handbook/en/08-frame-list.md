@@ -108,7 +108,8 @@ both: choosing another one, or using another section, shows its frames.
 out. `HD frames` inverted lists the frames without HD, `Scene frames` the frames of the game
 alone, a tag the frames without that tag. It stays on when another filter is chosen and goes off
 with `All frames`, which has nothing to invert, as the frames of one scene (below). The toolbar's
-`<` and `>` keep it too.
+`<` and `>` keep it too. The line below it counts the frames the strip lists now, out of all frames
+of the project: `Frames listed: 12 of 679`.
 
 A double click on a scene lists the scene's own frames: the filter gets the entry `Frames of
 scene ...` for it. While they are listed, `Leave Scene` below the filter goes back to the frames

@@ -1467,6 +1467,7 @@ void MainWindow::createCentralView()
     m_invertFilterCheckBox->setToolTip(
         tr("Lists the frames the chosen filter leaves out, such as the frames without HD"));
     m_invertFilterCheckBox->setEnabled(false);
+    m_listedFramesLabel = new QLabel(central);
     m_frameList = new FrameListWidget(central);
     m_frameList->onMoveRequested = [this](int row) { moveSelectedFramesBeforeRow(row); };
     m_frameList->setSelectionMode(QAbstractItemView::ExtendedSelection);
@@ -2189,6 +2190,7 @@ void MainWindow::createCentralView()
     frameListLayout->addWidget(m_sectionBar);
     frameListLayout->addWidget(m_frameFilterComboBox);
     frameListLayout->addWidget(m_invertFilterCheckBox);
+    frameListLayout->addWidget(m_listedFramesLabel);
     // Out of a scene's timeline in one step, however many of its frames were visited.
     m_leaveSceneButton = new QToolButton(central);
     m_leaveSceneButton->setText(tr("Leave Scene"));
@@ -6435,6 +6437,7 @@ void MainWindow::refreshProjectSummary()
     if (!m_document) {
         setPlaybackRunning(false);
         m_frameList->clear();
+        m_listedFramesLabel->clear();
         m_selectedMaskIndex.reset();
         refreshComponentBrowsers();
         if (m_frameFilterComboBox) {
@@ -6505,6 +6508,8 @@ void MainWindow::refreshFrameList(std::optional<std::size_t> selectedFrameIndex)
     }
 
     rebuildFrameRows();
+    m_listedFramesLabel->setText(
+        listedFramesText(m_frameList->count(), static_cast<int>(m_document->frameCount())));
 
     if (selectedRow >= 0) {
         selectSingleRow(*m_frameList, selectedRow);

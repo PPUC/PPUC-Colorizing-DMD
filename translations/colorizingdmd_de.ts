@@ -8305,6 +8305,11 @@ Malen Sie sein Bild nur in den schlichten Originalfarben (den %3 Farben eines un
         <translation> (HD)</translation>
     </message>
     <message>
+        <source>Frames listed: %1 of %2</source>
+        <extracomment>Below the frame filter. %1: the frames the filter lists, %2: all frames of the project</extracomment>
+        <translation>Aufgelistete Frames: %1 von %2</translation>
+    </message>
+    <message>
         <source>no picture</source>
         <translation>kein Bild</translation>
     </message>

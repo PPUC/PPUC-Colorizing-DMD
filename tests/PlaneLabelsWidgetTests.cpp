@@ -1148,6 +1148,8 @@ void testFrameFilterInversion()
                app::isFrameListed(FrameFilter::SceneTimeline, true, true) &&
                !app::isFrameListed(FrameFilter::SceneTimeline, false, true),
            "a scene's timeline stays the scene");
+    expect(app::listedFramesText(12, 679) == QStringLiteral("Frames listed: 12 of 679"),
+           "the number of listed frames, then all frames of the project");
 }
 
 void testCanvasHistory()

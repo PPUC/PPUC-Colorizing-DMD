@@ -8305,6 +8305,11 @@ Peignez son image uniquement dans les couleurs originales simples (les %3 couleu
         <translation> (HD)</translation>
     </message>
     <message>
+        <source>Frames listed: %1 of %2</source>
+        <extracomment>Below the frame filter. %1: the frames the filter lists, %2: all frames of the project</extracomment>
+        <translation>Frames listées : %1 sur %2</translation>
+    </message>
+    <message>
         <source>no picture</source>
         <translation>pas d&apos;image</translation>
     </message>
