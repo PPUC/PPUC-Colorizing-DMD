@@ -259,8 +259,8 @@ scène, des couleurs qui tournent, des lumières qui suivent la scène).
 
 Une frame d'une scène l'indique sous sa vignette : `Scène 1001 (3)` pour sa troisième frame, avec
 des groupes `Scène 1001 (2.3)` pour la troisième frame du groupe 2. Le filtre de frames propose,
-pour un projet avec des scènes, `Frames de scène` et `Sans frames de scène` (les frames du jeu
-seules). Les frames d'une scène sont listées par un double clic sur elle
+pour un projet avec des scènes, `Frames de scène` ; avec `Inverser le filtre`, il liste les
+frames du jeu seules. Les frames d'une scène sont listées par un double clic sur elle
 (`Frames de la scène ...`) ; `Utilisant l'élément sélectionné` avec une scène sélectionnée dans la
 section `Scènes` liste les frames du jeu qui la démarrent, par leur déclencheur, y compris comme
 scène d'arrière-plan.

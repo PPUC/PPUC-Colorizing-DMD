@@ -49,6 +49,7 @@
 #include "FrameImageUtils.h"
 #include "RuntimeView.h"
 #include "CanvasHistory.h"
+#include "FrameFilter.h"
 #include "PaintTarget.h"
 #include "SectionBoard.h"
 #include "SectionStack.h"
@@ -128,50 +129,6 @@ protected:
 
 private:
     using DrawingTool = edit::DrawingTool;
-
-    enum class FrameFilter {
-        All,
-        // Offered where HD is an extra resolution only.
-        Hd,
-        Background,
-        Dynamic,
-        Sprites,
-        // Frames with a color rotation (a slot of length above 0) on a plane they have.
-        Rotations,
-        // Frames with a trigger: PUP, scene or the monochrome fallback (issue #21).
-        Triggers,
-        // Offered for HD-only projects alone, as "Not rendered": frames the runtime shows
-        // nothing for.
-        HdIncomplete,
-        // Frames a save flags inactive and the runtime skips, see
-        // legacy::isFrameSkippedAtRuntime().
-        Inactive,
-        // Frames that use the asset selected on the left, in the section used last there: the
-        // mask, background or sprite; for a scene the frames whose trigger starts it (also as
-        // background), not its own frames; for a light effect the frames that start it.
-        UsesSelectedAsset,
-        // Frames of the project's scenes, and the others.
-        SceneFrames,
-        WithoutSceneFrames,
-        // The frames with a bookmark.
-        Bookmarked,
-        // The frames with a tag; one entry per tag, the tag in kFilterTagRole.
-        Tagged,
-        // Frames with speaker lights the ambient lighting set, and those of them whose colors
-        // give something else now (edit::updatedAmbientLighting()). Offered while a frame has
-        // such lights.
-        AmbientLighting,
-        AmbientLightingOutOfDate,
-        // The frames of the scene m_sceneTimeline (a double click on a scene); the entry is
-        // there while a scene's frames have been listed.
-        SceneTimeline,
-        // Frames in the plain original colors without a dynamic zone,
-        // legacy::isFrameColorized() (issue #83).
-        Uncolored,
-        // In a project with ambient lighting, the frames that do nothing to the speaker lights,
-        // edit::framesMissingAmbientLighting(). Offered with AmbientLighting.
-        WithoutAmbientLighting,
-    };
 
     // The tag of a "Tag: ..." entry of the frame filter.
     static constexpr int kFilterTagRole = Qt::UserRole + 1;
@@ -358,6 +315,13 @@ private:
     // A frame's "inactive" marker in the list and the status line follows an edit.
     void updateInactiveFrameMarker(std::size_t frameIndex);
     void updateFrameFilterChoices();
+    // The check box beside the filter: usable where the filter can be inverted, else off.
+    void updateInvertFilterControl();
+    // Chooses the filter's entry and whether it is inverted, and lists the frames once.
+    void chooseFrameFilter(int entry, bool inverted);
+    [[nodiscard]] bool isFrameFilterInverted() const;
+    // The frame against the filter itself, before it is inverted.
+    [[nodiscard]] bool frameMatchesChosenFilter(std::size_t frameIndex) const;
     [[nodiscard]] bool frameMatchesFilter(std::size_t frameIndex) const;
     // Whether an automatic speaker light of the frame is no longer what its colors give.
     [[nodiscard]] bool ambientLightingOutOfDate(std::size_t frameIndex) const;
@@ -948,6 +912,7 @@ private:
     QListWidget* m_backgroundList = nullptr;
     QListWidget* m_spriteList = nullptr;
     QComboBox* m_frameFilterComboBox = nullptr;
+    QCheckBox* m_invertFilterCheckBox = nullptr;
     RecordListPage* m_maskPage = nullptr;
     RecordListPage* m_backgroundPage = nullptr;
     RecordListPage* m_spritePage = nullptr;

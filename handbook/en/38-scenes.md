@@ -233,7 +233,7 @@ the scene).
 
 A frame of a scene says so below its thumbnail: `Scene 1001 (3)` for its third frame, with
 groups `Scene 1001 (2.3)` for the third frame of group 2. The frame filter has, for a project
-with scenes, `Scene frames` and `Without scene frames` (the frames of the game alone). The frames
+with scenes, `Scene frames`; with `Invert filter` it lists the frames of the game alone. The frames
 of one scene are listed by a double click on it (`Frames of scene ...`); `Using the selected
 asset` with a scene selected in the `Scenes` section lists the frames of the game that start it,
 by their trigger, also as a background scene.

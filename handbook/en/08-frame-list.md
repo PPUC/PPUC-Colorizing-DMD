@@ -88,22 +88,27 @@ the same as the current one are outlined in green, and `Ctrl/Cmd+Left` and `Ctrl
 scroll to them without changing the current frame (see "Same Frames And Common Pixels"). A new
 or opened project starts with `All frames`.
 
-The filter of the frame strip can show all frames, only frames with HD data (`HD frames`),
-frames with an assigned background, frames with a dynamic zone (the frames marked `Dyn`), frames
-with sprite assignments, frames with a color rotation (`With rotation`: a rotation slot of a
-length above 0 on a plane the frame has), frames with a trigger (`With triggers`: a PUP trigger,
-a scene or the monochrome fallback), the frames with a bookmark (`With a bookmark`), the frames
-still in the original colors (`Uncolored`: nothing painted on the plane of the original frame and
-no dynamic zone there, as a save judges whether a frame is colorized), the frames marked
-`inactive` (`Inactive`), in a
-project with scenes the frames of all scenes (`Scene frames`) or the others (`Without scene
-frames`; see "Scenes and Scaling"), or `Using the selected asset`: the frames that use what is
-selected in the section used last on the left (opened, or clicked in): the comparison mask
-(`Masks`), the assigned background (`Backgrounds`), the sprite in one of their sprite slots
-(`Sprites`), the frames of the game whose trigger starts the selected scene, also as a background
-scene (`Scenes`; not the scene's own frames), or the frames that start the selected light effect
-on a channel (`Light Effects`); before any was used, the first open one. It follows both:
-choosing another one, or using another section, shows its frames.
+The filter of the frame strip can show all frames, only frames with HD data (`HD frames`), frames
+with an assigned background, frames with a dynamic zone (the frames marked `Dyn`), frames with
+sprite assignments, frames that set speaker lights (`With speaker lights`), frames with a color
+rotation (`With rotation`: a rotation slot of a length above 0 on a plane the frame has), frames
+with a trigger (`With triggers`: a PUP trigger, a scene or the monochrome fallback), the frames
+with a bookmark (`With a bookmark`), the frames still in the original colors (`Uncolored`: nothing
+painted on the plane of the original frame and no dynamic zone there, as a save judges whether a
+frame is colorized), the frames marked `inactive` (`Inactive`), in a project with scenes the
+frames of all scenes (`Scene frames`; see "Scenes and Scaling"), or `Using the selected asset`:
+the frames that use what is selected in the section used last on the left (opened, or clicked in):
+the comparison mask (`Masks`), the assigned background (`Backgrounds`), the sprite in one of their
+sprite slots (`Sprites`), the frames of the game whose trigger starts the selected scene, also as
+a background scene (`Scenes`; not the scene's own frames), or the frames that start the selected
+light effect on a channel (`Light Effects`); before any was used, the first open one. It follows
+both: choosing another one, or using another section, shows its frames.
+
+`Invert filter` below the filter turns the chosen one around: the strip lists the frames it leaves
+out. `HD frames` inverted lists the frames without HD, `Scene frames` the frames of the game
+alone, a tag the frames without that tag. It stays on when another filter is chosen and goes off
+with `All frames`, which has nothing to invert, as the frames of one scene (below). The toolbar's
+`<` and `>` keep it too.
 
 A double click on a scene lists the scene's own frames: the filter gets the entry `Frames of
 scene ...` for it. While they are listed, `Leave Scene` below the filter goes back to the frames
@@ -111,9 +116,9 @@ and the frame shown before (see "Scenes and Scaling"). At the end of the list co
 entry each (`Tag: Multiball`): the frames with that tag.
 
 While a frame has speaker lights set by the ambient lighting, the filter also offers `Ambient
-lighting` (those frames), `Ambient lighting out of date` (those whose colors have changed
-since) and `Without ambient lighting` (the frames that do nothing to the speaker lights, such as
-those of a dump imported later; see "Speaker Lights").
+lighting` (those frames) and `Ambient lighting out of date` (those whose colors have changed
+since). The frames that do nothing to the speaker lights, such as those of a dump imported later,
+are `With speaker lights` inverted; see "Speaker Lights".
 
 ### Bookmarks
 

@@ -16,6 +16,7 @@ add_library(colorizing_qt_v2_widgets STATIC
     CanvasKeys.h
     CanvasHistory.cpp
     CanvasHistory.h
+    FrameFilter.h
     ThumbnailCaptions.cpp
     ThumbnailCaptions.h
     CanvasEditController.h

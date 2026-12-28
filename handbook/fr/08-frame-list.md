@@ -105,15 +105,16 @@ courante (voir "Frames identiques et pixels communs"). Un projet nouveau ou ouve
 
 Le filtre de la bande des frames peut afficher toutes les frames, seulement les frames avec des
 données HD (`Frames HD`), les frames avec un arrière-plan attribué, les frames avec une zone
-dynamique (les frames marquées `Dyn`), les frames avec des attributions de sprites, les frames avec
-une rotation de couleurs (`Avec rotation` : un emplacement de rotation de longueur supérieure à 0
+dynamique (les frames marquées `Dyn`), les frames avec des attributions de sprites, les frames
+qui règlent des lumières de haut-parleur (`Avec lumières de haut-parleur`), les frames avec une
+rotation de couleurs (`Avec rotation` : un emplacement de rotation de longueur supérieure à 0
 sur un plan que la frame possède), les frames avec un déclencheur (`Avec déclencheurs` : un
 déclencheur PUP, une scène ou le repli monochrome), les frames avec un signet (`Avec un signet`),
 les frames encore dans les couleurs originales (`Non colorisées` : rien de peint sur le plan de la
 frame originale et pas de zone dynamique sur ce plan, comme un enregistrement juge si une frame est
 colorisée), les frames marquées `inactive` (`Inactives`), dans un
-projet avec des scènes les frames de toutes les scènes (`Frames de scène`) ou les autres
-(`Sans frames de scène` ; voir "Scènes et mise à l'échelle"), ou
+projet avec des scènes les frames de toutes les scènes (`Frames de scène` ; voir "Scènes et
+mise à l'échelle"), ou
 `Utilisant l'élément sélectionné` : les frames qui utilisent ce qui est sélectionné dans la
 section utilisée en dernier à gauche (ouverte, ou dans laquelle on a cliqué) : le masque de
 comparaison (`Masques de comparaison`), l'arrière-plan attribué (`Arrière-plans`), le sprite dans
@@ -123,6 +124,12 @@ scène), ou les frames qui démarrent l'effet lumineux sélectionné sur un cana
 avant qu'aucune n'ait été utilisée, la première ouverte. Il suit les deux : en choisir un autre,
 ou utiliser une autre section, affiche ses frames.
 
+`Inverser le filtre`, sous le filtre, retourne le filtre choisi : la bande liste les frames qu'il
+laisse de côté. `Frames HD` inversé liste les frames sans HD, `Frames de scène` les frames du jeu
+seules, un tag les frames sans ce tag. L'option reste active quand un autre filtre est choisi et se
+désactive avec `Toutes les frames`, où il n'y a rien à inverser, comme pour les frames d'une seule
+scène (ci-dessous). Les `<` et `>` de la barre d'outils la conservent aussi.
+
 Un double clic sur une scène liste les frames propres de la scène : le filtre reçoit pour elle
 l'entrée `Frames de la scène ...`. Tant qu'elles sont listées, `Quitter la scène` sous le filtre
 revient aux frames et à la frame affichées auparavant (voir "Scènes et mise à l'échelle"). À la
@@ -130,10 +137,10 @@ fin de la liste viennent les tags du projet, une
 entrée chacun (`Tag : Multiball`) : les frames portant ce tag.
 
 Tant qu'une frame a des lumières de haut-parleur définies par l'éclairage d'ambiance, le filtre
-propose aussi `Éclairage d'ambiance` (ces frames), `Éclairage d'ambiance obsolète` (celles dont
-les couleurs ont changé depuis) et `Sans éclairage d'ambiance` (les frames qui n'agissent pas sur
-les lumières de haut-parleur, comme celles d'un dump importé plus tard ; voir "Lumières de
-haut-parleur").
+propose aussi `Éclairage d'ambiance` (ces frames) et `Éclairage d'ambiance obsolète` (celles dont
+les couleurs ont changé depuis). Les frames qui n'agissent pas sur les lumières de haut-parleur,
+comme celles d'un dump importé plus tard, sont `Avec lumières de haut-parleur` inversé ; voir
+"Lumières de haut-parleur".
 
 ### Signets
 

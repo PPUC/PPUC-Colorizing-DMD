@@ -5553,7 +5553,7 @@ Utiliser Créer la frame %1.</translation>
     </message>
     <message>
         <source>Without scene frames</source>
-        <translation>Sans frames de scène</translation>
+        <translation type="vanished">Sans frames de scène</translation>
     </message>
     <message>
         <source>No selection to bring back</source>
@@ -6890,7 +6890,7 @@ Utiliser Créer la frame %1.</translation>
     </message>
     <message>
         <source>Without ambient lighting</source>
-        <translation>Sans éclairage d&apos;ambiance</translation>
+        <translation type="vanished">Sans éclairage d&apos;ambiance</translation>
     </message>
     <message>
         <source>Signing notice</source>
@@ -7340,6 +7340,18 @@ Utiliser Créer la frame %1.</translation>
     <message>
         <source>Check Project</source>
         <translation>Vérifier le projet</translation>
+    </message>
+    <message>
+        <source>With speaker lights</source>
+        <translation>Avec lumières de haut-parleur</translation>
+    </message>
+    <message>
+        <source>Invert filter</source>
+        <translation>Inverser le filtre</translation>
+    </message>
+    <message>
+        <source>Lists the frames the chosen filter leaves out, such as the frames without HD</source>
+        <translation>Liste les frames que le filtre choisi laisse de côté, comme les frames sans HD</translation>
     </message>
     <message>
         <source>The exports of this project have to be signed, and this computer has no signing key with a certificate.</source>

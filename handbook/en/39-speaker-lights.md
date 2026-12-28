@@ -65,11 +65,11 @@ colors of its left and right part on channels 1 and 2. The project itself keeps 
 the Runtime view and the frame tester show none; the status bar names the frames after the
 export. Set any speaker light, or run the command above, to decide yourself.
 
-In a project with ambient lighting, a frame that does nothing to the lights was most likely
-added after it was set: a dump imported later, the frames of a new scene. The frame list's
-filter `Without ambient lighting` lists them, and `File -> Export .cROMc...` asks about them
-first: `Add Ambient Lighting` sets their channels 1 and 2 from their colors before the export,
-in one undo step; `Export As It Is` leaves them; `Show Them` lists them in the frame list
+In a project with ambient lighting, a frame that does nothing to the lights was most likely added
+after it was set: a dump imported later, the frames of a new scene. The frame list's filter
+`With speaker lights` with `Invert filter` lists them, and `File -> Export .cROMc...` asks about
+them first: `Add Ambient Lighting` sets their channels 1 and 2 from their colors before the
+export, in one undo step; `Export As It Is` leaves them; `Show Them` lists them in the frame list
 instead of exporting. The signing notice is not one of them.
 
 A frame that starts the effect a channel already plays (the frames of an animation that all

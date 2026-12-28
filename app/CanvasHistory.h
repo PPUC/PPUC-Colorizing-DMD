@@ -22,6 +22,8 @@ struct CanvasPlace {
     int filterScene = -1;
     // For the frames of a tag, the tag.
     std::string filterTag;
+    // The frames the filter leaves out instead.
+    bool filterInverted = false;
 
     // The same canvas content: a background or a sprite is the same whatever the frame and the
     // timeline; a frame is the same frame in the same timeline.
@@ -30,7 +32,7 @@ struct CanvasPlace {
         return kind == other.kind && index == other.index &&
                (kind != Kind::Frame ||
                 (filter == other.filter && filterScene == other.filterScene &&
-                 filterTag == other.filterTag));
+                 filterTag == other.filterTag && filterInverted == other.filterInverted));
     }
 };
 

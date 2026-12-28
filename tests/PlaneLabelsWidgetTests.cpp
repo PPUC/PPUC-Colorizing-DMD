@@ -37,6 +37,7 @@
 #include "WindowGeometry.h"
 #include "FrameThumbnail.h"
 #include "CanvasHistory.h"
+#include "FrameFilter.h"
 #include "LazyListIcons.h"
 #include "panels/BackgroundPanel.h"
 #include "panels/ColorRotationPanel.h"
@@ -1131,6 +1132,24 @@ void testSectionStackArrangement()
     QSettings::setDefaultFormat(QSettings::NativeFormat);
 }
 
+void testFrameFilterInversion()
+{
+    using app::FrameFilter;
+    expect(app::isFrameListed(FrameFilter::Hd, true, false) &&
+               !app::isFrameListed(FrameFilter::Hd, false, false),
+           "a filter lists the frames that match");
+    expect(!app::isFrameListed(FrameFilter::Hd, true, true) &&
+               app::isFrameListed(FrameFilter::Hd, false, true),
+           "inverted, the others: the frames without HD");
+    expect(!app::canInvertFrameFilter(FrameFilter::All) &&
+               app::isFrameListed(FrameFilter::All, true, true),
+           "all frames stay all frames");
+    expect(!app::canInvertFrameFilter(FrameFilter::SceneTimeline) &&
+               app::isFrameListed(FrameFilter::SceneTimeline, true, true) &&
+               !app::isFrameListed(FrameFilter::SceneTimeline, false, true),
+           "a scene's timeline stays the scene");
+}
+
 void testCanvasHistory()
 {
     using Kind = app::CanvasPlace::Kind;
@@ -1198,6 +1217,26 @@ void testCanvasHistory()
     place = timeline.forward(all);
     expect(place && place->filter == 8 && place->filterScene == 50100,
            "forward: the scene's timeline again");
+
+    // So is an inverted filter.
+    app::CanvasHistory invertedTimeline;
+    app::CanvasPlace withHd = frame(6);
+    withHd.filter = 1;
+    app::CanvasPlace withoutHd = withHd;
+    withoutHd.filterInverted = true;
+    invertedTimeline.note(withHd, true);
+    invertedTimeline.note(withoutHd, true);
+    expect(invertedTimeline.size() == 2, "the same frame in the inverted filter is another place");
+    place = invertedTimeline.back(all);
+    expect(place && !place->filterInverted, "back: the filter as it was");
+    place = invertedTimeline.forward(all);
+    expect(place && place->filterInverted, "forward: inverted again");
+    // A background keeps the timeline to come back to up to date.
+    app::CanvasPlace background{Kind::Background, 2, 6};
+    invertedTimeline.note(background, false);
+    background.filterInverted = true;
+    invertedTimeline.note(background, false);
+    expect(invertedTimeline.current()->filterInverted, "a background's timeline follows");
     // Leave Scene: past any number of a scene's frames to the timeline before.
     for (std::size_t index = 121; index < 140; ++index) {
         app::CanvasPlace sceneFrame = inScene;
@@ -1218,6 +1257,7 @@ void testCanvasHistory()
 void runPlaneLabelsWidgetTests()
 {
     testCanvasHistory();
+    testFrameFilterInversion();
     testLabels();
     testFramePanelActions();
     testListLabelsOfPanels();

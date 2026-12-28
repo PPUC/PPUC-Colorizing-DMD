@@ -13,6 +13,7 @@ void CanvasHistory::note(const CanvasPlace& place, bool frameRested)
             here.filter = place.filter;
             here.filterScene = place.filterScene;
             here.filterTag = place.filterTag;
+            here.filterInverted = place.filterInverted;
             return;
         }
         if (place.kind == CanvasPlace::Kind::Frame && here.kind == CanvasPlace::Kind::Frame &&

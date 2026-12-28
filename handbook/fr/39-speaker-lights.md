@@ -75,11 +75,11 @@ haut-parleur, ou lancez la commande ci-dessus, pour en décider vous-même.
 
 Dans un projet avec éclairage d'ambiance, une frame qui n'agit pas sur les lumières a très
 probablement été ajoutée après : un dump importé plus tard, les frames d'une nouvelle scène. Le
-filtre `Sans éclairage d'ambiance` de la liste des frames les liste, et `Fichier -> Exporter
-.cROMc...` pose d'abord la question : `Ajouter l'éclairage d'ambiance` règle leurs canaux 1 et 2
-d'après leurs couleurs avant l'export, en une étape d'annulation ; `Exporter tel quel` les
-laisse ; `Les afficher` les liste dans la liste des frames au lieu d'exporter. L'avis de
-signature n'en fait pas partie.
+filtre `Avec lumières de haut-parleur`, avec `Inverser le filtre`, de la liste des frames les
+liste, et `Fichier -> Exporter .cROMc...` pose d'abord la question :
+`Ajouter l'éclairage d'ambiance` règle leurs canaux 1 et 2 d'après leurs couleurs avant l'export,
+en une étape d'annulation ; `Exporter tel quel` les laisse ; `Les afficher` les liste dans la
+liste des frames au lieu d'exporter. L'avis de signature n'en fait pas partie.
 
 Une frame qui démarre l'effet qu'un canal joue déjà (les frames d'une animation qui le démarrent
 toutes, une frame réaffichée) le laisse tourner, sauf si sa durée est écoulée.

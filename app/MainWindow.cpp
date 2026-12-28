@@ -1432,6 +1432,8 @@ void MainWindow::createCentralView()
                                    static_cast<int>(FrameFilter::Sprites));
     m_frameFilterComboBox->addItem(tr("With rotation"),
                                    static_cast<int>(FrameFilter::Rotations));
+    m_frameFilterComboBox->addItem(tr("With speaker lights"),
+                                   static_cast<int>(FrameFilter::SpeakerLights));
     m_frameFilterComboBox->addItem(tr("With triggers"),
                                    static_cast<int>(FrameFilter::Triggers));
     m_frameFilterComboBox->setItemData(
@@ -1461,6 +1463,10 @@ void MainWindow::createCentralView()
            "selected light effect; follows the selection and the section"),
         Qt::ToolTipRole);
     m_frameFilterComboBox->setEnabled(false);
+    m_invertFilterCheckBox = new QCheckBox(tr("Invert filter"), central);
+    m_invertFilterCheckBox->setToolTip(
+        tr("Lists the frames the chosen filter leaves out, such as the frames without HD"));
+    m_invertFilterCheckBox->setEnabled(false);
     m_frameList = new FrameListWidget(central);
     m_frameList->onMoveRequested = [this](int row) { moveSelectedFramesBeforeRow(row); };
     m_frameList->setSelectionMode(QAbstractItemView::ExtendedSelection);
@@ -2182,6 +2188,7 @@ void MainWindow::createCentralView()
     m_sectionBar->onOrderRequested = [this]() { orderSections(); };
     frameListLayout->addWidget(m_sectionBar);
     frameListLayout->addWidget(m_frameFilterComboBox);
+    frameListLayout->addWidget(m_invertFilterCheckBox);
     // Out of a scene's timeline in one step, however many of its frames were visited.
     m_leaveSceneButton = new QToolButton(central);
     m_leaveSceneButton->setText(tr("Leave Scene"));
@@ -2651,10 +2658,15 @@ void MainWindow::createCentralView()
             static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged),
             this,
             [this](int) {
+                updateInvertFilterControl();
                 refreshFrameList(currentFrameIndex());
                 // Another timeline: a place of the back/forward history.
                 noteCanvasPlace(true);
             });
+    connect(m_invertFilterCheckBox, &QCheckBox::toggled, this, [this]() {
+        refreshFrameList(currentFrameIndex());
+        noteCanvasPlace(true);
+    });
     connect(m_sdButton, &QToolButton::clicked, this, [this]() {
         m_pasteMode.cancel();
         m_canvasEdit.cancelFreeGradient();
@@ -4762,12 +4774,10 @@ bool MainWindow::remindOfMissingAmbientLighting()
         return true;
     }
     if (reminder.clickedButton() == show) {
-        const int index = m_frameFilterComboBox
-                              ? m_frameFilterComboBox->findData(
-                                    static_cast<int>(FrameFilter::WithoutAmbientLighting))
-                              : -1;
-        if (index >= 0) {
-            m_frameFilterComboBox->setCurrentIndex(index);
+        if (m_frameFilterComboBox) {
+            chooseFrameFilter(
+                m_frameFilterComboBox->findData(static_cast<int>(FrameFilter::SpeakerLights)),
+                true);
         }
         return false;
     }
@@ -6373,6 +6383,7 @@ void MainWindow::refreshProjectSummary()
     if (m_frameFilterComboBox) {
         const QSignalBlocker blocker(m_frameFilterComboBox);
         m_frameFilterComboBox->setCurrentIndex(0);
+        updateInvertFilterControl();
     }
     setSceneTimelineEntry(std::nullopt);
     updateWindowTitle();
@@ -6428,6 +6439,7 @@ void MainWindow::refreshProjectSummary()
         refreshComponentBrowsers();
         if (m_frameFilterComboBox) {
             m_frameFilterComboBox->setEnabled(false);
+            updateInvertFilterControl();
         }
         setStatusText(tr("No project loaded"));
         setFrameStatusText(QString());
@@ -6448,6 +6460,7 @@ void MainWindow::refreshProjectSummary()
     setPlaybackRunning(false);
     if (m_frameFilterComboBox) {
         m_frameFilterComboBox->setEnabled(true);
+        updateInvertFilterControl();
     }
     m_selectedMaskIndex.reset();
     refreshFrameList(0);
@@ -6495,6 +6508,10 @@ void MainWindow::refreshFrameList(std::optional<std::size_t> selectedFrameIndex)
 
     if (selectedRow >= 0) {
         selectSingleRow(*m_frameList, selectedRow);
+    } else if (selectedFrameIndex && m_frameList->count() > 0) {
+        // The filter leaves the frame out (chosen just now, or the frame got what an inverted
+        // one lists the lack of): on from there, not from the first frame.
+        selectFrameNear(*selectedFrameIndex);
     } else if (m_frameList->count() > 0) {
         selectSingleRow(*m_frameList, 0);
     } else {
@@ -6663,6 +6680,8 @@ void MainWindow::updateFrameFilterChoices()
         return;
     }
     QSignalBlocker blocker(m_frameFilterComboBox);
+    const int current = m_frameFilterComboBox->currentData().toInt();
+    const QString currentTag = m_frameFilterComboBox->currentData(kFilterTagRole).toString();
     const auto offer = [this](FrameFilter filter, const QString& text, int position, bool wanted) {
         const int index = m_frameFilterComboBox->findData(static_cast<int>(filter));
         if ((index >= 0) == wanted) {
@@ -6693,23 +6712,16 @@ void MainWindow::updateFrameFilterChoices()
           tr("Ambient lighting out of date"),
           m_frameFilterComboBox->count(),
           ambientLighting);
-    offer(FrameFilter::WithoutAmbientLighting,
-          tr("Without ambient lighting"),
-          m_frameFilterComboBox->count(),
-          ambientLighting);
 
-    // The scenes, at the end: all scene frames and the others. A scene's own frames: "Using the
-    // selected asset" with the scene selected in the left sidebar.
+    // The scenes, at the end: all scene frames. A scene's own frames: "Using the selected
+    // asset" with the scene selected in the left sidebar.
     const std::vector<document::SceneDefinition> scenes =
         m_document && m_document->colorizationSettings()
             ? m_document->colorizationSettings()->scenes
             : std::vector<document::SceneDefinition>{};
-    const int current = m_frameFilterComboBox->currentData().toInt();
-    const QString currentTag = m_frameFilterComboBox->currentData(kFilterTagRole).toString();
     for (int index = m_frameFilterComboBox->count() - 1; index >= 0; --index) {
         const int data = m_frameFilterComboBox->itemData(index).toInt();
         if (data == static_cast<int>(FrameFilter::SceneFrames) ||
-            data == static_cast<int>(FrameFilter::WithoutSceneFrames) ||
             data == static_cast<int>(FrameFilter::Tagged)) {
             m_frameFilterComboBox->removeItem(index);
         }
@@ -6717,8 +6729,6 @@ void MainWindow::updateFrameFilterChoices()
     if (!scenes.empty()) {
         m_frameFilterComboBox->addItem(tr("Scene frames"),
                                        static_cast<int>(FrameFilter::SceneFrames));
-        m_frameFilterComboBox->addItem(tr("Without scene frames"),
-                                       static_cast<int>(FrameFilter::WithoutSceneFrames));
     }
     // The frames' tags, one entry each, at the very end.
     int restored = -1;
@@ -6738,11 +6748,50 @@ void MainWindow::updateFrameFilterChoices()
         restored = m_frameFilterComboBox->findData(current);
     }
     m_frameFilterComboBox->setCurrentIndex(restored >= 0 ? restored : 0);
-    if (current == static_cast<int>(FrameFilter::Tagged) && restored < 0) {
-        // The tag shown is on no frame any more: all frames.
+    updateInvertFilterControl();
+    if (restored < 0) {
+        // The filter is gone (its tag is on no frame any more, the last scene was deleted): all
+        // frames.
         blocker.unblock();
         refreshFrameList(currentFrameIndex());
     }
+}
+
+void MainWindow::updateInvertFilterControl()
+{
+    if (!m_frameFilterComboBox || !m_invertFilterCheckBox) {
+        return;
+    }
+    const auto filter = static_cast<FrameFilter>(m_frameFilterComboBox->currentData().toInt());
+    const bool usable = canInvertFrameFilter(filter);
+    m_invertFilterCheckBox->setEnabled(usable && m_frameFilterComboBox->isEnabled());
+    if (!usable) {
+        // The caller lists the frames of the filter it chose.
+        const QSignalBlocker blocker(m_invertFilterCheckBox);
+        m_invertFilterCheckBox->setChecked(false);
+    }
+}
+
+bool MainWindow::isFrameFilterInverted() const
+{
+    return m_invertFilterCheckBox && m_invertFilterCheckBox->isChecked();
+}
+
+void MainWindow::chooseFrameFilter(int entry, bool inverted)
+{
+    if (!m_frameFilterComboBox || !m_invertFilterCheckBox || entry < 0 ||
+        (entry == m_frameFilterComboBox->currentIndex() && inverted == isFrameFilterInverted())) {
+        return;
+    }
+    {
+        const QSignalBlocker filterBlocker(m_frameFilterComboBox);
+        const QSignalBlocker invertBlocker(m_invertFilterCheckBox);
+        m_frameFilterComboBox->setCurrentIndex(entry);
+        m_invertFilterCheckBox->setChecked(inverted);
+    }
+    updateInvertFilterControl();
+    refreshFrameList(currentFrameIndex());
+    noteCanvasPlace(true);
 }
 
 QString MainWindow::frameListItemText(std::size_t frameIndex) const
@@ -7196,6 +7245,21 @@ bool MainWindow::frameMatchesFilter(std::size_t frameIndex) const
     if (!m_document || frameIndex >= m_document->frameCount()) {
         return false;
     }
+    const FrameFilter filter =
+        m_frameFilterComboBox
+            ? static_cast<FrameFilter>(m_frameFilterComboBox->currentData().toInt())
+            : FrameFilter::All;
+    const bool inverted = isFrameFilterInverted();
+    // The signing notice needs no speaker lights: not one of the frames without them.
+    if (filter == FrameFilter::SpeakerLights && inverted &&
+        m_document->signingNoticeFrame() == frameIndex) {
+        return false;
+    }
+    return isFrameListed(filter, frameMatchesChosenFilter(frameIndex), inverted);
+}
+
+bool MainWindow::frameMatchesChosenFilter(std::size_t frameIndex) const
+{
     const int filterData = m_frameFilterComboBox ? m_frameFilterComboBox->currentData().toInt()
                                                  : static_cast<int>(FrameFilter::All);
     const std::optional<document::SceneFrameRef>& scene = m_document->sceneFrame(frameIndex);
@@ -7211,9 +7275,6 @@ bool MainWindow::frameMatchesFilter(std::size_t frameIndex) const
     }
     if (filter == FrameFilter::SceneFrames) {
         return scene.has_value();
-    }
-    if (filter == FrameFilter::WithoutSceneFrames) {
-        return !scene;
     }
     if (filter == FrameFilter::Hd) {
         return m_document->hasHdFrame(frameIndex);
@@ -7236,9 +7297,8 @@ bool MainWindow::frameMatchesFilter(std::size_t frameIndex) const
     if (filter == FrameFilter::AmbientLightingOutOfDate) {
         return ambientLightingOutOfDate(frameIndex);
     }
-    if (filter == FrameFilter::WithoutAmbientLighting) {
-        return document::changesNothing(m_document->frameLights(frameIndex)) &&
-               m_document->signingNoticeFrame() != frameIndex;
+    if (filter == FrameFilter::SpeakerLights) {
+        return !document::changesNothing(m_document->frameLights(frameIndex));
     }
     if (filter == FrameFilter::Background) {
         const std::optional<document::FrameBackgroundData>& backgroundData =
@@ -10966,6 +11026,7 @@ CanvasPlace MainWindow::currentCanvasPlace() const
         place.filter = m_frameFilterComboBox->currentData().toInt();
         place.filterTag =
             m_frameFilterComboBox->currentData(kFilterTagRole).toString().toStdString();
+        place.filterInverted = isFrameFilterInverted();
         // The frames of a scene.
         if (static_cast<FrameFilter>(place.filter) == FrameFilter::SceneTimeline &&
             m_sceneTimeline) {
@@ -11080,8 +11141,9 @@ void MainWindow::showCanvasPlace(const CanvasPlace& place)
             filterIndex = m_frameFilterComboBox->findData(QString::fromStdString(place.filterTag),
                                                           kFilterTagRole);
         }
-        if (filterIndex >= 0 && filterIndex != m_frameFilterComboBox->currentIndex()) {
-            m_frameFilterComboBox->setCurrentIndex(filterIndex);
+        if (filterIndex >= 0 && (filterIndex != m_frameFilterComboBox->currentIndex() ||
+                                 place.filterInverted != isFrameFilterInverted())) {
+            chooseFrameFilter(filterIndex, place.filterInverted);
         } else if (place.filterScene >= 0) {
             refreshFrameListItems();
         }
@@ -13460,7 +13522,7 @@ void MainWindow::refreshAfterLightsChanged(const std::vector<std::size_t>& frame
     const int filter = m_frameFilterComboBox ? m_frameFilterComboBox->currentData().toInt() : 0;
     if (filter == static_cast<int>(FrameFilter::AmbientLighting) ||
         filter == static_cast<int>(FrameFilter::AmbientLightingOutOfDate) ||
-        filter == static_cast<int>(FrameFilter::WithoutAmbientLighting)) {
+        filter == static_cast<int>(FrameFilter::SpeakerLights)) {
         refreshFrameList(currentFrameIndex());
         return;
     }
@@ -13962,6 +14024,7 @@ void MainWindow::setSceneTimelineEntry(std::optional<uint16_t> sceneId)
             const QSignalBlocker blocker(m_frameFilterComboBox);
             if (m_frameFilterComboBox->currentIndex() == existing) {
                 m_frameFilterComboBox->setCurrentIndex(0);
+                updateInvertFilterControl();
             }
             m_frameFilterComboBox->removeItem(existing);
         }
