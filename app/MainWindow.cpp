@@ -14152,6 +14152,9 @@ void MainWindow::refreshAfterEditBatch()
     m_canvasEdit.clearCaptureSelection();
     m_spriteDependentViewsDirty = false;
     const std::size_t current = currentFrameIndex().value_or(0);
+    // Tags, scenes or HD that came or went change the filter's entries, before the list shows
+    // what the filter lets through.
+    updateFrameFilterChoices();
     refreshFrameList(std::nullopt);
     selectFrameNear(std::min(current, m_document->frameCount() - 1));
     refreshComponentBrowsers();

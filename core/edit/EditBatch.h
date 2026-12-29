@@ -97,6 +97,12 @@ private:
                                                              std::size_t frameIndex,
                                                              render::Resolution plane,
                                                              const std::vector<uint8_t>& shown);
+// The frames get the tags `add` and lose the tags `remove`; their other tags stay. nullptr when
+// that changes nothing. Throws std::invalid_argument for no tag at all and for one in both lists.
+[[nodiscard]] std::unique_ptr<EditCommand> changeFrameTags(document::ProjectDocument& document,
+                                                           const std::vector<std::size_t>& frames,
+                                                           const std::vector<std::string>& add,
+                                                           const std::vector<std::string>& remove);
 // Removes every color rotation of the frame, on both planes.
 [[nodiscard]] std::unique_ptr<EditCommand> clearColorRotations(
     document::ProjectDocument& document,

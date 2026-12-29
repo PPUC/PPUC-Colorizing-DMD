@@ -27,6 +27,7 @@
 #include "edit/FrameContentCommand.h"
 #include "edit/FrameMove.h"
 #include "edit/FrameSettingsCopy.h"
+#include "edit/FrameTags.h"
 #include "edit/PlaneSelection.h"
 #include "edit/RecolorHelpers.h"
 #include "edit/SceneEdits.h"
@@ -2371,8 +2372,37 @@ int MSGPIAPI setBackgroundMask(uint32_t endpointId, uint32_t frame, int hd, cons
     });
 }
 
+// ---- The frames' tags (version 19) ------------------------------------------------------------
+
+uint32_t MSGPIAPI getFrameTags(uint32_t frame, char* tags, uint32_t capacity)
+{
+    const ProjectDocument* document = documentWithFrame(frame);
+    if (!document) {
+        return 0;
+    }
+    const std::string text = edit::frameTagsText(document->frameTags(frame));
+    if (tags && capacity > text.size()) {
+        std::copy_n(text.c_str(), text.size() + 1, tags);
+    }
+    return static_cast<uint32_t>(text.size() + 1);
+}
+
+int MSGPIAPI changeFrameTags(uint32_t endpointId, const uint32_t* frames, uint32_t count,
+                             const char* add, const char* remove)
+{
+    if (!frames || !count) {
+        return 0;
+    }
+    const std::vector<std::size_t> targets(frames, frames + count);
+    const std::vector<std::string> added = edit::parseFrameTags(add ? add : "");
+    const std::vector<std::string> removed = edit::parseFrameTags(remove ? remove : "");
+    return change(endpointId, [&](document::ProjectDocument& document) {
+        return edit::changeFrameTags(document, targets, added, removed);
+    });
+}
+
 const ColorizingDMDEditorAPI kApi{
-    18,
+    19,
     &getProjectInfo,
     &getFrameInfo,
     &getOriginalFrame,
@@ -2465,6 +2495,8 @@ const ColorizingDMDEditorAPI kApi{
     &setSettingsTab,
     &addBackground,
     &setBackgroundMask,
+    &getFrameTags,
+    &changeFrameTags,
 };
 
 void MSGPIAPI onGetApi(const unsigned int, void*, void* msgData)

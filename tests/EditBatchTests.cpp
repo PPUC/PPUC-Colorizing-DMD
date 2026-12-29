@@ -759,8 +759,45 @@ void testDuplicateFrame()
            "refused: a frame that does not exist, a selection of the wrong size or empty");
 }
 
+// Tags given to and taken from frames in a batch; the frames' other tags stay.
+void testChangeFrameTags()
+{
+    using Tags = std::vector<std::string>;
+    ProjectDocument document =
+        ProjectDocument::fromSnapshot(fixtures::makeFullProject(render::PlaneLayout::Ordinary));
+    document.setFrameTags(1, {"Bonus", "review required"});
+    edit::EditBatch batch("Tags");
+    batch.add(edit::changeFrameTags(document, {0, 1, 1}, {"Multiball"}, {"review required"}));
+    expect(document.frameTags(0) == Tags{"Multiball"} &&
+               document.frameTags(1) == Tags{"Bonus", "Multiball"} &&
+               document.frameTags(2).empty(),
+           "tags are added and removed, the others stay");
+    expect(!edit::changeFrameTags(document, {0, 1}, {"Multiball"}, {"review required"}),
+           "nothing left to change");
+    const auto refused = [&document](const std::vector<std::size_t>& frames, const Tags& add,
+                                     const Tags& remove) {
+        try {
+            (void)edit::changeFrameTags(document, frames, add, remove);
+        } catch (const std::exception&) {
+            return document.frameTags(0) == Tags{"Multiball"};
+        }
+        return false;
+    };
+    expect(refused({0}, {}, {}) && refused({0}, {"A"}, {"A"}) &&
+               refused({0, document.frameCount()}, {"A"}, {}),
+           "refused: no tag, a tag in both lists, a frame that does not exist");
+    const std::unique_ptr<edit::EditCommand> command = batch.finish();
+    command->revert(document);
+    expect(document.frameTags(0).empty() &&
+               document.frameTags(1) == Tags{"Bonus", "review required"},
+           "undone as one step");
+    command->apply(document);
+    expect(document.frameTags(1) == Tags{"Bonus", "Multiball"}, "and made again");
+}
+
 void runEditBatchTests()
 {
+    testChangeFrameTags();
     testSteps();
     testCancel();
     testIdentificationSteps();

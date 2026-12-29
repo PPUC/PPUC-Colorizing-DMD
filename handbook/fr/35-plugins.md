@@ -169,5 +169,8 @@ La version 18 permet aux lots d'édition d'ajouter un arrière-plan, avec une im
 besoin, une image HD (`AddBackground`, qui donne son numéro pour les modifications suivantes du
 lot), et de définir le masque d'arrière-plan d'une frame sur le plan SD ou HD
 (`SetBackgroundMask`). Le masque HD demande une frame avec HD.
+La version 19 permet aux plugins de lire les tags des frames (`GetFrameTags`) et aux lots d'édition
+d'en ajouter à des frames et d'en retirer (`ChangeFrameTags`) ; les autres tags des frames restent
+(voir « Liste des frames »).
 Ses fonctions s'exécutent sur le thread principal de l'éditeur ; un thread de plugin passe par
 `RunOnMainThread`.

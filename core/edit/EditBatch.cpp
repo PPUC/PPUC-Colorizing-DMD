@@ -9,6 +9,7 @@
 #include "edit/FrameContentCommand.h"
 #include "edit/FrameMove.h"
 #include "edit/FrameSettingsCopy.h"
+#include "edit/FrameTags.h"
 #include "edit/SameFrames.h"
 #include "edit/SceneEdits.h"
 #include "edit/StateCommands.h"
@@ -423,6 +424,36 @@ std::unique_ptr<EditCommand> setBackgroundMask(ProjectDocument& document,
                                                                  std::move(changes)),
                                document));
     return groupCommands(std::move(commands));
+}
+
+std::unique_ptr<EditCommand> changeFrameTags(ProjectDocument& document,
+                                             const std::vector<std::size_t>& frames,
+                                             const std::vector<std::string>& add,
+                                             const std::vector<std::string>& remove)
+{
+    if (add.empty() && remove.empty()) {
+        throw std::invalid_argument("no tag to add or to remove");
+    }
+    for (const std::string& tag : add) {
+        if (std::find(remove.begin(), remove.end(), tag) != remove.end()) {
+            throw std::invalid_argument("a tag cannot be added and removed at once");
+        }
+    }
+    // All frames are checked before the first one changes.
+    for (std::size_t frameIndex : frames) {
+        checkFrame(document, frameIndex);
+    }
+    std::vector<std::unique_ptr<EditCommand>> commands;
+    for (std::size_t frameIndex : frames) {
+        const std::vector<std::string> before = document.frameTags(frameIndex);
+        std::vector<std::string> after = retaggedFrame(before, remove, add);
+        if (after != before) {
+            commands.push_back(applied(
+                std::make_unique<FrameTagsCommand>(frameIndex, before, std::move(after)),
+                document));
+        }
+    }
+    return commands.empty() ? nullptr : groupCommands(std::move(commands));
 }
 
 std::unique_ptr<EditCommand> clearColorRotations(ProjectDocument& document,

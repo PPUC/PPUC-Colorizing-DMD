@@ -849,6 +849,59 @@ void testBackgrounds()
            "and redo makes it again");
 }
 
+// Version 19: the frames' tags read and changed.
+void testFrameTags()
+{
+    document::ProjectDocument document = document::ProjectDocument::fromSnapshot(
+        runtime_fixtures::makeFullProject(render::PlaneLayout::Ordinary));
+    document.setFrameTags(1, {"Multiball", "Bonus"});
+    edit::UndoHistories histories;
+    QMenu menu;
+    app::EditorPlugins::Window window;
+    window.menu = &menu;
+    window.document = [&document]() { return &document; };
+    window.editableDocument = [&document]() { return &document; };
+    window.recordEdit = [&](std::unique_ptr<edit::EditCommand> command) {
+        histories.push(edit::structureHistoryKey(), std::move(command));
+        return true;
+    };
+    window.currentFrame = []() { return std::optional<std::size_t>(0); };
+    window.selectedFrames = []() { return std::vector<std::size_t>{0}; };
+    app::EditorPlugins plugins(std::move(window));
+    const auto* api = static_cast<const ColorizingDMDEditorAPI*>(vpx::editorApiTable());
+    const uint32_t plugin = 7;
+    const auto tags = [api](uint32_t frame) {
+        std::vector<char> text(api->GetFrameTags(frame, nullptr, 0));
+        api->GetFrameTags(frame, text.data(), static_cast<uint32_t>(text.size()));
+        return text.empty() ? std::string("no frame") : std::string(text.data());
+    };
+    char small[16] = "kept";
+    expect(tags(0).empty() && api->GetFrameTags(0, nullptr, 0) == 1 &&
+               tags(1) == "Bonus, Multiball" && tags(999) == "no frame" &&
+               api->GetFrameTags(1, small, sizeof small) == 17 && std::string(small) == "kept",
+           "the tags as one text, filled only when it fits");
+
+    const uint32_t frames[] = {0, 1};
+    const uint32_t missing[] = {0, 999};
+    expect(api->ChangeFrameTags(plugin, frames, 2, "review required", nullptr) == 0,
+           "no tags without a batch");
+    expect(api->BeginEdit(plugin, "Tags") == 1, "a batch for the tags");
+    expect(api->ChangeFrameTags(plugin, nullptr, 2, "A", nullptr) == 0 &&
+               api->ChangeFrameTags(plugin, frames, 0, "A", nullptr) == 0 &&
+               api->ChangeFrameTags(plugin, missing, 2, "A", nullptr) == 0 &&
+               api->ChangeFrameTags(plugin, frames, 2, nullptr, " , ") == 0 &&
+               api->ChangeFrameTags(plugin, frames, 2, "A", "A") == 0 && tags(0).empty(),
+           "no frames, a frame that does not exist, no tag and a tag in both are refused");
+    expect(api->ChangeFrameTags(plugin, frames, 2, "review required, Mode", "Bonus") == 1 &&
+               tags(0) == "Mode, review required" &&
+               tags(1) == "Mode, Multiball, review required",
+           "tags added and removed, the others stay");
+    expect(api->EndEdit(plugin, 1) == 1, "one step");
+    expect(histories.undo(edit::structureHistoryKey(), document) && tags(0).empty() &&
+               tags(1) == "Bonus, Multiball",
+           "one undo takes it back");
+}
+
 // Version 17: a plugin's tab in the settings window.
 void testSettingsTab()
 {
@@ -1719,7 +1772,7 @@ void runEditorPluginsWidgetTests()
 
 #ifdef COLORIZINGDMD_HAS_EDITOR_PLUGIN_API
     const auto* api = static_cast<const ColorizingDMDEditorAPI*>(vpx::editorApiTable());
-    expect(api && api->version == 18, "the API table is version 18");
+    expect(api && api->version == 19, "the API table is version 19");
 
     // Version 11 (issue #80): the language in effect and whether the theme is dark.
     char code[8] = {};
@@ -1916,6 +1969,7 @@ void runEditorPluginsWidgetTests()
 #ifdef COLORIZINGDMD_HAS_EDITOR_PLUGIN_API
     testPictures();
     testBackgrounds();
+    testFrameTags();
     testIdentification();
     testLiveForm();
     testRadioButtons();

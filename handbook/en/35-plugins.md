@@ -149,4 +149,6 @@ Version 18 lets edit batches add a background, with an SD picture and an HD pict
 (`AddBackground`, which gives its index for the batch's next changes), and set a frame's
 background mask on the SD or the HD plane (`SetBackgroundMask`). The HD mask needs a frame with
 HD.
+Version 19 lets plugins read the frames' tags (`GetFrameTags`) and lets edit batches add tags to
+frames and remove them (`ChangeFrameTags`); the frames' other tags stay (see "Frame List").
 Its functions run on the editor's main thread; a plugin thread goes through `RunOnMainThread`.

@@ -11,6 +11,8 @@ tagged; the changes since the last tag are listed under *Next version*.
 - Frame filter: the line below `Invert filter` shows how many of the project's frames are listed.
 - Frame filter: when the filter leaves the current frame out, the next listed frame becomes the
   current one instead of the first of the list.
+- Editor API version 19 for plugins: read the frames' tags (`GetFrameTags`) and change them
+  (`ChangeFrameTags`). The frame filter offers a tag a plugin added at once.
 - Editor API version 18 for plugins: add a background (`AddBackground`) and set a frame's
   background mask (`SetBackgroundMask`), SD and HD apart.
 - Plugins: a picture a plugin proposes in several parts is one entry of the review window, shown

@@ -1,7 +1,8 @@
 // license:GPLv3+
 //
-// ColorizingDMD editor API for plugins, version 18 (version 17 without new backgrounds and
-// background masks, version 16 without the settings tab either,
+// ColorizingDMD editor API for plugins, version 19 (version 18 without the frames' tags,
+// version 17 without new backgrounds and background masks either, version 16 without the
+// settings tab either,
 // version 15 without the release terms either, version 14 without sprites, palettes, color
 // sets, color rotations, triggers, DOF events, speaker lights, brightness and pasted frames
 // either, version 13 without CDMDPI_SCENE_START_WITH_NEXT_FRAME either, version 12 without
@@ -976,5 +977,22 @@ typedef struct ColorizingDMDEditorAPI
    // Refused for a count other than the plane's size and for the HD plane of a frame without HD.
    int(MSGPIAPI* SetBackgroundMask)(uint32_t endpointId, uint32_t frame, int hd,
                                     const uint8_t* pixels, uint32_t count);
+
+   // ---- The frames' tags (version 19) ----------------------------------------------------------
+   // Tags group frames by what they show or need, such as "Multiball" or "review required"; the
+   // Frame section's Tags field sets them and the frame filter lists the frames of one. They are
+   // editor data: the runtime does not use them. Upper and lower case differ. A list of tags is
+   // one text, separated by commas; a tag has no comma.
+   //
+   // The frame's tags, sorted, as the Tags field shows them ("Bonus, Multiball"; "" for none).
+   // Returns the text's size in bytes with the NUL and fills tags when it fits; 0 for a frame
+   // that does not exist.
+   uint32_t(MSGPIAPI* GetFrameTags)(uint32_t frame, char* tags, uint32_t capacity);
+   // A change of an edit batch, as those of version 2: the frames get the tags of `add` and lose
+   // those of `remove` (null or "" for none); their other tags stay. Refused for no frame, a
+   // frame that does not exist, no tag in either list and a tag in both; nothing changed is no
+   // refusal.
+   int(MSGPIAPI* ChangeFrameTags)(uint32_t endpointId, const uint32_t* frames, uint32_t count,
+                                  const char* add, const char* remove);
 
 } ColorizingDMDEditorAPI;

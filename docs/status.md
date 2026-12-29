@@ -1385,6 +1385,8 @@ v18 (2026-12-27, for the AI assistant): AddBackground (`edit::addBackground`, a 
 and SetBackgroundMask (`edit::setBackgroundMask`). Only the latter gives a frame without background
 data some (`BackgroundDataCreateCommand`); SetFrameBackground still refuses such a frame. Frames
 from a dump always have it.
+v19 (2026-12-29, for the AI assistant): GetFrameTags and ChangeFrameTags
+(`edit::changeFrameTags`), tag lists as comma-separated text like the Tags field.
 The plugin API tests only build with plugin hosting (`COLORIZINGDMD_LIBVPXHOST_DIR`,
 `COLORIZINGDMD_VPINBALL_DIR`): a build without them skips `EditorApi.cpp` and the API part of
 `EditorPluginsWidgetTests.cpp`. Locally, use libvpxhost and the vpinball SDK at CI's pins.
