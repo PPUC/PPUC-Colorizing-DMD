@@ -1,6 +1,7 @@
 // license:GPLv3+
 //
-// ColorizingDMD editor API for plugins, version 19 (version 18 without the frames' tags,
+// ColorizingDMD editor API for plugins, version 20 (version 19 without fields for long
+// texts and for files to write, version 18 without the frames' tags either,
 // version 17 without new backgrounds and background masks either, version 16 without the
 // settings tab either,
 // version 15 without the release terms either, version 14 without sprites, palettes, color
@@ -95,6 +96,13 @@
 #define CDMDPI_FIELD_RADIO 8    // a choice shown as radio buttons, all its choices at once
 // Version 17, in the settings tab only (SetSettingsTab):
 #define CDMDPI_FIELD_BUTTON 9   // a button named by the label; it has no value
+// Version 20, in every form:
+// Several lines of plain text in a box that scrolls, under its label. Shown letter by letter,
+// so that a text from elsewhere hides nothing as markup (a note may show markup). Disabled it
+// can still be read, scrolled and copied. Its value is not kept as a setting, nor taken from
+// one: read it with GetFormValue.
+#define CDMDPI_FIELD_LONG_TEXT 10
+#define CDMDPI_FIELD_SAVE_FILE 11 // as CDMDPI_FIELD_FILE, for a file to write
 
 typedef struct ColorizingDMDProjectInfo
 {
@@ -159,7 +167,7 @@ typedef struct ColorizingDMDSettingField
    const char* defaultValue; // null for ""
    // CDMDPI_FIELD_CHOICE, CDMDPI_FIELD_RADIO: the choices, one per line, each "value" or
    // "value=label".
-   // CDMDPI_FIELD_FILE: the files to choose from, as name filters ("PAL files (*.pal)"), one
+   // CDMDPI_FIELD_FILE, CDMDPI_FIELD_SAVE_FILE: the files to choose from, as name filters ("PAL files (*.pal)"), one
    // per line; null for any file.
    const char* choices;
    const char* help;         // a line under the field; null for none

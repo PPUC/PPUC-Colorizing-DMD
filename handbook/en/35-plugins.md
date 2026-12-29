@@ -151,4 +151,7 @@ background mask on the SD or the HD plane (`SetBackgroundMask`). The HD mask nee
 HD.
 Version 19 lets plugins read the frames' tags (`GetFrameTags`) and lets edit batches add tags to
 frames and remove them (`ChangeFrameTags`); the frames' other tags stay (see "Frame List").
+Version 20 adds two field kinds for every form: several lines of plain text in a box that scrolls
+(`CDMDPI_FIELD_LONG_TEXT`), shown letter by letter and not kept as a setting, and a file to write
+(`CDMDPI_FIELD_SAVE_FILE`).
 Its functions run on the editor's main thread; a plugin thread goes through `RunOnMainThread`.

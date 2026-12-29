@@ -35,6 +35,8 @@ public:
     // The form's values by key: a checkbox or consent "1" or "0", a choice its value; notes,
     // images and buttons have none.
     [[nodiscard]] std::map<std::string, std::string> values() const;
+    // Those of them kept as the plugin's settings.
+    [[nodiscard]] std::map<std::string, std::string> settingValues() const;
     // The value of one field; nothing for no such field with a value.
     [[nodiscard]] std::optional<std::string> value(const std::string& key) const;
     // For tests: the field's input (QLineEdit, QCheckBox or QComboBox; a file field's

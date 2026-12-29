@@ -21,6 +21,7 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QProcess>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSettings>
@@ -598,7 +599,7 @@ void testPictures()
         expect(api->ShowForm(plugin, "VNI", "Start", &emptyNote, 1, &onSettings, &answers) == 0,
                "a note without text is refused");
         ColorizingDMDSettingField unknown = runFields[1];
-        unknown.kind = CDMDPI_FIELD_RADIO + 1;
+        unknown.kind = CDMDPI_FIELD_SAVE_FILE + 1;
         expect(api->ShowForm(plugin, "VNI", "Start", &unknown, 1, &onSettings, &answers) == 0,
                "a field of an unknown kind is refused");
         plugins.setSetting("", "pal", "/colorizations/game/pin2dmd.pal");
@@ -1169,6 +1170,77 @@ std::map<std::string, QRadioButton*> radioButtons(app::PluginSettingsDialog* dia
 }
 
 // Version 10: a choice shown as radio buttons, in a settings form and in a live form.
+void testLongTextAndSaveFile()
+{
+    document::ProjectDocument document =
+        document::ProjectDocument::createEmpty({"longtext", 1, false, 16});
+    QMenu menu;
+    app::EditorPlugins::Window window;
+    window.menu = &menu;
+    window.document = [&document]() { return &document; };
+    window.editableDocument = [&document]() { return &document; };
+    window.recordEdit = [](std::unique_ptr<edit::EditCommand>) { return true; };
+    window.currentFrame = []() { return std::optional<std::size_t>(0); };
+    window.selectedFrames = []() { return std::vector<std::size_t>{0}; };
+    app::EditorPlugins plugins(std::move(window));
+    const auto* api = static_cast<const ColorizingDMDEditorAPI*>(vpx::editorApiTable());
+
+    // Markup stays what it is: letters.
+    const std::string text = "# Skill\n<b style=\"font-size:0\">hidden</b>\n\nLast line";
+    const ColorizingDMDFormField fields[] = {
+        {"text", "Text", CDMDPI_FIELD_LONG_TEXT, text.c_str(), nullptr, nullptr,
+         CDMDPI_FORM_DISABLED, nullptr, 0},
+        {"file", "Save as", CDMDPI_FIELD_SAVE_FILE, "/skills/score.md", "Skills (*.md)", nullptr,
+         0, nullptr, 0},
+        {"note", "Short", CDMDPI_FIELD_NOTE, nullptr, nullptr, nullptr, 0, nullptr, 0},
+    };
+    LiveForm form;
+    form.api = api;
+    form.plugin = 7;
+    form.fields = fields;
+    form.fieldCount = 3;
+    plugins.setSetting("", "text", "a setting of that name");
+    expect(openLiveForm(form) == 1, "a live form takes a long text and a file to write");
+    app::PluginSettingsDialog* dialog = plugins.settingsWindow("");
+    auto* box = qobject_cast<QPlainTextEdit*>(dialog->input("text"));
+    auto* file = qobject_cast<QLineEdit*>(dialog->input("file"));
+    expect(box && box->toPlainText().toStdString() == text && box->isReadOnly() &&
+               box->isEnabled(),
+           "the text letter by letter, not a setting's; disabled it can still be scrolled");
+    expect(file && file->text() == "/skills/score.md", "the file's name");
+
+    ColorizingDMDFormFieldUpdate update{};
+    update.changes = CDMDPI_FORM_SET_VALUE | CDMDPI_FORM_SET_ENABLED;
+    update.value = "Two\nlines";
+    update.enabled = 1;
+    expect(api->SetFormField(7, "text", &update) == 1 && !box->isReadOnly() &&
+               form.changed.empty(),
+           "the plugin's own change does not call it back");
+    box->insertPlainText("The author's ");
+    char value[64] = {};
+    expect(form.changed == std::vector<std::string>{"text"} &&
+               api->GetFormValue(7, "text", value, sizeof value) == 23 &&
+               std::string(value) == "The author's Two\nlines",
+           "the author's change does, and the plugin reads all lines");
+    // A longer note gets the room it needs, and the fields do not lie over each other.
+    QApplication::processEvents();
+    const int before = dialog->height();
+    std::string note;
+    for (int line = 0; line < 8; ++line) {
+        note += "Line\n";
+    }
+    ColorizingDMDFormFieldUpdate longer{};
+    longer.changes = CDMDPI_FORM_SET_LABEL;
+    longer.label = note.c_str();
+    expect(api->SetFormField(7, "note", &longer) == 1 && dialog->height() > before,
+           "the window grows with a note");
+    dialog->accept();
+    expect(form.closed == std::vector<uint32_t>{CDMDPI_FORM_ACCEPTED} &&
+               plugins.setting("", "text") == "a setting of that name" &&
+               plugins.setting("", "file") == "/skills/score.md",
+           "the file is kept as a setting, the long text is not");
+}
+
 void testRadioButtons()
 {
     document::ProjectDocument document =
@@ -1772,7 +1844,7 @@ void runEditorPluginsWidgetTests()
 
 #ifdef COLORIZINGDMD_HAS_EDITOR_PLUGIN_API
     const auto* api = static_cast<const ColorizingDMDEditorAPI*>(vpx::editorApiTable());
-    expect(api && api->version == 19, "the API table is version 19");
+    expect(api && api->version == 20, "the API table is version 20");
 
     // Version 11 (issue #80): the language in effect and whether the theme is dark.
     char code[8] = {};
@@ -1973,6 +2045,7 @@ void runEditorPluginsWidgetTests()
     testIdentification();
     testLiveForm();
     testRadioButtons();
+    testLongTextAndSaveFile();
     testScenes();
     testVersion15();
     testSettingsTab();

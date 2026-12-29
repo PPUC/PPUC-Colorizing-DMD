@@ -59,6 +59,10 @@ struct SettingField {
         // A button (the label) that tells the plugin it was pressed, without a value (settings
         // tabs only).
         Button,
+        // Several lines of plain text; the value is not kept as a setting.
+        LongText,
+        // As File, for a file to write.
+        SaveFile,
     };
     std::string key;
     std::string label;
@@ -72,6 +76,8 @@ struct SettingField {
     bool visible = true;
     // Image: the pictures, left to right.
     std::vector<FormImage> images;
+    // Whether the value is one of the plugin's settings.
+    [[nodiscard]] bool isSetting() const { return !key.empty() && kind != Kind::LongText; }
 };
 
 // A change of a field of a live form (SetFormField): what is set.

@@ -411,7 +411,7 @@ void EditorPlugins::addSettingsTabs(SettingsDialog& dialog)
     for (auto& [pluginId, tab] : m_settingsTabs) {
         std::map<std::string, std::string> values;
         for (const vpx::SettingField& field : tab.fields) {
-            if (!field.key.empty()) {
+            if (field.isSetting()) {
                 values[field.key] = setting(pluginId, field.key);
             }
         }
@@ -443,7 +443,7 @@ void EditorPlugins::saveSettingsTabs()
         bool another = false;
         for (const vpx::SettingField& field : tab.form->fields()) {
             const auto value = values.find(field.key);
-            if (value == values.end()) {
+            if (value == values.end() || !field.isSetting()) {
                 continue;
             }
             const std::string stored = setting(pluginId, field.key);
@@ -490,7 +490,7 @@ bool EditorPlugins::openForm(const std::string& pluginId,
     }
     std::map<std::string, std::string> values;
     for (const vpx::SettingField& field : fields) {
-        if (!field.key.empty()) {
+        if (field.isSetting()) {
             values[field.key] = setting(pluginId, field.key);
         }
     }
@@ -509,7 +509,7 @@ bool EditorPlugins::openForm(const std::string& pluginId,
         const bool live = settings->second.live;
         // An extra button keeps the values as the accept button does.
         if (result != vpx::kFormCancelled && form) {
-            for (const auto& [key, value] : form->values()) {
+            for (const auto& [key, value] : form->settingValues()) {
                 setSetting(pluginId, key, value);
             }
         }

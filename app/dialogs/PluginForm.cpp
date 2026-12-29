@@ -14,8 +14,10 @@
 #include <QLayoutItem>
 #include <QLineEdit>
 #include <QPixmap>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QSignalBlocker>
 #include <QStringList>
 #include <QVBoxLayout>
 
@@ -133,7 +135,8 @@ PluginForm::PluginForm(std::vector<vpx::SettingField> fields,
                 row.input = row.field = box;
                 break;
             }
-            case Kind::File: {
+            case Kind::File:
+            case Kind::SaveFile: {
                 auto* container = new QWidget(this);
                 auto* edit = new QLineEdit(QString::fromStdString(value), container);
                 edit->setMinimumWidth(320);
@@ -144,10 +147,15 @@ PluginForm::PluginForm(std::vector<vpx::SettingField> fields,
                     for (const auto& [filter, text] : m_fields[index].choices) {
                         filters << QString::fromStdString(filter);
                     }
-                    const QString path = QFileDialog::getOpenFileName(
-                        this, m_rows[index].label->text(),
-                        QFileInfo(edit->text()).absolutePath(),
-                        filters.join(QStringLiteral(";;")));
+                    const QString title = m_rows[index].label->text();
+                    const QString nameFilters = filters.join(QStringLiteral(";;"));
+                    // A file to write is offered under the name given.
+                    const QString path =
+                        m_fields[index].kind == Kind::SaveFile
+                            ? QFileDialog::getSaveFileName(this, title, edit->text(), nameFilters)
+                            : QFileDialog::getOpenFileName(
+                                  this, title, QFileInfo(edit->text()).absolutePath(),
+                                  nameFilters);
                     if (!path.isEmpty()) {
                         edit->setText(path);
                         changed(key);
@@ -200,10 +208,25 @@ PluginForm::PluginForm(std::vector<vpx::SettingField> fields,
                 layout->addStretch(1);
                 break;
             }
+            case Kind::LongText: {
+                auto* edit = new QPlainTextEdit(this);
+                edit->setPlainText(QString::fromStdString(field.defaultValue));
+                edit->setMinimumSize(480, 220);
+                connect(edit, &QPlainTextEdit::textChanged, this, [this, key]() { changed(key); });
+                row.label->setText(label);
+                row.input = row.field = edit;
+                break;
+            }
             case Kind::Note:
                 break;
             }
-            form->addRow(row.label, row.field);
+            if (field.kind == Kind::LongText) {
+                // As wide as the form, under its label.
+                form->addRow(row.label);
+                form->addRow(row.field);
+            } else {
+                form->addRow(row.label, row.field);
+            }
         }
         // Always there, so that a live form can give a field help later.
         row.help = new QLabel(QString::fromStdString(field.help), this);
@@ -292,7 +315,12 @@ void PluginForm::showRow(std::size_t index)
     for (QWidget* widget : {static_cast<QWidget*>(row.label), row.field}) {
         if (widget) {
             widget->setHidden(!field.visible);
-            widget->setEnabled(field.enabled);
+            if (auto* text = qobject_cast<QPlainTextEdit*>(widget)) {
+                // Read, scrolled and copied also when it cannot be changed.
+                text->setReadOnly(!field.enabled);
+            } else {
+                widget->setEnabled(field.enabled || field.kind == Kind::LongText);
+            }
         }
     }
     row.help->setText(QString::fromStdString(field.help));
@@ -363,7 +391,8 @@ bool PluginForm::update(const std::string& key, const vpx::FormFieldUpdate& upda
     const Row& row = m_rows[index];
     // Checked first, so that a refused update changes nothing.
     const bool choice = field.kind == Kind::Choice || field.kind == Kind::Radio;
-    if (update.choices && !choice && field.kind != Kind::File) {
+    if (update.choices && !choice && field.kind != Kind::File &&
+        field.kind != Kind::SaveFile) {
         return false;
     }
     if (update.choices && choice && update.choices->empty()) {
@@ -393,6 +422,8 @@ bool PluginForm::update(const std::string& key, const vpx::FormFieldUpdate& upda
         case Kind::Text:
         case Kind::Password:
         case Kind::File:
+        case Kind::LongText:
+        case Kind::SaveFile:
             break;
         }
     }
@@ -422,6 +453,10 @@ bool PluginForm::update(const std::string& key, const vpx::FormFieldUpdate& upda
         const QString text = QString::fromStdString(*update.value);
         if (auto* edit = qobject_cast<QLineEdit*>(row.input)) {
             edit->setText(text);
+        } else if (auto* longText = qobject_cast<QPlainTextEdit*>(row.input)) {
+            // The author's changes tell the plugin, its own do not.
+            const QSignalBlocker blocker(longText);
+            longText->setPlainText(text);
         } else if (auto* box = qobject_cast<QCheckBox*>(row.input)) {
             box->setChecked(*update.value == "1");
         } else if (auto* combo = qobject_cast<QComboBox*>(row.input)) {
@@ -462,6 +497,9 @@ std::optional<std::string> PluginForm::value(const std::string& key) const
     if (const auto* edit = qobject_cast<QLineEdit*>(input)) {
         return edit->text().toStdString();
     }
+    if (const auto* edit = qobject_cast<QPlainTextEdit*>(input)) {
+        return edit->toPlainText().toStdString();
+    }
     if (const auto* box = qobject_cast<QCheckBox*>(input)) {
         return std::string(box->isChecked() ? "1" : "0");
     }
@@ -477,6 +515,17 @@ std::map<std::string, std::string> PluginForm::values() const
     for (const vpx::SettingField& field : m_fields) {
         if (std::optional<std::string> fieldValue = value(field.key)) {
             result[field.key] = std::move(*fieldValue);
+        }
+    }
+    return result;
+}
+
+std::map<std::string, std::string> PluginForm::settingValues() const
+{
+    std::map<std::string, std::string> result = values();
+    for (const vpx::SettingField& field : m_fields) {
+        if (!field.isSetting()) {
+            result.erase(field.key);
         }
     }
     return result;

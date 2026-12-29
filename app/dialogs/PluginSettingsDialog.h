@@ -37,6 +37,10 @@ public:
 
     // Those of the form, see PluginForm.
     [[nodiscard]] std::map<std::string, std::string> values() const { return m_form->values(); }
+    [[nodiscard]] std::map<std::string, std::string> settingValues() const
+    {
+        return m_form->settingValues();
+    }
     [[nodiscard]] std::optional<std::string> value(const std::string& key) const
     {
         return m_form->value(key);
@@ -59,6 +63,9 @@ public:
     void accept() override;
 
 private:
+    // Makes the window as high as its fields need now; it never shrinks.
+    void growToContent();
+
     PluginForm* m_form = nullptr;
     std::vector<QPushButton*> m_extraButtons;
     QPushButton* m_accept = nullptr;

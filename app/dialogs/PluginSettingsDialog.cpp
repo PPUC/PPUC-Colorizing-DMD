@@ -2,8 +2,10 @@
 
 #include <QDialogButtonBox>
 #include <QPushButton>
+#include <QScreen>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <utility>
 
 namespace colorizing::app {
@@ -55,7 +57,28 @@ void PluginSettingsDialog::setChangedAction(std::function<void(const std::string
 
 bool PluginSettingsDialog::update(const std::string& key, const vpx::FormFieldUpdate& update)
 {
-    return m_form->update(key, update);
+    if (!m_form->update(key, update)) {
+        return false;
+    }
+    growToContent();
+    return true;
+}
+
+void PluginSettingsDialog::growToContent()
+{
+    // A window does not grow by itself when a wrapped text needs more lines or a field appears;
+    // the fields would lie over each other.
+    m_form->layout()->activate();
+    layout()->invalidate();
+    layout()->activate();
+    int needed = layout()->hasHeightForWidth() ? layout()->totalHeightForWidth(width())
+                                               : layout()->totalMinimumSize().height();
+    if (const QScreen* shownOn = screen()) {
+        needed = std::min(needed, shownOn->availableGeometry().height());
+    }
+    if (height() < needed) {
+        resize(width(), needed);
+    }
 }
 
 QPushButton* PluginSettingsDialog::extraButton(std::size_t index) const

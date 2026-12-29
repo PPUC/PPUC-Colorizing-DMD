@@ -172,5 +172,8 @@ lot), et de définir le masque d'arrière-plan d'une frame sur le plan SD ou HD
 La version 19 permet aux plugins de lire les tags des frames (`GetFrameTags`) et aux lots d'édition
 d'en ajouter à des frames et d'en retirer (`ChangeFrameTags`) ; les autres tags des frames restent
 (voir « Liste des frames »).
+La version 20 ajoute deux types de champ pour chaque formulaire : plusieurs lignes de texte brut
+dans une zone qui défile (`CDMDPI_FIELD_LONG_TEXT`), affichées lettre par lettre et non conservées
+comme réglage, et un fichier à écrire (`CDMDPI_FIELD_SAVE_FILE`).
 Ses fonctions s'exécutent sur le thread principal de l'éditeur ; un thread de plugin passe par
 `RunOnMainThread`.

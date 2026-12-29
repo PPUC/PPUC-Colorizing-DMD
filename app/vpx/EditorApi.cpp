@@ -733,7 +733,9 @@ std::vector<std::pair<std::string, std::string>> choicesOf(const char* text)
 
 static_assert(static_cast<uint32_t>(SettingField::Kind::Image) == CDMDPI_FIELD_IMAGE &&
               static_cast<uint32_t>(SettingField::Kind::Radio) == CDMDPI_FIELD_RADIO &&
-              static_cast<uint32_t>(SettingField::Kind::Button) == CDMDPI_FIELD_BUTTON);
+              static_cast<uint32_t>(SettingField::Kind::Button) == CDMDPI_FIELD_BUTTON &&
+              static_cast<uint32_t>(SettingField::Kind::LongText) == CDMDPI_FIELD_LONG_TEXT &&
+              static_cast<uint32_t>(SettingField::Kind::SaveFile) == CDMDPI_FIELD_SAVE_FILE);
 
 // Where a form is shown: a window, a live form's window, or the plugin's settings tab.
 enum class FormPlace { Window, Live, Tab };
@@ -745,7 +747,7 @@ std::optional<SettingField> formField(const char* key, const char* label, uint32
                                       const char* defaultValue, const char* choices,
                                       const char* help, FormPlace place)
 {
-    if (kind > CDMDPI_FIELD_BUTTON ||
+    if (kind > CDMDPI_FIELD_SAVE_FILE ||
         (kind == CDMDPI_FIELD_IMAGE && place != FormPlace::Live) ||
         (kind == CDMDPI_FIELD_BUTTON && place != FormPlace::Tab) ||
         (kind == CDMDPI_FIELD_CONSENT && place == FormPlace::Tab)) {
@@ -2402,7 +2404,7 @@ int MSGPIAPI changeFrameTags(uint32_t endpointId, const uint32_t* frames, uint32
 }
 
 const ColorizingDMDEditorAPI kApi{
-    19,
+    20,
     &getProjectInfo,
     &getFrameInfo,
     &getOriginalFrame,

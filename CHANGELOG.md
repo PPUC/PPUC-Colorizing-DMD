@@ -11,6 +11,10 @@ tagged; the changes since the last tag are listed under *Next version*.
 - Frame filter: the line below `Invert filter` shows how many of the project's frames are listed.
 - Frame filter: when the filter leaves the current frame out, the next listed frame becomes the
   current one instead of the first of the list.
+- Editor API version 20 for plugins: forms take a long plain text in a scrolling box
+  (`CDMDPI_FIELD_LONG_TEXT`) and a file to write (`CDMDPI_FIELD_SAVE_FILE`).
+- A plugin's form grows when a text in it gets longer or a field appears, instead of showing its
+  fields over each other.
 - Editor API version 19 for plugins: read the frames' tags (`GetFrameTags`) and change them
   (`ChangeFrameTags`). The frame filter offers a tag a plugin added at once.
 - Editor API version 18 for plugins: add a background (`AddBackground`) and set a frame's
