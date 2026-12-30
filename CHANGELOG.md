@@ -5,6 +5,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- `Plugins -> Plugin Store...` lists plugins of other authors and installs or updates them with one
+  click, without a restart. A review group approves every release, and the store builds it from its
+  source for all platforms.
 - `Export .cROMc...` asks for a version and suggests one: from the share of colorized frames for the
   first export, later from what changed since the last one. It never suggests 1.0; that is for the
   author to say. The `.cROMc` names the version readable at its start.

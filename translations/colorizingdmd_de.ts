@@ -1742,6 +1742,26 @@
         <translation>PuP-Tester</translation>
     </message>
     <message>
+        <source>Not installed: %1</source>
+        <translation>Nicht installiert: %1</translation>
+    </message>
+    <message>
+        <source>%1 %2 is installed. It is not in use: check it in Settings -&gt; Plugins.</source>
+        <translation>%1 %2 ist installiert. Es ist nicht in Gebrauch: Haken Sie es unter Einstellungen -&gt; Plugins an.</translation>
+    </message>
+    <message>
+        <source>%1 %2 is installed. Restart the editor to use it.</source>
+        <translation>%1 %2 ist installiert. Starten Sie den Editor neu, um es zu verwenden.</translation>
+    </message>
+    <message>
+        <source>%1 %2 is installed, but did not load: %3</source>
+        <translation>%1 %2 ist installiert, wurde aber nicht geladen: %3</translation>
+    </message>
+    <message>
+        <source>%1 %2 is installed and in use.</source>
+        <translation>%1 %2 ist installiert und in Gebrauch.</translation>
+    </message>
+    <message>
         <source>Plugin %1: %2</source>
         <translation>Plugin %1: %2</translation>
     </message>
@@ -7401,6 +7421,14 @@ Use Create %1 Frame.</source>
         <translation>Projekt prüfen</translation>
     </message>
     <message>
+        <source>Plugin &amp;Store...</source>
+        <translation>Plugin-&amp;Store...</translation>
+    </message>
+    <message>
+        <source>Install and update plugins other authors made</source>
+        <translation>Plugins anderer Autoren installieren und aktualisieren</translation>
+    </message>
+    <message>
         <source>With speaker lights</source>
         <translation>Mit Lautsprecherlichtern</translation>
     </message>
@@ -8440,6 +8468,152 @@ Malen Sie sein Bild nur in den schlichten Originalfarben (den %3 Farben eines un
     <message>
         <source>Choose...</source>
         <translation type="vanished">Auswählen...</translation>
+    </message>
+</context>
+<context>
+    <name>PluginStore</name>
+    <message>
+        <source>GitHub answered %1</source>
+        <translation>GitHub antwortete %1</translation>
+    </message>
+    <message>
+        <source>The store&apos;s list cannot be read.</source>
+        <translation>Die Liste des Stores kann nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <source>The store&apos;s list needs a newer version of the editor.</source>
+        <translation>Die Liste des Stores braucht eine neuere Version des Editors.</translation>
+    </message>
+    <message>
+        <source>The plugin is not built for this platform.</source>
+        <translation>Das Plugin gibt es für diese Plattform nicht.</translation>
+    </message>
+    <message>
+        <source>The download is not the package the store lists. Try again in a few minutes.</source>
+        <translation>Der Download ist nicht das Paket, das der Store nennt. Versuchen Sie es in ein paar Minuten noch einmal.</translation>
+    </message>
+    <message>
+        <source>The plugin folder cannot be written.</source>
+        <translation>In den Plugin-Ordner kann nicht geschrieben werden.</translation>
+    </message>
+    <message>
+        <source>The package is damaged or not one of this plugin.</source>
+        <translation>Das Paket ist beschädigt oder keines dieses Plugins.</translation>
+    </message>
+    <message>
+        <source>There is a folder %1 already that is not this plugin.</source>
+        <translation>Es gibt schon einen Ordner %1, der nicht dieses Plugin ist.</translation>
+    </message>
+    <message>
+        <source>The plugin&apos;s present folder is in use. Uncheck the plugin in the settings, restart the editor and try again.</source>
+        <translation>Der jetzige Ordner des Plugins ist in Gebrauch. Nehmen Sie den Haken des Plugins in den Einstellungen weg, starten Sie den Editor neu und versuchen Sie es noch einmal.</translation>
+    </message>
+</context>
+<context>
+    <name>PluginStoreDialog</name>
+    <message>
+        <source>Plugin Store</source>
+        <translation>Plugin-Store</translation>
+    </message>
+    <message>
+        <source>Plugins other authors made. A review group approves every release, and the store builds it from its source. A plugin runs inside the editor with all your rights: install only what you want to use.</source>
+        <translation>Plugins anderer Autoren. Eine Prüfgruppe gibt jede Version frei, und der Store baut sie aus ihrem Quelltext. Ein Plugin läuft im Editor mit allen Ihren Rechten: Installieren Sie nur, was Sie verwenden wollen.</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>Installieren</translation>
+    </message>
+    <message>
+        <source>Show Source</source>
+        <translation>Quelltext anzeigen</translation>
+    </message>
+    <message>
+        <source>Open the plugin&apos;s repository in the browser</source>
+        <translation>Das Repository des Plugins im Browser öffnen</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>Aktualisieren</translation>
+    </message>
+    <message>
+        <source>Publish a Plugin...</source>
+        <translation>Plugin veröffentlichen...</translation>
+    </message>
+    <message>
+        <source>Open the store&apos;s request form in the browser</source>
+        <translation>Das Antragsformular des Stores im Browser öffnen</translation>
+    </message>
+    <message>
+        <source>Reading the store&apos;s list...</source>
+        <translation>Die Liste des Stores wird gelesen...</translation>
+    </message>
+    <message>
+        <source>The store cannot be reached: %1</source>
+        <translation>Der Store ist nicht erreichbar: %1</translation>
+    </message>
+    <message>
+        <source>The store is empty.</source>
+        <translation>Der Store ist leer.</translation>
+    </message>
+    <message>
+        <source>update available</source>
+        <translation>Update verfügbar</translation>
+    </message>
+    <message>
+        <source>installed</source>
+        <translation>installiert</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Author: %1</source>
+        <translation>Autor: %1</translation>
+    </message>
+    <message>
+        <source>License: %1</source>
+        <translation>Lizenz: %1</translation>
+    </message>
+    <message>
+        <source>Source: %1</source>
+        <translation>Quelltext: %1</translation>
+    </message>
+    <message>
+        <source>In the store since: %1</source>
+        <translation>Im Store seit: %1</translation>
+    </message>
+    <message>
+        <source>Installed: %1</source>
+        <translation>Installiert: %1</translation>
+    </message>
+    <message>
+        <source>It is in the program&apos;s own plugin folder, which the store does not change.</source>
+        <translation>Es liegt im Plugin-Ordner des Programms, den der Store nicht ändert.</translation>
+    </message>
+    <message>
+        <source>It needs a newer version of the editor.</source>
+        <translation>Es braucht eine neuere Version des Editors.</translation>
+    </message>
+    <message>
+        <source>It is not built for this platform.</source>
+        <translation>Es gibt es für diese Plattform nicht.</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Update installieren</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>Installiert</translation>
+    </message>
+    <message>
+        <source>Downloading %1...</source>
+        <translation>%1 wird heruntergeladen...</translation>
+    </message>
+    <message>
+        <source>Not installed: %1</source>
+        <translation>Nicht installiert: %1</translation>
     </message>
 </context>
 <context>
@@ -10307,8 +10481,12 @@ Malen Sie sein Bild nur in den schlichten Originalfarben (den %3 Farben eines un
         <translation>%1 — eingebaut, für die %2</translation>
     </message>
     <message>
+        <source>No plugins to choose, only those built in. Install some with Plugins -&gt; Plugin Store..., or put a plugin&apos;s folder into the folder named below.</source>
+        <translation>Keine Plugins zur Auswahl, nur die eingebauten. Installieren Sie welche mit Plugins -&gt; Plugin-Store..., oder legen Sie den Ordner eines Plugins in den unten genannten Ordner.</translation>
+    </message>
+    <message>
         <source>No plugins to choose, only those built in. A plugin is a folder with its plugin.cfg; one you install goes into the folder named below.</source>
-        <translation>Keine Plugins zur Auswahl, nur die eingebauten. Ein Plugin ist ein Ordner mit seiner plugin.cfg; eines, das Sie installieren, kommt in den unten genannten Ordner.</translation>
+        <translation type="vanished">Keine Plugins zur Auswahl, nur die eingebauten. Ein Plugin ist ein Ordner mit seiner plugin.cfg; eines, das Sie installieren, kommt in den unten genannten Ordner.</translation>
     </message>
     <message>
         <source>Plugins you install go into their own folder in %1; the editor finds them at its next start.</source>

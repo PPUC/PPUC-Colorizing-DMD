@@ -45,7 +45,8 @@ players whether it is still yours. `Settings -> Signing` holds your key and its 
 - **Team projects** let several authors work on one colorization at the same time, each in a
   copy of the project; a GitHub repository of the team carries the shared changes. See the
   `Team` menu.
-- **Plugins** add tools to the editor. See `Settings -> Plugins`.
+- **Plugins** add tools to the editor. Install them with
+  `Plugins -> Plugin Store...`.
 
 ## Where to go from here
 

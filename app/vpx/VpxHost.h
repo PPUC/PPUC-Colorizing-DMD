@@ -54,6 +54,13 @@ public:
         std::string version;
     };
     [[nodiscard]] std::vector<PluginDescription> plugins();
+    // Looks for plugins in userPluginDirectory() again: one put there since is found. What was
+    // found before stays as its plugin.cfg described it then.
+    void findNewUserPlugins();
+    // Whether the library is in the process's memory. An unloaded plugin's can still be: GCC's
+    // C++ libraries often stay (unique symbols), and loading a file put in its place would then
+    // give the old one again.
+    [[nodiscard]] static bool isLibraryInMemory(const std::string& path);
     // Loads the plugin with the settings (unloading it first if it is loaded: a plugin reads
     // its settings when it loads). Settings not given take the plugin's defaults.
     bool load(const std::string& id, const Settings& settings, std::string* error);

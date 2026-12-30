@@ -60,7 +60,9 @@ Plugins for the editor, each with its own project page and releases:
   (Claude Code, Claude Desktop) works on the open project through a local MCP endpoint; its
   changes are ordinary undoable edits. For a closed group of testers.
 
-A plugin goes into the editor's folder for the plugins you install; its page says how.
+The editor installs plugins of the
+[plugin store](https://github.com/PPUC/colorizing-plugins) with `Plugins -> Plugin Store...`.
+Others go into its folder for the plugins you install; their pages say how.
 
 ## Handbook and tutorial
 

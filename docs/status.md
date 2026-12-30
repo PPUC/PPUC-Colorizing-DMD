@@ -1395,6 +1395,14 @@ repository (QSettings `plugins/github/<plugin>/<owner>|<name>`). The token stays
 its scope is all of the author's repositories. The store is the private repository
 `PPUC/colorizing-skills`: its workflow publishes what someone with write access approves with a
 comment naming the text (required reviewers of environments need GitHub Enterprise there).
+Plugin store (2026-12-30): `app/PluginStore` and `dialogs/PluginStoreDialog` read the public
+repository `PPUC/colorizing-plugins` (`plugins/index.json`, packages in its releases, checked by
+size and SHA-256) without an account and install into `Host::userPluginDirectory()`. Its workflow
+builds exactly the commit someone with write access approved with a comment, against the editor's
+`main` and the `VPINBALL_SHA` of `qt-editor.yml`, and reads the API version from the first comment
+line of `ColorizingDMDPlugin.h`: keep both in this form. Loaded plugins are replaced in the running
+editor, except when the library stays in memory after unloading
+(`Host::isLibraryInMemory()`, usual for GCC's C++ libraries on Linux): then after a restart.
 The plugin API tests only build with plugin hosting (`COLORIZINGDMD_LIBVPXHOST_DIR`,
 `COLORIZINGDMD_VPINBALL_DIR`): a build without them skips `EditorApi.cpp` and the API part of
 `EditorPluginsWidgetTests.cpp`. Locally, use libvpxhost and the vpinball SDK at CI's pins.

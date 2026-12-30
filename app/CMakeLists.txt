@@ -52,6 +52,8 @@ add_library(colorizing_qt_v2_widgets STATIC
     dialogs/PluginForm.h
     dialogs/PluginSettingsDialog.cpp
     dialogs/PluginSettingsDialog.h
+    dialogs/PluginStoreDialog.cpp
+    dialogs/PluginStoreDialog.h
     dialogs/ProjectSettingsDialog.cpp
     dialogs/ProjectSettingsDialog.h
     dialogs/SceneDialog.cpp
@@ -198,6 +200,8 @@ add_library(colorizing_qt_v2_widgets STATIC
     MovieImport.h
     PluginLogWindow.cpp
     PluginLogWindow.h
+    PluginStore.cpp
+    PluginStore.h
     ProjectCheckWindow.cpp
     ProjectCheckWindow.h
     PupTesterWindow.cpp

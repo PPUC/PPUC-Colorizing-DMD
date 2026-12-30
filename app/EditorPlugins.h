@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QCoreApplication>
+#include <QDialog>
 #include <QMessageBox>
 #include <QPointer>
 #include <QString>
@@ -26,7 +27,10 @@ class QWidget;
 namespace colorizing::app {
 
 class GitHubClient;
+class HttpTransport;
+class PluginStoreDialog;
 class SettingsDialog;
+struct StorePlugin;
 
 // The editor's plugins: VPX plugins in the plugin folder that use the editor API
 // (plugin-api/ColorizingDMDPlugin.h), chosen under Settings -> Plugins and loaded at the
@@ -42,7 +46,8 @@ public:
     // What the window provides.
     struct Window {
         QWidget* parent = nullptr;
-        // The Plugins menu, shown while it has entries.
+        // The Plugins menu, shown while it has entries (the editor's own, such as the plugin
+        // store, or a plugin's).
         QMenu* menu = nullptr;
         std::function<const document::ProjectDocument*()> document;
         std::function<document::ProjectDocument*()> editableDocument;
@@ -101,6 +106,13 @@ public:
     // the messages of those that did not load.
     QStringList setEnabled(const QStringList& ids);
     [[nodiscard]] QStringList loaded() const;
+
+    // Opens the plugin store, which installs into the folder of the user's plugins. transport:
+    // for tests, the network without one.
+    PluginStoreDialog* openStore(HttpTransport* transport = nullptr);
+    // Installs a package of the store and loads the plugin; one installed already is replaced,
+    // and stays off if it was. Returns what to tell the author.
+    QString installFromStore(const StorePlugin& plugin, const QByteArray& zip);
 
     // vpx::EditorBackend
     [[nodiscard]] const document::ProjectDocument* document() const override;
@@ -208,6 +220,9 @@ private:
 
     Window m_window;
     QStringList m_loaded;
+    // The plugin store's network, from its first use on, and its window.
+    std::unique_ptr<HttpTransport> m_storeTransport;
+    QPointer<QDialog> m_storeWindow;
     QTimer m_timer;
     std::map<std::string, std::vector<QAction*>> m_menuEntries;
     // A plugin's open review window: the project and revision it was proposed for, and what to

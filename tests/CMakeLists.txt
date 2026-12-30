@@ -93,6 +93,7 @@ if(TARGET colorizing_qt_v2_widgets)
         HelperLinesWidgetTests.cpp
         ScenesWidgetTests.cpp
         SpeakerLightWidgetTests.cpp
+        PluginStoreWidgetTests.cpp
         PupHostWidgetTests.cpp
         SettingsWidgetTests.cpp
         HandbookWidgetTests.cpp
@@ -130,9 +131,15 @@ if(TARGET colorizing_qt_v2_widgets)
             Qt6::Test
         )
 
+    # A plugin that does nothing, for the store's test to install and load.
+    add_library(colorizing_qt_v2_store_test_plugin MODULE StoreTestPlugin.cpp)
+    colorizing_qt_v2_enable_test_warnings(colorizing_qt_v2_store_test_plugin)
+    add_dependencies(colorizing_qt_v2_widget_tests colorizing_qt_v2_store_test_plugin)
+
     colorizing_qt_v2_enable_test_warnings(colorizing_qt_v2_widget_tests)
     colorizing_qt_v2_copy_media_runtime(colorizing_qt_v2_widget_tests)
     target_compile_definitions(colorizing_qt_v2_widget_tests PRIVATE
+        COLORIZING_STORE_TEST_PLUGIN="$<TARGET_FILE:colorizing_qt_v2_store_test_plugin>"
         COLORIZING_LEGACY_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/legacy"
         COLORIZING_PUP_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/pup")
 

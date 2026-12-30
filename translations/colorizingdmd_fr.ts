@@ -1742,6 +1742,26 @@
         <translation>testeur PuP</translation>
     </message>
     <message>
+        <source>Not installed: %1</source>
+        <translation>Non installé : %1</translation>
+    </message>
+    <message>
+        <source>%1 %2 is installed. It is not in use: check it in Settings -&gt; Plugins.</source>
+        <translation>%1 %2 est installé. Il n&apos;est pas utilisé : cochez-le dans Réglages -&gt; Plugins.</translation>
+    </message>
+    <message>
+        <source>%1 %2 is installed. Restart the editor to use it.</source>
+        <translation>%1 %2 est installé. Redémarrez l&apos;éditeur pour l&apos;utiliser.</translation>
+    </message>
+    <message>
+        <source>%1 %2 is installed, but did not load: %3</source>
+        <translation>%1 %2 est installé, mais ne s&apos;est pas chargé : %3</translation>
+    </message>
+    <message>
+        <source>%1 %2 is installed and in use.</source>
+        <translation>%1 %2 est installé et utilisé.</translation>
+    </message>
+    <message>
         <source>Plugin %1: %2</source>
         <translation>Plugin %1 : %2</translation>
     </message>
@@ -7401,6 +7421,14 @@ Utiliser Créer la frame %1.</translation>
         <translation>Vérifier le projet</translation>
     </message>
     <message>
+        <source>Plugin &amp;Store...</source>
+        <translation>&amp;Boutique de plugins...</translation>
+    </message>
+    <message>
+        <source>Install and update plugins other authors made</source>
+        <translation>Installer et mettre à jour les plugins d&apos;autres auteurs</translation>
+    </message>
+    <message>
         <source>With speaker lights</source>
         <translation>Avec lumières de haut-parleur</translation>
     </message>
@@ -8440,6 +8468,152 @@ Peignez son image uniquement dans les couleurs originales simples (les %3 couleu
     <message>
         <source>Choose...</source>
         <translation type="vanished">Choisir...</translation>
+    </message>
+</context>
+<context>
+    <name>PluginStore</name>
+    <message>
+        <source>GitHub answered %1</source>
+        <translation>GitHub a répondu %1</translation>
+    </message>
+    <message>
+        <source>The store&apos;s list cannot be read.</source>
+        <translation>La liste de la boutique ne peut pas être lue.</translation>
+    </message>
+    <message>
+        <source>The store&apos;s list needs a newer version of the editor.</source>
+        <translation>La liste de la boutique demande une version plus récente de l&apos;éditeur.</translation>
+    </message>
+    <message>
+        <source>The plugin is not built for this platform.</source>
+        <translation>Le plugin n&apos;existe pas pour cette plateforme.</translation>
+    </message>
+    <message>
+        <source>The download is not the package the store lists. Try again in a few minutes.</source>
+        <translation>Le téléchargement n&apos;est pas le paquet qu&apos;indique la boutique. Réessayez dans quelques minutes.</translation>
+    </message>
+    <message>
+        <source>The plugin folder cannot be written.</source>
+        <translation>Impossible d&apos;écrire dans le dossier des plugins.</translation>
+    </message>
+    <message>
+        <source>The package is damaged or not one of this plugin.</source>
+        <translation>Le paquet est endommagé ou n&apos;est pas celui de ce plugin.</translation>
+    </message>
+    <message>
+        <source>There is a folder %1 already that is not this plugin.</source>
+        <translation>Il existe déjà un dossier %1 qui n&apos;est pas ce plugin.</translation>
+    </message>
+    <message>
+        <source>The plugin&apos;s present folder is in use. Uncheck the plugin in the settings, restart the editor and try again.</source>
+        <translation>Le dossier actuel du plugin est en cours d&apos;utilisation. Décochez le plugin dans les réglages, redémarrez l&apos;éditeur et réessayez.</translation>
+    </message>
+</context>
+<context>
+    <name>PluginStoreDialog</name>
+    <message>
+        <source>Plugin Store</source>
+        <translation>Boutique de plugins</translation>
+    </message>
+    <message>
+        <source>Plugins other authors made. A review group approves every release, and the store builds it from its source. A plugin runs inside the editor with all your rights: install only what you want to use.</source>
+        <translation>Plugins d&apos;autres auteurs. Un groupe de relecture approuve chaque version, et la boutique la compile à partir de ses sources. Un plugin s&apos;exécute dans l&apos;éditeur avec tous vos droits : n&apos;installez que ce que vous voulez utiliser.</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>Installer</translation>
+    </message>
+    <message>
+        <source>Show Source</source>
+        <translation>Voir les sources</translation>
+    </message>
+    <message>
+        <source>Open the plugin&apos;s repository in the browser</source>
+        <translation>Ouvrir le dépôt du plugin dans le navigateur</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>Actualiser</translation>
+    </message>
+    <message>
+        <source>Publish a Plugin...</source>
+        <translation>Publier un plugin...</translation>
+    </message>
+    <message>
+        <source>Open the store&apos;s request form in the browser</source>
+        <translation>Ouvrir le formulaire de demande de la boutique dans le navigateur</translation>
+    </message>
+    <message>
+        <source>Reading the store&apos;s list...</source>
+        <translation>Lecture de la liste de la boutique...</translation>
+    </message>
+    <message>
+        <source>The store cannot be reached: %1</source>
+        <translation>La boutique est injoignable : %1</translation>
+    </message>
+    <message>
+        <source>The store is empty.</source>
+        <translation>La boutique est vide.</translation>
+    </message>
+    <message>
+        <source>update available</source>
+        <translation>mise à jour disponible</translation>
+    </message>
+    <message>
+        <source>installed</source>
+        <translation>installé</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Author: %1</source>
+        <translation>Auteur : %1</translation>
+    </message>
+    <message>
+        <source>License: %1</source>
+        <translation>Licence : %1</translation>
+    </message>
+    <message>
+        <source>Source: %1</source>
+        <translation>Sources : %1</translation>
+    </message>
+    <message>
+        <source>In the store since: %1</source>
+        <translation>Dans la boutique depuis : %1</translation>
+    </message>
+    <message>
+        <source>Installed: %1</source>
+        <translation>Installé : %1</translation>
+    </message>
+    <message>
+        <source>It is in the program&apos;s own plugin folder, which the store does not change.</source>
+        <translation>Il se trouve dans le dossier des plugins du programme, que la boutique ne modifie pas.</translation>
+    </message>
+    <message>
+        <source>It needs a newer version of the editor.</source>
+        <translation>Il demande une version plus récente de l&apos;éditeur.</translation>
+    </message>
+    <message>
+        <source>It is not built for this platform.</source>
+        <translation>Il n&apos;existe pas pour cette plateforme.</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Mettre à jour</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>Installé</translation>
+    </message>
+    <message>
+        <source>Downloading %1...</source>
+        <translation>Téléchargement de %1...</translation>
+    </message>
+    <message>
+        <source>Not installed: %1</source>
+        <translation>Non installé : %1</translation>
     </message>
 </context>
 <context>
@@ -10307,8 +10481,12 @@ Peignez son image uniquement dans les couleurs originales simples (les %3 couleu
         <translation>%1 — intégré, pour la %2</translation>
     </message>
     <message>
+        <source>No plugins to choose, only those built in. Install some with Plugins -&gt; Plugin Store..., or put a plugin&apos;s folder into the folder named below.</source>
+        <translation>Aucun plugin à choisir, seulement ceux intégrés. Installez-en avec Plugins -&gt; Boutique de plugins..., ou placez le dossier d&apos;un plugin dans le dossier indiqué ci-dessous.</translation>
+    </message>
+    <message>
         <source>No plugins to choose, only those built in. A plugin is a folder with its plugin.cfg; one you install goes into the folder named below.</source>
-        <translation>Aucun plugin à choisir, seulement ceux intégrés. Un plugin est un dossier avec son plugin.cfg ; celui que vous installez va dans le dossier indiqué ci-dessous.</translation>
+        <translation type="vanished">Aucun plugin à choisir, seulement ceux intégrés. Un plugin est un dossier avec son plugin.cfg ; celui que vous installez va dans le dossier indiqué ci-dessous.</translation>
     </message>
     <message>
         <source>Plugins you install go into their own folder in %1; the editor finds them at its next start.</source>

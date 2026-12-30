@@ -6,9 +6,33 @@ PUP plugins, the same ones VPX and PPUC use; PUP brings ffmpeg, which the editor
 import uses too. Besides those, which the editor loads itself, a plugin can work with the
 editor: read the open project, change it, show frames, and add entries to a `Plugins` menu.
 
-## Installing a plugin
+## The plugin store
 
-A plugin you install goes into a folder of its own for your plugins, not into the program's:
+`Plugins -> Plugin Store...` lists the plugins other authors have put into the store, with their
+version, author, license and source. `Install` downloads the selected one and puts it to use at
+once; no restart and no GitHub account are needed. The list says `installed` or `update available`
+behind the plugins you have, and `Update` replaces an older version by the store's. A plugin you
+unchecked in `Settings -> Plugins` stays off when it is updated. In rare cases the editor has to be
+restarted before it uses the new version; the window then says so.
+
+`Install` stays off for a plugin that needs a newer version of the editor, that is not built for
+your platform, or that lies in the program's own plugin folder; the reason is below its
+description. `Show Source` opens the plugin's repository in the browser.
+
+Every release in the store was approved by a review group, and the store built it from the source
+the group approved. The editor checks that it got exactly this package. That is no guarantee: a
+plugin runs inside the editor and can do whatever you can on your computer.
+
+To put a plugin of your own into the store, press `Publish a Plugin...`: it opens the store's
+request form in the browser, which asks for the plugin's repository, the tag of the release and
+the oldest editor API version it works with. The store's page
+(`https://github.com/PPUC/colorizing-plugins`) says what the plugin's build has to look like. Each
+new release needs a new request and a new approval.
+
+## Installing a plugin by hand
+
+A plugin that is not in the store can be installed by hand. Like those from the store, it goes into
+a folder of its own for your plugins, not into the program's:
 
 - Windows: `%APPDATA%\ppuc.org\PPUC Colorizing DMD\plugins`
 - macOS: `~/Library/Application Support/ppuc.org/PPUC Colorizing DMD/plugins`
@@ -30,7 +54,7 @@ by one of the same id in your folder.
   output, and PUP (VPX's Pin Up Player) for the PuP tester. Any other checked plugin loads at
   once and at every start of the editor; unchecking unloads it. A plugin that does not load is
   named with the reason.
-- The `Plugins` menu appears while a plugin has entries in it.
+- What plugins add to the `Plugins` menu is below `Plugin Store...`.
 - A plugin with settings has a tab of its own in `Settings`, behind the editor's, while it is
   loaded. `OK` keeps what you set there, `Cancel` does not. A plugin just checked shows its tab the
   next time you open `Settings`. Older plugins have an entry in the `Plugins` menu for their
@@ -62,8 +86,8 @@ by one of the same id in your folder.
   plugin's previous step; like the plugin's own button they keep what you entered for the next
   time, `Cancel` does not.
 - What a plugin logs is in `Help -> Plugin Log`.
-- Plugins that are not part of the editor's packages come from their authors; load only those
-  you trust, as they run inside the editor.
+- Plugins that are not part of the editor's packages come from their authors, also those in the
+  store; load only those you trust, as they run inside the editor.
 
 For plugin authors: the editor API is the C header `plugin-api/ColorizingDMDPlugin.h` in the
 editor's sources, on top of the VPX plugin SDK's `MsgPlugin.h`. Version 1 reads the project

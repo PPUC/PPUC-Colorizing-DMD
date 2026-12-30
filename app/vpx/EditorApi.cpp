@@ -2618,6 +2618,11 @@ const void* editorApiTable()
     return &kApi;
 }
 
+int editorApiVersion()
+{
+    return static_cast<int>(kApi.version);
+}
+
 void finishOpenEditBatch()
 {
     finishBatch(true);
@@ -2659,6 +2664,10 @@ void notifySelectionChanged() {}
 const void* editorApiTable()
 {
     return nullptr;
+}
+int editorApiVersion()
+{
+    return 0;
 }
 
 }  // namespace colorizing::vpx

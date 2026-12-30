@@ -7,10 +7,36 @@ VPX et PPUC ; PUP apporte ffmpeg, que l'import de clips vidéo de l'éditeur uti
 ceux-ci, que l'éditeur charge lui-même, un plugin peut travailler avec l'éditeur : lire le projet
 ouvert, le modifier, afficher des frames et ajouter des entrées à un menu `Plugins`.
 
-## Installer un plugin
+## La boutique de plugins
 
-Un plugin que vous installez va dans un dossier propre à vos plugins, pas dans celui du
-programme :
+`Plugins -> Boutique de plugins...` liste les plugins que d'autres auteurs ont mis dans la boutique,
+avec leur version, leur auteur, leur licence et leurs sources. `Installer` télécharge le plugin
+sélectionné et l'utilise aussitôt ; ni redémarrage ni compte GitHub ne sont nécessaires. La liste
+indique `installé` ou `mise à jour disponible` derrière les plugins que vous avez, et
+`Mettre à jour` remplace une version plus ancienne par celle de la boutique. Un plugin que vous avez
+décoché dans `Réglages -> Plugins` reste désactivé lors de sa mise à jour. Dans de rares cas,
+l'éditeur doit être redémarré avant d'utiliser la nouvelle version ; la fenêtre le dit alors.
+
+`Installer` reste désactivé pour un plugin qui demande une version plus récente de l'éditeur, qui
+n'existe pas pour votre plateforme ou qui se trouve dans le dossier des plugins du programme ; la
+raison est indiquée sous sa description. `Voir les sources` ouvre le dépôt du plugin dans le
+navigateur.
+
+Chaque version de la boutique a été approuvée par un groupe de relecture, et la boutique l'a
+compilée à partir des sources que le groupe a approuvées. L'éditeur vérifie qu'il a reçu exactement
+ce paquet. Ce n'est pas une garantie : un plugin s'exécute dans l'éditeur et peut faire tout ce que
+vous pouvez faire sur votre ordinateur.
+
+Pour mettre votre propre plugin dans la boutique, appuyez sur `Publier un plugin...` : le formulaire
+de demande de la boutique s'ouvre dans le navigateur et demande le dépôt du plugin, le tag de la
+version et la plus ancienne version de l'API de l'éditeur avec laquelle il fonctionne. La page de la
+boutique (`https://github.com/PPUC/colorizing-plugins`) explique comment le plugin doit se compiler.
+Chaque nouvelle version demande une nouvelle demande et une nouvelle approbation.
+
+## Installer un plugin à la main
+
+Un plugin qui n'est pas dans la boutique peut être installé à la main. Comme ceux de la boutique, il
+va dans un dossier propre à vos plugins, pas dans celui du programme :
 
 - Windows : `%APPDATA%\ppuc.org\PPUC Colorizing DMD\plugins`
 - macOS : `~/Library/Application Support/ppuc.org/PPUC Colorizing DMD/plugins`
@@ -33,7 +59,7 @@ n'est pas remplacé par un plugin de même identifiant dans votre dossier.
   DMDUtil pour la sortie DMD, et PUP (le Pin Up Player de VPX) pour le testeur PuP. Tout autre
   plugin coché est chargé immédiatement et à chaque démarrage de l'éditeur ; le décocher le
   décharge. Un plugin qui ne se charge pas est indiqué avec la raison.
-- Le menu `Plugins` apparaît tant qu'un plugin y a des entrées.
+- Ce que les plugins ajoutent au menu `Plugins` se trouve sous `Boutique de plugins...`.
 - Un plugin qui a des réglages a son propre onglet dans `Réglages`, derrière ceux de l'éditeur,
   tant qu'il est chargé. `OK` conserve ce que vous y réglez, `Annuler` non. Un plugin que vous venez
   de cocher montre son onglet à la prochaine ouverture de `Réglages`. Les plugins plus anciens ont
@@ -69,8 +95,9 @@ n'est pas remplacé par un plugin de même identifiant dans votre dossier.
   boutons, comme `Précédent` pour revenir à l'étape précédente d'un plugin ; comme le bouton propre
   du plugin, ils conservent ce que vous avez saisi pour la prochaine fois, `Annuler` non.
 - Ce qu'un plugin journalise se trouve dans `Aide -> Journal des plugins`.
-- Les plugins qui ne font pas partie des paquets de l'éditeur viennent de leurs auteurs ; ne
-  chargez que ceux en qui vous avez confiance, car ils s'exécutent dans l'éditeur.
+- Les plugins qui ne font pas partie des paquets de l'éditeur viennent de leurs auteurs, y compris
+  ceux de la boutique ; ne chargez que ceux en qui vous avez confiance, car ils s'exécutent dans
+  l'éditeur.
 
 Pour les auteurs de plugins : l'API de l'éditeur est l'en-tête C
 `plugin-api/ColorizingDMDPlugin.h` dans les sources de l'éditeur, par-dessus le `MsgPlugin.h` du

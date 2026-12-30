@@ -12,6 +12,18 @@
 #include <deque>
 #include <mutex>
 
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#else
+#include <dlfcn.h>
+#endif
+
 #ifdef COLORIZINGDMD_HAS_VPX_PLUGINS
 #include "plugins/ControllerPlugin.h"
 #include "vpx/EditorApiHost.h"
@@ -116,6 +128,22 @@ std::string Host::userPluginDirectory()
     return data.isEmpty() ? std::string()
                           : QDir::cleanPath(QDir(data).filePath(QStringLiteral("plugins")))
                                 .toStdString();
+}
+
+bool Host::isLibraryInMemory(const std::string& path)
+{
+#ifdef _WIN32
+    const std::wstring name =
+        QDir::toNativeSeparators(QString::fromStdString(path)).toStdWString();
+    return GetModuleHandleW(name.c_str()) != nullptr;
+#else
+    void* library = dlopen(path.c_str(), RTLD_NOW | RTLD_NOLOAD);
+    if (!library) {
+        return false;
+    }
+    dlclose(library);
+    return true;
+#endif
 }
 
 #ifdef COLORIZINGDMD_HAS_VPX_PLUGINS
@@ -256,6 +284,19 @@ std::vector<Host::PluginDescription> Host::plugins()
         }
     }
     return result;
+}
+
+void Host::findNewUserPlugins()
+{
+    // Opening the bus looks there already.
+    if (!m_impl->bus) {
+        open(nullptr);
+        return;
+    }
+    std::string error;
+    if (!m_impl->bus->AddPluginFolder(userPluginDirectory(), &error)) {
+        logHistory().add(0x20, std::string(), error);
+    }
 }
 
 bool Host::load(const std::string& id, const Settings& settings, std::string* error)
@@ -457,6 +498,8 @@ std::vector<Host::PluginDescription> Host::plugins()
 {
     return {};
 }
+
+void Host::findNewUserPlugins() {}
 
 bool Host::load(const std::string&, const Settings&, std::string* error)
 {

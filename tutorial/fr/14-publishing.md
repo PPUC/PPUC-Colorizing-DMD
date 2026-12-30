@@ -52,7 +52,8 @@ n'empêche personne de modifier le fichier ; elle indique aux joueurs s'il est t
 - **Les projets d'équipe** permettent à plusieurs auteurs de travailler en même temps sur une
   colorisation, chacun dans une copie du projet ; un dépôt GitHub de l'équipe transporte les
   modifications partagées. Voir le menu `Équipe`.
-- **Les plugins** ajoutent des outils à l'éditeur. Voir `Réglages -> Plugins`.
+- **Les plugins** ajoutent des outils à l'éditeur. Installez-les avec
+  `Plugins -> Boutique de plugins...`.
 
 ## Pour aller plus loin
 

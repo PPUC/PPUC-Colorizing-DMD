@@ -406,8 +406,8 @@ void SettingsDialog::setPlugins(const std::vector<PluginChoice>& plugins,
                                        [](const PluginChoice& plugin) { return !plugin.builtIn; });
     m_pluginNote->setText(
         !anyChoice
-            ? tr("No plugins to choose, only those built in. A plugin is a folder with its "
-                 "plugin.cfg; one you install goes into the folder named below.")
+            ? tr("No plugins to choose, only those built in. Install some with Plugins -> Plugin "
+                 "Store..., or put a plugin's folder into the folder named below.")
             : tr("Plugins checked here are loaded now and at every start of the editor; "
                  "their entries appear in the Plugins menu."));
 }

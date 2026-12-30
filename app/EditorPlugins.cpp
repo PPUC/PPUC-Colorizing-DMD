@@ -1,6 +1,7 @@
 #include "EditorPlugins.h"
 
 #include <QAction>
+#include <QDir>
 #include <QMenu>
 #include <QPushButton>
 #include <QSettings>
@@ -9,7 +10,9 @@
 #include <utility>
 
 #include "Appearance.h"
+#include "PluginStore.h"
 #include "Translations.h"
+#include "dialogs/PluginStoreDialog.h"
 #include "dialogs/SettingsDialog.h"
 #include "document/ProjectDocument.h"
 #include "edit/EditBatch.h"
@@ -33,6 +36,22 @@ QString settingKey(const std::string& pluginId, const std::string& key)
         .arg(QString::fromStdString(pluginId), QString::fromStdString(key));
 }
 
+// Whether the plugin is in the program's own plugin folder, which goes before the user's.
+bool isShipped(const QString& id)
+{
+    const QString shipped = QString::fromStdString(vpx::Host::pluginDirectory());
+    return shipped != QString::fromStdString(vpx::Host::userPluginDirectory()) &&
+           findPluginFolder(shipped, id).has_value();
+}
+
+// The plugin in the folder of the user's plugins, unless the program's own one is used.
+std::optional<PluginFolder> userPlugin(const QString& id)
+{
+    return isShipped(id) ? std::nullopt
+                         : findPluginFolder(
+                               QString::fromStdString(vpx::Host::userPluginDirectory()), id);
+}
+
 }  // namespace
 
 EditorPlugins::EditorPlugins(Window window)
@@ -51,6 +70,7 @@ EditorPlugins::~EditorPlugins()
     for (const QString& id : QStringList(m_loaded)) {
         unload(id);
     }
+    delete m_storeWindow.data();
     delete m_termsQuestion.data();
     while (!m_reviews.empty()) {
         closeWindows(m_reviews.begin()->first);
@@ -80,6 +100,10 @@ std::vector<EditorPlugins::Plugin> EditorPlugins::available()
         } else if (id == kPupId) {
             entry.builtIn = true;
             entry.builtInUse = tr("PuP tester");
+        }
+        // The bus describes a plugin as it found it first; the store may have replaced it since.
+        if (const std::optional<PluginFolder> installed = userPlugin(id)) {
+            entry.version = installed->version;
         }
         plugins.push_back(std::move(entry));
     }
@@ -122,6 +146,82 @@ QStringList EditorPlugins::setEnabled(const QStringList& ids)
 QStringList EditorPlugins::loaded() const
 {
     return m_loaded;
+}
+
+PluginStoreDialog* EditorPlugins::openStore(HttpTransport* transport)
+{
+    if (!transport) {
+        if (!m_storeTransport) {
+            m_storeTransport = std::make_unique<NetworkTransport>();
+        }
+        transport = m_storeTransport.get();
+    }
+    PluginStoreDialog::Editor editor;
+    editor.apiVersion = vpx::editorApiVersion();
+    editor.installed = [](const QString& id) -> std::optional<PluginStoreDialog::Installed> {
+        if (isShipped(id)) {
+            const std::optional<PluginFolder> shipped =
+                findPluginFolder(QString::fromStdString(vpx::Host::pluginDirectory()), id);
+            return PluginStoreDialog::Installed{shipped ? shipped->version : QString(), true};
+        }
+        if (const std::optional<PluginFolder> plugin = userPlugin(id)) {
+            return PluginStoreDialog::Installed{plugin->version, false};
+        }
+        return std::nullopt;
+    };
+    editor.install = [this](const StorePlugin& plugin, const QByteArray& zip) {
+        return installFromStore(plugin, zip);
+    };
+    auto* dialog = new PluginStoreDialog(*transport, std::move(editor), m_window.parent);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    m_storeWindow = dialog;
+    // It blocks the editor's other windows: a plugin that is replaced must not have its tab
+    // open in the settings.
+    dialog->open();
+    return dialog;
+}
+
+QString EditorPlugins::installFromStore(const StorePlugin& plugin, const QByteArray& zip)
+{
+    const QString folder = QString::fromStdString(vpx::Host::userPluginDirectory());
+    const std::optional<PluginFolder> before = findPluginFolder(folder, plugin.id);
+    const bool wasLoaded = m_loaded.contains(plugin.id);
+    if (wasLoaded) {
+        unload(plugin.id);
+    }
+    // The library the process keeps although the plugin is unloaded would be used again.
+    const bool stays =
+        before && vpx::Host::isLibraryInMemory(
+                      QDir(before->path).filePath(before->library).toStdString());
+    QStringList errors;
+    const QString error = installPluginPackage(zip, plugin.id, folder);
+    if (!error.isEmpty()) {
+        if (wasLoaded) {
+            load(plugin.id, errors);
+        }
+        return tr("Not installed: %1").arg(error);
+    }
+    if (!before) {
+        QStringList enabled = enabledInSettings();
+        if (!enabled.contains(plugin.id)) {
+            QSettings().setValue(kEnabledKey, enabled << plugin.id);
+        }
+        vpx::Host::instance().findNewUserPlugins();
+    }
+    if (!enabledInSettings().contains(plugin.id)) {
+        return tr("%1 %2 is installed. It is not in use: check it in Settings -> Plugins.")
+            .arg(plugin.name, plugin.version);
+    }
+    const std::optional<PluginFolder> after = findPluginFolder(folder, plugin.id);
+    if (stays || (before && after && before->library != after->library)) {
+        return tr("%1 %2 is installed. Restart the editor to use it.")
+            .arg(plugin.name, plugin.version);
+    }
+    if (!load(plugin.id, errors)) {
+        return tr("%1 %2 is installed, but did not load: %3")
+            .arg(plugin.name, plugin.version, errors.join(QLatin1Char(' ')));
+    }
+    return tr("%1 %2 is installed and in use.").arg(plugin.name, plugin.version);
 }
 
 QString EditorPlugins::pluginName(const std::string& pluginId)

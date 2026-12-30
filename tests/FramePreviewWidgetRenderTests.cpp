@@ -4881,6 +4881,7 @@ void runSigningWidgetTests();
 void runHelperLinesWidgetTests();
 void runScenesWidgetTests();
 void runSpeakerLightWidgetTests();
+void runPluginStoreWidgetTests();
 void runPupHostWidgetTests();
 void runSettingsWidgetTests();
 void runHandbookWidgetTests();
@@ -4994,6 +4995,7 @@ int main(int argc, char* argv[])
     runHelperLinesWidgetTests();
     runScenesWidgetTests();
     runSpeakerLightWidgetTests();
+    runPluginStoreWidgetTests();
     runPupHostWidgetTests();
     runSettingsWidgetTests();
     runHandbookWidgetTests();

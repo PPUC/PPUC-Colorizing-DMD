@@ -236,5 +236,7 @@ void notifySelectionChanged();
 // The API's function table (a const ColorizingDMDEditorAPI*), as a plugin gets it; nullptr in
 // a build without plugin hosting. For tests, which call it as a plugin would.
 [[nodiscard]] const void* editorApiTable();
+// The version of the API; 0 without plugin hosting.
+[[nodiscard]] int editorApiVersion();
 
 }  // namespace colorizing::vpx

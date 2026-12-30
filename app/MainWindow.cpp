@@ -697,8 +697,16 @@ void MainWindow::createActions()
     QMenu* editMenu = menuBar()->addMenu(tr("&Edit"));
     QMenu* viewMenu = menuBar()->addMenu(tr("&View"));
     // Help: the handbook, in a window of its own that stays open beside the editor.
-    // The menu of the editor's plugins, shown while one has entries (EditorPlugins).
+    // The menu of the editor's plugins: the store, then the plugins' own entries (EditorPlugins).
+    // Without plugin hosting it stays empty and hidden.
     m_pluginsMenu = menuBar()->addMenu(tr("&Plugins"));
+    if (vpx::Host::isBuiltIn()) {
+        QAction* storeAction =
+            withShortcutId(m_pluginsMenu->addAction(tr("Plugin &Store...")), "plugin-store");
+        storeAction->setToolTip(tr("Install and update plugins other authors made"));
+        connect(storeAction, &QAction::triggered, this, [this]() { m_plugins->openStore(); });
+        m_pluginsMenu->addSeparator();
+    }
     m_team->createMenu(menuBar());
     QMenu* helpMenu = menuBar()->addMenu(tr("&Help"));
     QAction* handbookAction = withShortcutId(helpMenu->addAction(tr("&Handbook")), "handbook");
