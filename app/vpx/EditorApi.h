@@ -204,6 +204,21 @@ public:
     // Fixes the terms, after asking the author unless the project has them; see
     // RequestReleaseTerms in the plugin API.
     virtual TermsAnswer requestReleaseTerms(const std::string& pluginId, bool askAgain) = 0;
+
+    enum class GitHubResult { Ok, NotFound, Declined, Failed };
+    // data: the file or the issue's address; with Failed, why.
+    using GitHubDone = std::function<void(GitHubResult result, const std::string& data)>;
+    // Requests as the author, who is asked before the plugin's first one to a repository. done
+    // runs once after the call returned, not after the plugin unloaded.
+    virtual void readGitHubFile(const std::string& pluginId,
+                                const std::string& repository,
+                                const std::string& path,
+                                GitHubDone done) = 0;
+    virtual void openGitHubIssue(const std::string& pluginId,
+                                 const std::string& repository,
+                                 const std::string& title,
+                                 const std::string& body,
+                                 GitHubDone done) = 0;
 };
 
 // The backend the API answers with from now on; nullptr: no project, no menu. Not owned.

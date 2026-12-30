@@ -154,4 +154,9 @@ frames and remove them (`ChangeFrameTags`); the frames' other tags stay (see "Fr
 Version 20 adds two field kinds for every form: several lines of plain text in a box that scrolls
 (`CDMDPI_FIELD_LONG_TEXT`), shown letter by letter and not kept as a setting, and a file to write
 (`CDMDPI_FIELD_SAVE_FILE`).
+Version 21 lets plugins read a file of a GitHub repository (`ReadGitHubFile`) and open an issue
+there (`OpenGitHubIssue`) with the account you are signed in with (`Team` menu). Before a plugin's
+first request to a repository the editor asks you: `Allow` holds for this plugin and this
+repository from then on, `Do Not Allow` until the plugin asks again. The plugin does not get your
+password or the account's token. Live forms take up to six extra buttons.
 Its functions run on the editor's main thread; a plugin thread goes through `RunOnMainThread`.

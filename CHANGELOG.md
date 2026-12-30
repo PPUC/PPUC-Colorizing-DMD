@@ -11,6 +11,10 @@ tagged; the changes since the last tag are listed under *Next version*.
 - Frame filter: the line below `Invert filter` shows how many of the project's frames are listed.
 - Frame filter: when the filter leaves the current frame out, the next listed frame becomes the
   current one instead of the first of the list.
+- Editor API version 21 for plugins: read a file of a GitHub repository (`ReadGitHubFile`) and open
+  an issue there (`OpenGitHubIssue`) with the author's account. The editor asks the author once per
+  plugin and repository, and the plugin does not get the account's token. Live forms take six extra
+  buttons instead of four.
 - Editor API version 20 for plugins: forms take a long plain text in a scrolling box
   (`CDMDPI_FIELD_LONG_TEXT`) and a file to write (`CDMDPI_FIELD_SAVE_FILE`).
 - A plugin's form grows when a text in it gets longer or a field appears, instead of showing its

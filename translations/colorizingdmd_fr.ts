@@ -1789,6 +1789,26 @@ N&apos;acceptez que si tous ceux qui ont travaillé à la colorisation sont d&ap
         <source>Do Not Change</source>
         <translation>Ne pas modifier</translation>
     </message>
+    <message>
+        <source>Use GitHub</source>
+        <translation>Utiliser GitHub</translation>
+    </message>
+    <message>
+        <source>%1 wants to use the GitHub repository %2 with your account.</source>
+        <translation>%1 veut utiliser le dépôt GitHub %2 avec votre compte.</translation>
+    </message>
+    <message>
+        <source>It can then read the repository&apos;s files and open issues there in your name. It does not get your password or access to your other repositories.</source>
+        <translation>Il peut alors lire les fichiers du dépôt et y ouvrir des issues en votre nom. Il ne reçoit ni votre mot de passe ni l&apos;accès à vos autres dépôts.</translation>
+    </message>
+    <message>
+        <source>Allow</source>
+        <translation>Autoriser</translation>
+    </message>
+    <message>
+        <source>Do Not Allow</source>
+        <translation>Ne pas autoriser</translation>
+    </message>
 </context>
 <context>
     <name>FrameLightsPanel</name>

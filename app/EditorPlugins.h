@@ -25,6 +25,7 @@ class QWidget;
 
 namespace colorizing::app {
 
+class GitHubClient;
 class SettingsDialog;
 
 // The editor's plugins: VPX plugins in the plugin folder that use the editor API
@@ -64,6 +65,9 @@ public:
         std::function<std::optional<QString>()> settingsRefusal;
         // The project's release terms were fixed, outside the undo histories.
         std::function<void()> releaseTermsFixed;
+        // GitHub as the author, after signing them in when signed out; nullptr when they did
+        // not sign in.
+        std::function<GitHubClient*()> gitHub;
     };
 
     // The editor actions a plugin may run with RunEditorAction (editor API version 12), by the
@@ -148,6 +152,15 @@ public:
     [[nodiscard]] bool editorActionEnabled(const std::string& id) const override;
     [[nodiscard]] ReleaseTerms releaseTerms() const override;
     TermsAnswer requestReleaseTerms(const std::string& pluginId, bool askAgain) override;
+    void readGitHubFile(const std::string& pluginId,
+                        const std::string& repository,
+                        const std::string& path,
+                        GitHubDone done) override;
+    void openGitHubIssue(const std::string& pluginId,
+                         const std::string& repository,
+                         const std::string& title,
+                         const std::string& body,
+                         GitHubDone done) override;
     [[nodiscard]] std::optional<std::string> formValue(const std::string& pluginId,
                                                        const std::string& key) const override;
     bool updateFormField(const std::string& pluginId,
@@ -167,6 +180,8 @@ public:
     [[nodiscard]] PluginForm* settingsForm(const std::string& pluginId) const;
     // The question about the release terms, for tests; nullptr when nobody is asked.
     [[nodiscard]] QMessageBox* termsWindow() const { return m_termsQuestion; }
+    // The question whether a plugin may use GitHub, for tests; nullptr when nobody is asked.
+    [[nodiscard]] QMessageBox* gitHubWindow() const { return m_gitHubQuestion; }
     // Applies the chosen pictures of the plugin's review window (its Apply button).
     void applyReview(const std::string& pluginId);
 
@@ -236,6 +251,31 @@ private:
     std::string m_termsPlugin;
     // The projects whose author declined, until the editor ends.
     std::set<std::string> m_termsDeclined;
+    // A plugin's requests to GitHub that are not answered yet. An answer looks its request up
+    // here: it is gone when the plugin unloaded or the window closed meanwhile.
+    struct GitHubRequest {
+        std::string pluginId;
+        QString repository;
+        std::function<void(GitHubClient&, GitHubDone)> send;
+        GitHubDone done;
+    };
+    using GitHubRequests = std::map<uint64_t, GitHubRequest>;
+    void requestGitHub(GitHubRequest request);
+    // Sends the request with this number, after asking the author where they have not allowed
+    // it yet. One question at a time; the requests waiting for it go on with the answer.
+    void proceedGitHub(uint64_t number);
+    void sendGitHub(uint64_t number);
+    static void answerGitHub(const std::weak_ptr<GitHubRequests>& requests,
+                             uint64_t number,
+                             GitHubResult result,
+                             const std::string& data);
+    std::shared_ptr<GitHubRequests> m_gitHubRequests = std::make_shared<GitHubRequests>();
+    uint64_t m_gitHubNumber = 0;
+    QPointer<QMessageBox> m_gitHubQuestion;
+    std::string m_gitHubPlugin;
+    // The parent of what runs later, so that it does not after the window is gone.
+    QObject m_gitHubContext;
+
     // What the plugins were last told about.
     const document::ProjectDocument* m_toldDocument = nullptr;
     uint64_t m_toldRevision = 0;

@@ -1389,6 +1389,12 @@ v19 (2026-12-29, for the AI assistant): GetFrameTags and ChangeFrameTags
 (`edit::changeFrameTags`), tag lists as comma-separated text like the Tags field.
 v20 (2026-12-29, for the AI assistant's skills): the field kinds LONG_TEXT (QPlainTextEdit: a note
 is a QLabel and shows markup, so a text from elsewhere could hide something) and SAVE_FILE.
+v21 (2026-12-30, for the AI assistant's skill store): ReadGitHubFile and OpenGitHubIssue go
+through `GitHubClient` as the author; `EditorPlugins::proceedGitHub()` asks once per plugin and
+repository (QSettings `plugins/github/<plugin>/<owner>|<name>`). The token stays in the editor, as
+its scope is all of the author's repositories. The store is the private repository
+`PPUC/colorizing-skills`: its workflow publishes what someone with write access approves with a
+comment naming the text (required reviewers of environments need GitHub Enterprise there).
 The plugin API tests only build with plugin hosting (`COLORIZINGDMD_LIBVPXHOST_DIR`,
 `COLORIZINGDMD_VPINBALL_DIR`): a build without them skips `EditorApi.cpp` and the API part of
 `EditorPluginsWidgetTests.cpp`. Locally, use libvpxhost and the vpinball SDK at CI's pins.

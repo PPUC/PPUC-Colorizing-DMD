@@ -1,7 +1,8 @@
 // license:GPLv3+
 //
-// ColorizingDMD editor API for plugins, version 20 (version 19 without fields for long
-// texts and for files to write, version 18 without the frames' tags either,
+// ColorizingDMD editor API for plugins, version 21 (version 20 without GitHub and with at most
+// four extra buttons in a live form, version 19 without fields for long
+// texts and for files to write either, version 18 without the frames' tags either,
 // version 17 without new backgrounds and background masks either, version 16 without the
 // settings tab either,
 // version 15 without the release terms either, version 14 without sprites, palettes, color
@@ -283,9 +284,19 @@ typedef void(MSGPIAPI* cdmdpi_form_changed_callback)(void* userData, const char*
 #define CDMDPI_FORM_CANCELLED 0 // Cancel, Escape or the window's close button
 #define CDMDPI_FORM_ACCEPTED 1  // the accept button
 #define CDMDPI_FORM_BUTTON 2    // plus n: the extra button n
-// At most this many extra buttons.
-#define CDMDPI_FORM_MAX_BUTTONS 4
+// At most this many extra buttons (4 before version 21).
+#define CDMDPI_FORM_MAX_BUTTONS 6
 typedef void(MSGPIAPI* cdmdpi_form_closed_callback)(void* userData, uint32_t result);
+
+// ---- GitHub (version 21) ------------------------------------------------------------------------
+// What ReadGitHubFile and OpenGitHubIssue answer.
+#define CDMDPI_GITHUB_OK 0        // data: the file, or the issue's address
+#define CDMDPI_GITHUB_NOT_FOUND 1 // no such file or repository, or not one the author may see
+#define CDMDPI_GITHUB_DECLINED 2  // the author did not allow it or did not sign in
+#define CDMDPI_GITHUB_FAILED 3    // data: why, for the author
+// data is size bytes and a NUL behind them, valid during the call.
+typedef void(MSGPIAPI* cdmdpi_github_callback)(void* userData, uint32_t result, const char* data,
+                                               uint32_t size);
 
 // ---- Scenes (version 9) -----------------------------------------------------------------------
 // What libserum shows when a scene has played (ColorizingDMDScene.finish).
@@ -1002,5 +1013,22 @@ typedef struct ColorizingDMDEditorAPI
    // refusal.
    int(MSGPIAPI* ChangeFrameTags)(uint32_t endpointId, const uint32_t* frames, uint32_t count,
                                   const char* add, const char* remove);
+
+   // ---- GitHub (version 21) --------------------------------------------------------------------
+   // Requests as the author, with the GitHub account the editor is signed in with (Team menu);
+   // the plugin does not get the account's token. Before a plugin's first request to a
+   // repository the editor asks the author, and signs them in when they are signed out; what
+   // they allowed holds for this plugin and this repository from then on.
+   //
+   // repository is "owner/name". done runs once with CDMDPI_GITHUB_..., on the main thread and
+   // after the call returned; not after the plugin unloaded. Both return 0, asking nothing, for
+   // a wrong repository or path, a title or body that is empty, and without done.
+   //
+   // A file of the repository's default branch, by its path ("skills/index.json").
+   int(MSGPIAPI* ReadGitHubFile)(uint32_t endpointId, const char* repository, const char* path,
+                                 cdmdpi_github_callback done, void* userData);
+   // Opens an issue. Do it only for what the author just asked for: it is written in their name.
+   int(MSGPIAPI* OpenGitHubIssue)(uint32_t endpointId, const char* repository, const char* title,
+                                  const char* body, cdmdpi_github_callback done, void* userData);
 
 } ColorizingDMDEditorAPI;

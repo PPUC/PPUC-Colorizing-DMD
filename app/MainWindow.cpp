@@ -625,6 +625,9 @@ MainWindow::MainWindow(QWidget* parent)
         updateUndoRedoActions();
         updateProjectHeaderStatus();
     };
+    pluginWindow.gitHub = [this]() -> GitHubClient* {
+        return m_team && m_team->requireSignIn() ? &m_team->gitHub() : nullptr;
+    };
     m_plugins = std::make_unique<EditorPlugins>(std::move(pluginWindow));
     // Where the mouse is on the canvas, to measure and to find a place again on another frame.
     m_positionLabel = new QLabel(this);

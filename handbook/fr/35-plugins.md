@@ -175,5 +175,11 @@ d'en ajouter à des frames et d'en retirer (`ChangeFrameTags`) ; les autres tags
 La version 20 ajoute deux types de champ pour chaque formulaire : plusieurs lignes de texte brut
 dans une zone qui défile (`CDMDPI_FIELD_LONG_TEXT`), affichées lettre par lettre et non conservées
 comme réglage, et un fichier à écrire (`CDMDPI_FIELD_SAVE_FILE`).
+La version 21 permet aux plugins de lire un fichier d'un dépôt GitHub (`ReadGitHubFile`) et d'y
+ouvrir une issue (`OpenGitHubIssue`) avec le compte avec lequel vous êtes connecté (menu `Équipe`).
+Avant la première demande d'un plugin à un dépôt, l'éditeur vous pose la question : `Autoriser`
+vaut dès lors pour ce plugin et ce dépôt, `Ne pas autoriser` jusqu'à ce que le plugin redemande.
+Le plugin ne reçoit ni votre mot de passe ni le jeton du compte. Les formulaires dynamiques
+acceptent jusqu'à six boutons supplémentaires.
 Ses fonctions s'exécutent sur le thread principal de l'éditeur ; un thread de plugin passe par
 `RunOnMainThread`.

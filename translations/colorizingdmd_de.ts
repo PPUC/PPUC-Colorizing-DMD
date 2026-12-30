@@ -1789,6 +1789,26 @@ Stimmen Sie nur zu, wenn alle zustimmen, die an der Kolorierung gearbeitet haben
         <source>Do Not Change</source>
         <translation>Nicht ändern</translation>
     </message>
+    <message>
+        <source>Use GitHub</source>
+        <translation>GitHub verwenden</translation>
+    </message>
+    <message>
+        <source>%1 wants to use the GitHub repository %2 with your account.</source>
+        <translation>%1 möchte das GitHub-Repository %2 mit Ihrem Konto verwenden.</translation>
+    </message>
+    <message>
+        <source>It can then read the repository&apos;s files and open issues there in your name. It does not get your password or access to your other repositories.</source>
+        <translation>Es kann dann die Dateien des Repositorys lesen und dort in Ihrem Namen Issues eröffnen. Es erhält weder Ihr Passwort noch Zugriff auf Ihre anderen Repositorys.</translation>
+    </message>
+    <message>
+        <source>Allow</source>
+        <translation>Erlauben</translation>
+    </message>
+    <message>
+        <source>Do Not Allow</source>
+        <translation>Nicht erlauben</translation>
+    </message>
 </context>
 <context>
     <name>FrameLightsPanel</name>

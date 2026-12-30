@@ -6,6 +6,7 @@
 #include <QSettings>
 
 #include <algorithm>
+#include <utility>
 
 #include "Appearance.h"
 #include "Translations.h"
@@ -13,6 +14,7 @@
 #include "document/ProjectDocument.h"
 #include "edit/EditBatch.h"
 #include "edit/EditCommand.h"
+#include "team/GitHub.h"
 #include "vpx/VpxHost.h"
 
 namespace colorizing::app {
@@ -755,8 +757,176 @@ PluginForm* EditorPlugins::settingsForm(const std::string& pluginId) const
     return tab == m_settingsTabs.end() ? nullptr : tab->second.form.data();
 }
 
+void EditorPlugins::readGitHubFile(const std::string& pluginId,
+                                   const std::string& repository,
+                                   const std::string& path,
+                                   GitHubDone done)
+{
+    const QString name = QString::fromStdString(repository);
+    requestGitHub({pluginId, name,
+                   [name, path](GitHubClient& client, const GitHubDone& answer) {
+                       client.getFile(name, QString::fromStdString(path),
+                                      [answer](const std::optional<GitHubClient::File>& file,
+                                               const QString& error) {
+                                          if (!error.isEmpty()) {
+                                              answer(GitHubResult::Failed, error.toStdString());
+                                          } else if (!file) {
+                                              answer(GitHubResult::NotFound, {});
+                                          } else {
+                                              answer(GitHubResult::Ok, file->bytes.toStdString());
+                                          }
+                                      });
+                   },
+                   std::move(done)});
+}
+
+void EditorPlugins::openGitHubIssue(const std::string& pluginId,
+                                    const std::string& repository,
+                                    const std::string& title,
+                                    const std::string& body,
+                                    GitHubDone done)
+{
+    const QString name = QString::fromStdString(repository);
+    requestGitHub({pluginId, name,
+                   [name, title, body](GitHubClient& client, const GitHubDone& answer) {
+                       client.createIssue(
+                           name, QString::fromStdString(title), QString::fromStdString(body),
+                           [name, answer](int number, const QString& error) {
+                               if (!error.isEmpty()) {
+                                   answer(GitHubResult::Failed, error.toStdString());
+                                   return;
+                               }
+                               answer(GitHubResult::Ok,
+                                      QStringLiteral("https://github.com/%1/issues/%2")
+                                          .arg(name)
+                                          .arg(number)
+                                          .toStdString());
+                           });
+                   },
+                   std::move(done)});
+}
+
+void EditorPlugins::requestGitHub(GitHubRequest request)
+{
+    const uint64_t number = ++m_gitHubNumber;
+    m_gitHubRequests->emplace(number, std::move(request));
+    // The plugin's call returns before a window opens or an answer comes.
+    QTimer::singleShot(0, &m_gitHubContext, [this, number]() { proceedGitHub(number); });
+}
+
+void EditorPlugins::proceedGitHub(uint64_t number)
+{
+    const auto found = m_gitHubRequests->find(number);
+    if (found == m_gitHubRequests->end() || m_gitHubQuestion) {
+        return;
+    }
+    const std::string pluginId = found->second.pluginId;
+    const QString repository = found->second.repository;
+    const QString key = QStringLiteral("plugins/github/%1/%2")
+                            .arg(QString::fromStdString(pluginId),
+                                 QString(repository).replace(QLatin1Char('/'), QLatin1Char('|')));
+    if (QSettings().value(key).toBool()) {
+        sendGitHub(number);
+        return;
+    }
+    const QString name = pluginName(pluginId);
+    auto* box = new QMessageBox(QMessageBox::Question, tr("Use GitHub"),
+                                tr("%1 wants to use the GitHub repository %2 with your account.")
+                                    .arg(name, repository),
+                                QMessageBox::NoButton, m_window.parent);
+    box->setInformativeText(tr("It can then read the repository's files and open issues there in "
+                               "your name. It does not get your password or access to your other "
+                               "repositories."));
+    QPushButton* allow = box->addButton(tr("Allow"), QMessageBox::AcceptRole);
+    QPushButton* decline = box->addButton(tr("Do Not Allow"), QMessageBox::RejectRole);
+    box->setDefaultButton(decline);
+    box->setEscapeButton(decline);
+    box->setAttribute(Qt::WA_DeleteOnClose);
+    m_gitHubQuestion = box;
+    m_gitHubPlugin = pluginId;
+    QObject::connect(box, &QMessageBox::finished, &m_gitHubContext,
+                     [this, box, allow, key, pluginId, repository]() {
+                         const bool allowed = box->clickedButton() == allow;
+                         m_gitHubQuestion = nullptr;
+                         if (allowed) {
+                             QSettings().setValue(key, true);
+                         }
+                         std::vector<uint64_t> waiting;
+                         for (const auto& [each, request] : *m_gitHubRequests) {
+                             waiting.push_back(each);
+                         }
+                         for (const uint64_t each : waiting) {
+                             const auto request = m_gitHubRequests->find(each);
+                             if (request == m_gitHubRequests->end()) {
+                                 continue;
+                             }
+                             if (!allowed && request->second.pluginId == pluginId &&
+                                 request->second.repository == repository) {
+                                 answerGitHub(m_gitHubRequests, each, GitHubResult::Declined, {});
+                             } else if (request->second.send) {
+                                 proceedGitHub(each);
+                             }
+                         }
+                     });
+    // The window waits for the answer, the plugin does not.
+    box->open();
+}
+
+void EditorPlugins::sendGitHub(uint64_t number)
+{
+    const auto request = m_gitHubRequests->find(number);
+    // Taken out: it is sent once, also when signing in lets other events run.
+    const auto send = std::exchange(request->second.send, nullptr);
+    if (!send) {
+        return;
+    }
+    GitHubClient* client = m_window.gitHub ? m_window.gitHub() : nullptr;
+    const std::weak_ptr<GitHubRequests> requests = m_gitHubRequests;
+    if (!client) {
+        answerGitHub(requests, number, GitHubResult::Declined, {});
+        return;
+    }
+    if (m_gitHubRequests->count(number) == 0) {
+        return;
+    }
+    send(*client, [requests, number](GitHubResult result, const std::string& data) {
+        answerGitHub(requests, number, result, data);
+    });
+}
+
+void EditorPlugins::answerGitHub(const std::weak_ptr<GitHubRequests>& requests,
+                                 uint64_t number,
+                                 GitHubResult result,
+                                 const std::string& data)
+{
+    const std::shared_ptr<GitHubRequests> open = requests.lock();
+    if (!open) {
+        return;
+    }
+    const auto request = open->find(number);
+    if (request == open->end()) {
+        return;
+    }
+    const GitHubDone done = std::move(request->second.done);
+    open->erase(request);
+    done(result, data);
+}
+
 void EditorPlugins::closeWindows(const std::string& pluginId)
 {
+    std::erase_if(*m_gitHubRequests, [&pluginId](const auto& request) {
+        return request.second.pluginId == pluginId;
+    });
+    if (m_gitHubQuestion && m_gitHubPlugin == pluginId) {
+        delete m_gitHubQuestion.data();
+        // Another plugin's requests may have waited behind the question.
+        for (const auto& [number, request] : *m_gitHubRequests) {
+            if (request.send) {
+                QTimer::singleShot(0, &m_gitHubContext,
+                                   [this, number = number]() { proceedGitHub(number); });
+            }
+        }
+    }
     if (m_termsQuestion && m_termsPlugin == pluginId) {
         // Not answered: the author is asked again another time.
         delete m_termsQuestion.data();

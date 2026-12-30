@@ -2403,8 +2403,86 @@ int MSGPIAPI changeFrameTags(uint32_t endpointId, const uint32_t* frames, uint32
     });
 }
 
+// "owner/name" as GitHub allows them.
+bool isRepository(const std::string& text)
+{
+    const std::size_t slash = text.find('/');
+    if (slash == 0 || slash == std::string::npos || slash + 1 == text.size() ||
+        text.size() > 200 || text.substr(slash + 1).find_first_not_of('.') == std::string::npos) {
+        return false;
+    }
+    return std::all_of(text.begin(), text.end(), [&](const char& letter) {
+        const bool inOwner = static_cast<std::size_t>(&letter - text.data()) < slash;
+        return (letter >= 'a' && letter <= 'z') || (letter >= 'A' && letter <= 'Z') ||
+               (letter >= '0' && letter <= '9') || letter == '-' ||
+               (!inOwner && (letter == '.' || letter == '_')) || &letter == &text[slash];
+    });
+}
+
+// A path below the repository's root, without "." and ".." and empty parts.
+bool isRepositoryPath(const std::string& path)
+{
+    std::size_t start = 0;
+    while (true) {
+        const std::size_t end = path.find('/', start);
+        const std::string part = path.substr(start, end - start);
+        if (part.empty() || part == "." || part == "..") {
+            return false;
+        }
+        if (end == std::string::npos) {
+            return true;
+        }
+        start = end + 1;
+    }
+}
+
+EditorBackend::GitHubDone gitHubDone(cdmdpi_github_callback done, void* userData)
+{
+    return [done, userData](EditorBackend::GitHubResult result, const std::string& data) {
+        uint32_t code = CDMDPI_GITHUB_FAILED;
+        switch (result) {
+        case EditorBackend::GitHubResult::Ok:
+            code = CDMDPI_GITHUB_OK;
+            break;
+        case EditorBackend::GitHubResult::NotFound:
+            code = CDMDPI_GITHUB_NOT_FOUND;
+            break;
+        case EditorBackend::GitHubResult::Declined:
+            code = CDMDPI_GITHUB_DECLINED;
+            break;
+        case EditorBackend::GitHubResult::Failed:
+            break;
+        }
+        done(userData, code, data.c_str(), static_cast<uint32_t>(data.size()));
+    };
+}
+
+int MSGPIAPI readGitHubFile(uint32_t endpointId, const char* repository, const char* path,
+                            cdmdpi_github_callback done, void* userData)
+{
+    if (!g_backend || !repository || !path || !done || !isRepository(repository) ||
+        !isRepositoryPath(path)) {
+        return 0;
+    }
+    g_backend->readGitHubFile(pluginIdOf(endpointId), repository, path,
+                              gitHubDone(done, userData));
+    return 1;
+}
+
+int MSGPIAPI openGitHubIssue(uint32_t endpointId, const char* repository, const char* title,
+                             const char* body, cdmdpi_github_callback done, void* userData)
+{
+    if (!g_backend || !repository || !title || !*title || !body || !*body || !done ||
+        !isRepository(repository)) {
+        return 0;
+    }
+    g_backend->openGitHubIssue(pluginIdOf(endpointId), repository, title, body,
+                               gitHubDone(done, userData));
+    return 1;
+}
+
 const ColorizingDMDEditorAPI kApi{
-    20,
+    21,
     &getProjectInfo,
     &getFrameInfo,
     &getOriginalFrame,
@@ -2499,6 +2577,8 @@ const ColorizingDMDEditorAPI kApi{
     &setBackgroundMask,
     &getFrameTags,
     &changeFrameTags,
+    &readGitHubFile,
+    &openGitHubIssue,
 };
 
 void MSGPIAPI onGetApi(const unsigned int, void*, void* msgData)

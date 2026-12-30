@@ -43,6 +43,7 @@
 #include "edit/EditBatch.h"
 #include "edit/RecolorHelpers.h"
 #include "edit/UndoHistories.h"
+#include "team/GitHub.h"
 #include "vpx/EditorApi.h"
 #include "vpx/VpxHost.h"
 
@@ -1052,10 +1053,10 @@ void testLiveForm()
     expect(api->ShowLiveForm(7, "T", "Apply", nullptr, 0, wrong, 1, nullptr, &onFormClosed,
                              &form) == 0,
            "a picture out of range is refused");
-    const char* const tooMany[] = {"1", "2", "3", "4", "5"};
-    expect(api->ShowLiveForm(7, "T", "Apply", tooMany, 5, fields, 5, nullptr, &onFormClosed,
+    const char* const tooMany[] = {"1", "2", "3", "4", "5", "6", "7"};
+    expect(api->ShowLiveForm(7, "T", "Apply", tooMany, 7, fields, 5, nullptr, &onFormClosed,
                              &form) == 0,
-           "more than four extra buttons are refused");
+           "more than six extra buttons are refused");
     expect(api->ShowLiveForm(7, "T", "Apply", nullptr, 0, fields, 5, nullptr, nullptr, &form) ==
                0,
            "a form nobody hears closing is refused");
@@ -1239,6 +1240,126 @@ void testLongTextAndSaveFile()
                plugins.setting("", "text") == "a setting of that name" &&
                plugins.setting("", "file") == "/skills/score.md",
            "the file is kept as a setting, the long text is not");
+}
+
+// Holds the requests until the test answers them.
+class HeldTransport final : public app::HttpTransport {
+public:
+    void send(const app::HttpRequest& request, std::function<void(app::HttpReply)> done) override
+    {
+        requests.push_back(request);
+        waiting.push_back(std::move(done));
+    }
+    std::vector<app::HttpRequest> requests;
+    std::vector<std::function<void(app::HttpReply)>> waiting;
+};
+
+struct GitHubAnswers {
+    std::vector<uint32_t> results;
+    std::vector<std::string> data;
+};
+void MSGPIAPI gitHubAnswered(void* userData, uint32_t result, const char* data, uint32_t size)
+{
+    auto* answers = static_cast<GitHubAnswers*>(userData);
+    answers->results.push_back(result);
+    answers->data.emplace_back(data, size);
+}
+
+void testGitHub()
+{
+    HeldTransport transport;
+    app::GitHubClient client(transport, QStringLiteral("client"));
+    bool signedIn = false;
+    QMenu menu;
+    app::EditorPlugins::Window window;
+    window.menu = &menu;
+    window.document = []() { return nullptr; };
+    window.editableDocument = []() { return nullptr; };
+    window.gitHub = [&]() { return signedIn ? &client : nullptr; };
+    GitHubAnswers answers;
+    const auto press = [](QMessageBox* box, const QString& text) {
+        for (QAbstractButton* button : box->buttons()) {
+            if (button->text() == text) {
+                button->click();
+                return;
+            }
+        }
+        expect(false, "a button " + text.toStdString());
+    };
+    {
+        app::EditorPlugins plugins(std::move(window));
+        const auto* api = static_cast<const ColorizingDMDEditorAPI*>(vpx::editorApiTable());
+        const auto read = [&](const char* repository, const char* path) {
+            return api->ReadGitHubFile(7, repository, path, &gitHubAnswered, &answers);
+        };
+        for (const char* repository :
+             {"", "PPUC", "/skills", "PPUC/", "PPUC/..", "PPUC/a/b", "PP UC/a", "../a", "a/b?c"}) {
+            expect(read(repository, "a") == 0, std::string("no repository: ") + repository);
+        }
+        for (const char* path : {"", "/a", "a/", "a//b", "../a", "a/../b", "."}) {
+            expect(read("PPUC/skills", path) == 0, std::string("no path: ") + path);
+        }
+        expect(api->OpenGitHubIssue(7, "PPUC/skills", "", "Body", &gitHubAnswered, &answers) == 0 &&
+                   api->OpenGitHubIssue(7, "PPUC/skills", "Title", "Body", nullptr, nullptr) == 0,
+               "no title, nobody to tell");
+
+        // The author is asked once for requests of one repository, and nothing is sent before.
+        expect(read("PPUC/skills", "index.json") == 1 && read("PPUC/skills", "b.md") == 1 &&
+                   !plugins.gitHubWindow(),
+               "the call returns first");
+        QCoreApplication::processEvents();
+        expect(plugins.gitHubWindow() &&
+                   plugins.gitHubWindow()->text().contains(QStringLiteral("PPUC/skills")) &&
+                   transport.requests.empty(),
+               "the author is asked about the repository");
+        press(plugins.gitHubWindow(), QStringLiteral("Do Not Allow"));
+        QCoreApplication::processEvents();
+        expect(answers.results == std::vector<uint32_t>(2, CDMDPI_GITHUB_DECLINED) &&
+                   transport.requests.empty() && !plugins.gitHubWindow(),
+               "declined: both requests hear it, nothing is sent");
+
+        // Allowed, but not signed in; then signed in, without another question.
+        answers = {};
+        read("PPUC/skills", "index.json");
+        QCoreApplication::processEvents();
+        expect(plugins.gitHubWindow() != nullptr, "asked again after a refusal");
+        press(plugins.gitHubWindow(), QStringLiteral("Allow"));
+        expect(answers.results == std::vector<uint32_t>{CDMDPI_GITHUB_DECLINED}, "not signed in");
+        signedIn = true;
+        answers = {};
+        read("PPUC/skills", "skills/a b.md");
+        read("PPUC/skills", "none");
+        read("PPUC/skills", "index.json");
+        api->OpenGitHubIssue(7, "PPUC/skills", "Title", "Body", &gitHubAnswered, &answers);
+        QCoreApplication::processEvents();
+        expect(!plugins.gitHubWindow() && transport.requests.size() == 4 &&
+                   transport.requests[0].url.toEncoded().endsWith(
+                       "/repos/PPUC/skills/contents/skills/a%20b.md") &&
+                   transport.requests[3].method == "POST" &&
+                   transport.requests[3].body.contains("Title"),
+               "sent without asking again");
+        transport.waiting[0]({200, R"({"sha":"1","encoding":"base64","content":"AGEA"})", {}});
+        transport.waiting[1]({404, "{}", {}});
+        transport.waiting[2]({401, R"({"message":"Bad credentials"})", {}});
+        transport.waiting[3]({201, R"({"number":12})", {}});
+        expect(answers.results == std::vector<uint32_t>{CDMDPI_GITHUB_OK,
+                                                        CDMDPI_GITHUB_NOT_FOUND,
+                                                        CDMDPI_GITHUB_FAILED, CDMDPI_GITHUB_OK} &&
+                   answers.data[0] == std::string("\0a\0", 3) && !answers.data[2].empty() &&
+                   answers.data[3] == "https://github.com/PPUC/skills/issues/12",
+               "the answers, byte for byte");
+
+        // Another repository needs its own permission.
+        read("PPUC/other", "a");
+        QCoreApplication::processEvents();
+        expect(plugins.gitHubWindow() && transport.requests.size() == 4, "asked for another one");
+        press(plugins.gitHubWindow(), QStringLiteral("Allow"));
+        expect(transport.requests.size() == 5, "sent after the answer");
+        answers = {};
+    }
+    // The window is gone: an answer that comes now reaches nobody.
+    transport.waiting[4]({200, R"({"encoding":"base64","content":"YQ=="})", {}});
+    expect(answers.results.empty(), "no answer after the plugins are gone");
 }
 
 void testRadioButtons()
@@ -1844,7 +1965,7 @@ void runEditorPluginsWidgetTests()
 
 #ifdef COLORIZINGDMD_HAS_EDITOR_PLUGIN_API
     const auto* api = static_cast<const ColorizingDMDEditorAPI*>(vpx::editorApiTable());
-    expect(api && api->version == 20, "the API table is version 20");
+    expect(api && api->version == 21, "the API table is version 21");
 
     // Version 11 (issue #80): the language in effect and whether the theme is dark.
     char code[8] = {};
@@ -2046,6 +2167,7 @@ void runEditorPluginsWidgetTests()
     testLiveForm();
     testRadioButtons();
     testLongTextAndSaveFile();
+    testGitHub();
     testScenes();
     testVersion15();
     testSettingsTab();
