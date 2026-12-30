@@ -47,6 +47,8 @@ add_library(colorizing_qt_v2_core STATIC
     edit/StateCommands.cpp
     edit/StructureCommand.cpp
     edit/SigningNotice.cpp
+    edit/ExportVersion.cpp
+    edit/ExportVersion.h
     edit/UndoHistories.cpp
     export/GifWriter.cpp
     import/DumpFile.cpp

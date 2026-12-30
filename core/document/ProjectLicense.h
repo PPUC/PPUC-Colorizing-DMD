@@ -99,9 +99,10 @@ struct ProjectLicense {
 // lines first, for people and for tools, AI tools among them: it states facts about the work
 // and gives tools no orders, which they take for injected instructions. Not translated.
 // contributors: the others who worked on it (team members, the authors of changed components),
-// named in a line of their own.
+// named in a line of their own. version: the export's, in a line of its own; empty for none.
 [[nodiscard]] std::string colorizationText(const std::string& romName,
                                            const ProjectLicense& license,
-                                           const std::vector<std::string>& contributors = {});
+                                           const std::vector<std::string>& contributors = {},
+                                           const std::string& version = {});
 
 }  // namespace colorizing::document

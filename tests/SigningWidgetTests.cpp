@@ -17,6 +17,7 @@
 
 #include "RuntimeFixtures.h"
 #include "dialogs/CromcHeaderDialog.h"
+#include "dialogs/ExportVersionDialog.h"
 #include "dialogs/SigningSettingsPage.h"
 #include "panels/ProjectSettingsPanel.h"
 
@@ -404,6 +405,31 @@ void testCredits()
            "the header names them: " + text.toStdString());
 }
 
+// The export asks for its version, with the suggested one filled in and what it goes by.
+void testExportVersionDialog()
+{
+    edit::ExportState state;
+    state.frames = 200;
+    state.colorized = 100;
+    app::ExportVersionDialog first(state, {}, 5 * 60 * 60000 + 120000);
+    const QString basis = first.findChild<QLabel*>(QStringLiteral("basis"))->text();
+    expect(first.version() == "0.47", "the suggestion is filled in: " + first.version());
+    expect(basis.contains(QStringLiteral("100 of 200")) &&
+               basis.contains(QStringLiteral("5 h 2 min")) &&
+               !basis.contains(QStringLiteral("since")),
+           "a first export says how much is colorized: " + basis.toStdString());
+    first.findChild<QLineEdit*>(QStringLiteral("version"))->setText(QStringLiteral(" 1.0 "));
+    expect(first.version() == "1.0", "the author's own version counts");
+
+    state.changed = 3;
+    app::ExportVersionDialog next(state, "1.2", 0);
+    expect(next.version() == "1.2.1" &&
+               next.findChild<QLabel*>(QStringLiteral("basis"))
+                   ->text()
+                   .contains(QStringLiteral("since version 1.2: 3")),
+           "a later one says what changed since");
+}
+
 }  // namespace
 
 void runSigningWidgetTests()
@@ -417,4 +443,5 @@ void runSigningWidgetTests()
     testLicenseChoices();
     testCromcHeader();
     testCredits();
+    testExportVersionDialog();
 }

@@ -311,6 +311,7 @@ A `.cROMc` belongs to the libserum that makes it: the editor's own (`Help -> Abo
 Colorizing DMD` names it). A machine needs libserum 3.0 or later to load it; libserum 2.8 and
 the development versions before 3.0 (2.99.x) cannot read it. Update the machine's libserum.
 
+- The export asks for its version; see "The version of an export" below.
 - The export is signed with your signing key unless the project turns it off, and the first
   signed export adds the project's signing notice; see "Signing".
 - The project is taken as it is in the editor, saved or not, and handed to libserum directly,
@@ -335,6 +336,29 @@ the development versions before 3.0 (2.99.x) cannot read it. Update the machine'
 For an unedited project the result was byte for byte the `.cROMc` libserum up to 2.99.13
 generated from the project's `.cROM` (checked on `afm_113b`, `hook_501`, `trn_174h`, `smb3` and
 the 192x64 `frankst1`).
+
+### The version of an export
+
+Before the file dialog the export asks for a version, with a suggestion filled in and what it goes
+by: how many frames are colorized, how many changed since the last export, and the time spent on
+the project (which is shown, but does not count).
+
+- The first export gets 0.01 to 0.95, by the share of colorized frames. Blank frames, frames the
+  runtime skips and the signing notice do not count. A frame left in its original colors counts as
+  not colorized, as in the frame filter `Uncolored`.
+- 1.0 is never suggested: that a colorization is finished is for you to say. Type it when it is.
+- Below 1.0, each export with changes adds 0.01, or more when the share of colorized frames rose
+  further.
+- From 1.0 on, changes to a tenth of the frames or more raise the second number (1.2 to 1.3),
+  fewer the third (1.2 to 1.2.1). A frame also counts as changed when its comparison mask, its
+  background or one of its sprites did.
+- Without changes the version stays, and a version of your own form ("final") is suggested again
+  as it is.
+
+Type any other version of up to 32 characters, or none. The `.cROMc` names it readable at its
+start (see "License" in "Project Files"), and the project keeps it for the next suggestion, so
+save the project after the export. In a team project each copy knows only its own exports. `Export
+Modified .cROMc for Testing...` does not ask and keeps the last version.
 
 ## Autosave and recovery
 

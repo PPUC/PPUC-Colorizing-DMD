@@ -25,11 +25,12 @@ public:
     CromcHeaderDialog(const QString& text, QWidget* parent = nullptr);
 
     // The text for the project: its license, with authorName as the author when the license
-    // names nobody, and the contributors, as the export does (MainWindow::exportCredits()).
+    // names nobody, and the contributors, as the export does (MainWindow::exportCredits()). version: the last export's.
     [[nodiscard]] static QString text(const std::string& romName,
                                       document::ProjectLicense license,
                                       const QString& authorName,
-                                      const std::vector<std::string>& contributors = {});
+                                      const std::vector<std::string>& contributors = {},
+                                      const std::string& version = {});
 
     [[nodiscard]] QString shownText() const;
 

@@ -399,6 +399,9 @@ public:
     // What keeps the runtime from showing the frame; nothing for other projects.
     [[nodiscard]] FrameHdGaps frameHdGaps(std::size_t frameIndex) const;
     [[nodiscard]] const EditorMetadata& editorMetadata() const;
+    // The last .cROMc exported (EditorMetadata::lastExport). Marks the project changed; it is
+    // not an undo step.
+    void setLastExport(ExportRecord record);
     // The editor's helper lines (HelperLine.h), in their order.
     [[nodiscard]] const std::vector<HelperLine>& helperLines() const;
     void setHelperLines(std::vector<HelperLine> lines);

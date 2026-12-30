@@ -162,6 +162,7 @@ void runSpeakerLightTests();
 void runEditBatchTests();
 void runComponentIdTests();
 void runLicenseTests();
+void runExportVersionTests();
 void runProjectFileTests();
 void runPackageTests();
 void runTeamTests();
@@ -210,6 +211,7 @@ try {
     runEditBatchTests();
     runComponentIdTests();
     runLicenseTests();
+    runExportVersionTests();
     runProjectFileTests();
     runPackageTests();
     runTeamTests();

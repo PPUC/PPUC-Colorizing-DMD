@@ -65,6 +65,7 @@
 #include "AuthorName.h"
 #include "Signing.h"
 #include "dialogs/CromcHeaderDialog.h"
+#include "dialogs/ExportVersionDialog.h"
 #include "dialogs/SigningSettingsPage.h"
 #include "team/CertificateRequest.h"
 #include "CanvasKeys.h"
@@ -158,6 +159,7 @@
 #include "legacy/LegacyProjectFileReader.h"
 #include "platform/Utf8Path.h"
 #include "edit/SigningNotice.h"
+#include "edit/ExportVersion.h"
 #include "runtime/CromcExport.h"
 #include "edit/LicenseEdits.h"
 #include "edit/RomNameEdits.h"
@@ -846,9 +848,13 @@ void MainWindow::createActions()
             return;
         }
         const CromcHeaderDialog::Credits credits = exportCredits();
+        const std::optional<document::ExportRecord>& lastExport =
+            m_document->editorMetadata().lastExport;
         CromcHeaderDialog dialog(CromcHeaderDialog::text(m_document->romName(),
                                                          m_document->license(), credits.author,
-                                                         credits.contributors),
+                                                         credits.contributors,
+                                                         lastExport ? lastExport->version
+                                                                    : std::string()),
                                  this);
         dialog.exec();
     });
@@ -4399,6 +4405,26 @@ void MainWindow::editSigningNotice()
     }
 }
 
+bool MainWindow::stampChanges()
+{
+    project::ProjectFileOptions options;
+    options.stamp = project::RevisionStamp{authorName().toStdString(),
+                                           QDateTime::currentMSecsSinceEpoch()};
+    std::vector<document::StampedMeta> stamped;
+    const document::ProjectSnapshot snapshot = m_document->toSnapshot();
+    legacy::LegacyIoProgress progress;
+    const std::optional<std::string> failure =
+        runProjectTask(this, tr("Looking for Changes"), progress, [&]() {
+            project::forEachProjectEntry(
+                snapshot, options, [](const std::string&, const std::string&) {}, &stamped);
+        });
+    if (failure || progress.cancel.load()) {
+        return false;
+    }
+    m_document->adoptComponentMeta(stamped);
+    return true;
+}
+
 void MainWindow::exportCromc(bool modifiedForTesting)
 {
     if (!m_document) {
@@ -4421,6 +4447,24 @@ void MainWindow::exportCromc(bool modifiedForTesting)
     }
     if (!confirmExportWithErrors() || !remindOfMissingAmbientLighting()) {
         return;
+    }
+    // A file for testing is no release: it keeps the version of the last export.
+    const std::optional<document::ExportRecord> lastExport =
+        m_document->editorMetadata().lastExport;
+    std::string version = lastExport ? lastExport->version : std::string();
+    if (!modifiedForTesting) {
+        if (!stampChanges()) {
+            statusBar()->showMessage(tr("Export cancelled"), 3000);
+            return;
+        }
+        QApplication::setOverrideCursor(Qt::WaitCursor);
+        const edit::ExportState state = edit::exportState(*m_document);
+        QApplication::restoreOverrideCursor();
+        ExportVersionDialog dialog(state, version, projectTimeMs(), this);
+        if (dialog.exec() != QDialog::Accepted) {
+            return;
+        }
+        version = dialog.version();
     }
     const QString rom = QString::fromStdString(m_document->romName());
     const QString projectDirectory = projectFolder();
@@ -4502,7 +4546,8 @@ void MainWindow::exportCromc(bool modifiedForTesting)
                     platform::pathFromUtf8(target.toStdString()),
                     &progress,
                     signing,
-                    credits.contributors);
+                    credits.contributors,
+                    version);
             });
         if (failure) {
             result = {};
@@ -4522,6 +4567,20 @@ void MainWindow::exportCromc(bool modifiedForTesting)
                               tr("Export .cROMc Failed"),
                               QString::fromStdString(result.error));
         return;
+    }
+    if (!modifiedForTesting) {
+        // The notice the export added belongs to it.
+        if (addedNotice) {
+            stampChanges();
+        }
+        document::ExportRecord record{version, QDateTime::currentMSecsSinceEpoch(),
+                                      edit::exportContentHash(*m_document)};
+        // Exporting the same again leaves the project as it is.
+        if (!lastExport || lastExport->version != record.version ||
+            lastExport->contentHash != record.contentHash) {
+            m_document->setLastExport(std::move(record));
+            updateProjectHeaderStatus();
+        }
     }
     QStringList sidecars;
     for (const std::string& sidecar : result.sidecars) {

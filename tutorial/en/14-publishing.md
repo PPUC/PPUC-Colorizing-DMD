@@ -21,6 +21,9 @@ reach you. They go into the published file, readable at its start.
 same libserum the editor uses, from the project as it is in the editor, saved or not. Masks,
 backgrounds and sprites no frame uses are left out.
 
+The export asks for a version and suggests one from how much is colorized and what changed since
+the last export. It never suggests 1.0: type that yourself when you consider the work finished.
+
 Players put the `.cROMc` in the colorization folder of the game. Ask them to remove the old
 files of a colorization (`.cROM`, `.cRZ`) from that folder: libserum loads only the `.cROMc`.
 

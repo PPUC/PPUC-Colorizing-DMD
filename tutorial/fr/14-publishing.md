@@ -25,6 +25,10 @@ est produit par le même libserum que celui de l'éditeur, à partir du projet t
 l'éditeur, enregistré ou non. Les masques, arrière-plans et sprites qu'aucune frame n'utilise
 sont laissés de côté.
 
+L'export demande une version et en suggère une selon ce qui est colorisé et ce qui a changé depuis
+le dernier export. Il ne suggère jamais 1.0 : saisissez-le vous-même quand vous jugez le travail
+terminé.
+
 Les joueurs placent le `.cROMc` dans le dossier de colorisation du jeu. Demandez-leur de retirer
 de ce dossier les anciens fichiers d'une colorisation (`.cROM`, `.cRZ`) : libserum ne charge que
 le `.cROMc`.

@@ -752,6 +752,13 @@ JsonValue editorJson(const ProjectSnapshot& snapshot)
     if (!tables.authorTimeMs.empty()) {
         root.set("authorTimes", authorTimesJson(tables.authorTimeMs));
     }
+    if (tables.lastExport) {
+        JsonValue last = JsonValue::object();
+        last.set("version", tables.lastExport->version);
+        last.set("time", tables.lastExport->exportedMs);
+        last.set("hash", hexOf(tables.lastExport->contentHash, 16));
+        root.set("lastExport", std::move(last));
+    }
     JsonValue pup = JsonValue::object();
     pup.set("has", tables.hasPupPack);
     pup.set("name", tables.pupPackName);
@@ -1716,6 +1723,12 @@ void readEditor(const JsonValue& value, ProjectSnapshot& snapshot)
     }
     tables.timeElapsedMs = static_cast<uint32_t>(editor.integer("timeElapsedMs", 0, UINT32_MAX, 0));
     tables.authorTimeMs = readAuthorTimes(value.find("authorTimes"));
+    if (editor.has("lastExport")) {
+        const JsonObjectReader last = editor.object("lastExport");
+        tables.lastExport = document::ExportRecord{
+            last.string("version", ""), last.integer("time", 0, INT64_MAX, 0),
+            parseHex(last.string("hash"), last.what())};
+    }
     if (editor.has("pupPack")) {
         const JsonObjectReader pup = editor.object("pupPack");
         tables.hasPupPack = static_cast<uint32_t>(pup.integer("has", 0, UINT32_MAX, 0));

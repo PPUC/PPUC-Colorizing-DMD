@@ -66,7 +66,7 @@ struct CromcExportResult {
 // RuntimePreview had loaded is gone (close it first; it loads again when asked). progress
 // covers writing the cROM; libserum's part cannot be cancelled. With a key and certificate in
 // signing the cROMc is signed. The cROMc's text (document::colorizationText()) names the
-// license's attribution as the author and the contributors. A project with fixed release terms
+// license's attribution as the author, the contributors and the version. A project with fixed release terms
 // (ProjectLicense::fixed) is exported only with a key, or for testing.
 [[nodiscard]] CromcExportResult exportCromc(const document::ProjectSnapshot& snapshot,
                                             const std::filesystem::path& workDirectory,
@@ -74,7 +74,8 @@ struct CromcExportResult {
                                             const std::filesystem::path& target,
                                             legacy::LegacyIoProgress* progress = nullptr,
                                             const CromcSigning& signing = {},
-                                            const std::vector<std::string>& contributors = {});
+                                            const std::vector<std::string>& contributors = {},
+                                            const std::string& version = {});
 
 // The public key of a signing key's secret (libserum's Serum_Signing_PublicKey()).
 [[nodiscard]] std::array<uint8_t, 32> signingPublicKey(const std::array<uint8_t, 32>& seed);

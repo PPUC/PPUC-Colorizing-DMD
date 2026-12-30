@@ -30,6 +30,8 @@ add_library(colorizing_qt_v2_widgets STATIC
     ColorGridWidget.h
     dialogs/ColorPickerDialog.cpp
     dialogs/CromcHeaderDialog.cpp
+    dialogs/ExportVersionDialog.cpp
+    dialogs/ExportVersionDialog.h
     dialogs/ColorPickerDialog.h
     dialogs/DmdOutputSettingsPage.cpp
     dialogs/DmdOutputSettingsPage.h

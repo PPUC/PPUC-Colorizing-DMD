@@ -44,12 +44,13 @@ CromcHeaderDialog::CromcHeaderDialog(const QString& text, QWidget* parent)
 QString CromcHeaderDialog::text(const std::string& romName,
                                 document::ProjectLicense license,
                                 const QString& authorName,
-                                const std::vector<std::string>& contributors)
+                                const std::vector<std::string>& contributors,
+                                const std::string& version)
 {
     if (license.attribution.empty()) {
         license.attribution = authorName.trimmed().toStdString();
     }
-    return QString::fromStdString(document::colorizationText(romName, license, contributors));
+    return QString::fromStdString(document::colorizationText(romName, license, contributors, version));
 }
 
 QString CromcHeaderDialog::shownText() const

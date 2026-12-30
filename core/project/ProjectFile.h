@@ -65,6 +65,7 @@ namespace colorizing::project {
 //                    it from the file it replaces (ProjectFileOptions::baseSourcePath).
 //   editor.json      the editor's state of the project: edit colors, color sets, draw modes,
 //                    image positions, time spent (in all, and per author: authorTimes),
+//                    the last .cROMc exported (lastExport: version, time, content hash),
 //                    PuP pack, helper lines, saved image zones, bookmarks (the UUIDs of the
 //                    frames; only here, no change package or merge carries them).
 //

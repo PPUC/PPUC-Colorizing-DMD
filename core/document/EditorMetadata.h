@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -27,6 +28,19 @@ constexpr std::size_t kPaletteNameBytes = 64;
 constexpr std::size_t kImportedPaletteBytes = 64 * 3;
 // The Win32 editor's PuP pack name field: 256 UTF-16 code units (its wchar_t).
 constexpr std::size_t kPupPackNameBytes = 256 * 2;
+
+// The last .cROMc exported from the project, for the version the next one is suggested to have
+// (edit/ExportVersion.h).
+struct ExportRecord {
+    // As the author named it; empty for none.
+    std::string version;
+    // UTC milliseconds since 1970: a component modified later changed since.
+    int64_t exportedMs = 0;
+    // edit::exportContentHash() of what was exported.
+    uint64_t contentHash = 0;
+
+    bool operator==(const ExportRecord&) const = default;
+};
 
 // Editor-only project state stored in the .cRP next to the original frames. The fixed-size name
 // tables are kept as raw bytes so an unedited project serializes back to identical bytes.
@@ -60,6 +74,8 @@ struct EditorMetadata {
     // The time each author spent on it (ProjectTime.h), by the name saves give them; only in
     // the project file.
     std::map<std::string, uint64_t> authorTimeMs;
+    // Only in the project file; a team project's copies each keep their own.
+    std::optional<ExportRecord> lastExport;
     uint32_t hasPupPack = 0;
     // UTF-8. A .cRP holds it in UTF-16 (legacyPupPackNameBytes()), a .cRPX in UTF-8.
     std::string pupPackName;

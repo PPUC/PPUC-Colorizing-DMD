@@ -1325,6 +1325,12 @@ void ProjectDocument::setImageZones(std::vector<SavedImageZone> zones)
     markChanged();
 }
 
+void ProjectDocument::setLastExport(ExportRecord record)
+{
+    m_editorMetadata.lastExport = std::move(record);
+    markChanged();
+}
+
 const std::vector<ComponentId>& ProjectDocument::bookmarks() const
 {
     return m_bookmarks;

@@ -154,10 +154,14 @@ std::vector<std::string> licenseTerms(const ProjectLicense& license)
 
 std::string colorizationText(const std::string& romName,
                              const ProjectLicense& license,
-                             const std::vector<std::string>& contributors)
+                             const std::vector<std::string>& contributors,
+                             const std::string& version)
 {
     std::string text = "Serum colorization\n";
     text += "ROM: " + romName + "\n";
+    if (!version.empty()) {
+        text += "Version: " + version + "\n";
+    }
     text += "Author: " + (!license.attribution.empty() ? license.attribution
                                                         : std::string("not named")) +
             "\n";

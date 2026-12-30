@@ -189,6 +189,9 @@ private:
     // Writes the project's .cROMc through libserum, see runtime::exportCromc().
     // modifiedForTesting: File -> Export Modified .cROMc for Testing (CromcSigning).
     void exportCromc(bool modifiedForTesting = false);
+    // Gives every component changed since its revision a new one, as a save does, without
+    // writing a file: what the export's version goes by. False when it failed or was cancelled.
+    bool stampChanges();
     // File -> Check Project...: checks and shows what it found (document::checkProject()).
     void showProjectCheck();
     [[nodiscard]] ProjectCheckWindow::FrameTexts projectCheckTexts() const;

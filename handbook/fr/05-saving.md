@@ -351,6 +351,7 @@ Un `.cROMc` appartient à la libserum qui le produit : celle de l'éditeur
 ultérieur pour le charger ; libserum 2.8 et les versions de développement antérieures à 3.0
 (2.99.x) ne peuvent pas le lire. Mettez à jour la libserum de la machine.
 
+- L'export demande sa version ; voir "La version d'un export" plus bas.
 - L'export est signé avec votre clé de signature, sauf si le projet le désactive, et le premier
   export signé ajoute l'avis de signature du projet ; voir "Signature".
 - Le projet est pris tel qu'il est dans l'éditeur, enregistré ou non, et transmis directement à
@@ -378,6 +379,31 @@ ultérieur pour le charger ; libserum 2.8 et les versions de développement ant�
 Pour un projet non édité, le résultat était octet pour octet le `.cROMc` que libserum jusqu'à
 2.99.13 générait à partir du `.cROM` du projet (vérifié sur `afm_113b`, `hook_501`, `trn_174h`,
 `smb3` et le `frankst1` en 192x64).
+
+### La version d'un export
+
+Avant la boîte de dialogue de fichier, l'export demande une version, avec une suggestion déjà
+saisie et ce sur quoi elle se fonde : combien de frames sont colorisées, combien ont changé depuis
+le dernier export, et le temps passé sur le projet (affiché, mais non pris en compte).
+
+- Le premier export reçoit de 0.01 à 0.95, selon la part de frames colorisées. Les frames vides,
+  celles que le runtime saute et l'avis de signature ne comptent pas. Une frame laissée dans ses
+  couleurs d'origine compte comme non colorisée.
+- 1.0 n'est jamais suggéré : c'est à vous de dire qu'une colorisation est terminée. Saisissez-le
+  quand elle l'est.
+- En dessous de 1.0, chaque export avec des modifications ajoute 0.01, ou plus si la part de
+  frames colorisées a davantage augmenté.
+- À partir de 1.0, des modifications sur un dixième des frames ou plus augmentent le deuxième
+  nombre (1.2 devient 1.3), moins que cela le troisième (1.2 devient 1.2.1). Une frame compte aussi
+  comme modifiée quand son masque de comparaison, son arrière-plan ou l'un de ses sprites l'est.
+- Sans modification, la version reste, et une version d'une autre forme ("final") est suggérée
+  de nouveau telle quelle.
+
+Saisissez toute autre version jusqu'à 32 caractères, ou aucune. Le `.cROMc` la nomme, lisible à
+son début (voir "Licence" dans "Fichiers de projet"), et le projet la garde pour la suggestion
+suivante : enregistrez donc le projet après l'export. Dans un projet d'équipe, chaque copie ne
+connaît que ses propres exports. L'export d'un `.cROMc` modifié pour les tests ne demande rien et
+garde la dernière version.
 
 ## Sauvegarde automatique et récupération
 

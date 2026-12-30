@@ -1811,6 +1811,45 @@ Stimmen Sie nur zu, wenn alle zustimmen, die an der Kolorierung gearbeitet haben
     </message>
 </context>
 <context>
+    <name>ExportVersionDialog</name>
+    <message>
+        <source>Version of the Export</source>
+        <translation>Version des Exports</translation>
+    </message>
+    <message>
+        <source>%1 of %2 frames are colorized.</source>
+        <translation>%1 von %2 Frames sind koloriert.</translation>
+    </message>
+    <message>
+        <source>Nothing changed since version %1.</source>
+        <translation>Seit Version %1 hat sich nichts geändert.</translation>
+    </message>
+    <message>
+        <source>Frames changed since version %1: %2.</source>
+        <translation>Seit Version %1 geänderte Frames: %2.</translation>
+    </message>
+    <message>
+        <source>No frame changed since version %1, but other parts of the project did.</source>
+        <translation>Seit Version %1 hat sich kein Frame geändert, aber anderes im Projekt.</translation>
+    </message>
+    <message>
+        <source>Time spent on the project: %1 h %2 min.</source>
+        <translation>Aufgewendete Zeit für das Projekt: %1 h %2 min.</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>Version</translation>
+    </message>
+    <message>
+        <source>The version is a suggestion; type your own if it does not fit. The editor never suggests 1.0: only you can say when the colorization is finished. Players find the version at the start of the .cROMc. Leave it empty to name none.</source>
+        <translation>Die Version ist ein Vorschlag; geben Sie Ihre eigene ein, wenn sie nicht passt. Der Editor schlägt nie 1.0 vor: Nur Sie können sagen, wann die Kolorierung fertig ist. Spieler finden die Version am Anfang der .cROMc. Leer gelassen wird keine genannt.</translation>
+    </message>
+    <message>
+        <source>Export...</source>
+        <translation>Exportieren...</translation>
+    </message>
+</context>
+<context>
     <name>FrameLightsPanel</name>
     <message>
         <source>What the frame does to speaker light channel %1 when it shows</source>
@@ -7372,6 +7411,10 @@ Use Create %1 Frame.</source>
     <message>
         <source>Lists the frames the chosen filter leaves out, such as the frames without HD</source>
         <translation>Listet die Frames auf, die der gewählte Filter auslässt, etwa die Frames ohne HD</translation>
+    </message>
+    <message>
+        <source>Looking for Changes</source>
+        <translation>Änderungen werden gesucht</translation>
     </message>
     <message>
         <source>The exports of this project have to be signed, and this computer has no signing key with a certificate.</source>

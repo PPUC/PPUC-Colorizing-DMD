@@ -144,7 +144,8 @@ can be found; `Contact` how to reach you, for example an e-mail address or a Dis
 Changing the license is one undo step, together with the other project settings.
 
 The license is stored in the project file, and the exported `.cROMc` carries it readable at its
-start, in plain text: the ROM, the author (`Attribution`; in a team project else the owner,
+start, in plain text: the ROM, the version of the export (see "Saving"), the author
+(`Attribution`; in a team project else the owner,
 whoever exports; else `Your name` from `Settings -> Projects`, or else the GitHub account of
 your signing certificate; "not named" without any of them), the contact, the contributors (a
 team project's other members, or whoever else changed frames, masks, backgrounds, sprites or
@@ -153,7 +154,8 @@ terms, and the terms every
 colorization has: the file must not be changed, a signature must not be removed, and changes
 are made together with the author in the Serum community. libserum writes the text to its log
 when it loads the file. Anyone who opens the file sees it first, tools and AI tools too.
-`File -> Show .cROMc Header...` shows the text as the next export writes it, with `Copy`.
+`File -> Show .cROMc Header...` shows the text as the next export writes it, with
+`Copy`; its version is the one of the last export, as the next one is asked for when you export.
 
 ### A fixed license
 

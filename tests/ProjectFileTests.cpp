@@ -113,6 +113,7 @@ ProjectSnapshot makeRichProject(render::PlaneLayout layout)
                            "Logo");
     tables.imagePositions[3] = -40;
     tables.timeElapsedMs = 123456;
+    tables.lastExport = document::ExportRecord{"0.95", 1766000000000, 0xfedcba9876543210u};
     tables.hasPupPack = 1;
     tables.pupPackName = "afm_113b";
     tables.importedPalettes.assign(2 * document::kImportedPaletteBytes, 7);

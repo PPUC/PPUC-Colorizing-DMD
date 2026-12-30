@@ -5,6 +5,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- `Export .cROMc...` asks for a version and suggests one: from the share of colorized frames for the
+  first export, later from what changed since the last one. It never suggests 1.0; that is for the
+  author to say. The `.cROMc` names the version readable at its start.
 - Frame filter: `Invert filter` below it lists the frames the chosen filter leaves out, such as
   the frames without HD, without a background or without a tag. It replaces the entries `Without
   scene frames` and `Without ambient lighting`; `With speaker lights` is new.

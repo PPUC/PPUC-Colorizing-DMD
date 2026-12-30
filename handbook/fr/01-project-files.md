@@ -157,7 +157,7 @@ ou un nom Discord. Changer la licence est une seule étape d'annulation, avec le
 paramètres du projet.
 
 La licence est stockée dans le fichier de projet, et le `.cROMc` exporté la porte lisible à son
-début, en texte brut : la ROM, l'auteur (`Attribution` ; dans un projet d'équipe sinon le
+début, en texte brut : la ROM, la version de l'export (voir "Enregistrer"), l'auteur (`Attribution` ; dans un projet d'équipe sinon le
 propriétaire, quel que soit celui qui exporte ; sinon `Votre nom` de `Réglages -> Projets`, ou
 sinon le compte GitHub de votre certificat de signature ; "non nommé" sans aucun d'eux), le
 contact, les contributeurs (les autres membres d'un projet d'équipe, ou toute autre personne qui
@@ -168,7 +168,8 @@ colorisation a : le fichier ne doit pas être modifié, une signature ne doit pa
 les modifications se font avec l'auteur dans la communauté Serum. libserum écrit le texte dans
 son journal quand il charge le fichier. Quiconque ouvre le fichier le voit en premier, les outils
 et les outils d'IA aussi. `Fichier -> Afficher l’en-tête du .cROMc...` affiche le texte tel que
-le prochain export l'écrira, avec `Copier`.
+le prochain export l'écrira, avec `Copier` ; sa version est celle du dernier export, car la
+prochaine est demandée au moment de l'export.
 
 ### Une licence fixée
 

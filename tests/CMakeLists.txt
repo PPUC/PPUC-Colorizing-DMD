@@ -26,6 +26,7 @@ add_executable(colorizing_qt_v2_tests
     LegacyProjectIoTests.cpp
     LegacyProjectSerializerTests.cpp
     LicenseTests.cpp
+    ExportVersionTests.cpp
     NativeOriginalProjectTests.cpp
     PackageTests.cpp
     PlaybackIdentificationTests.cpp
