@@ -79,6 +79,7 @@ FrameTesterDialog::FrameTesterDialog(const document::ProjectDocument& document,
 {
     setWindowTitle(tr("Frame Tester"));
     m_sourceLabel = new QLabel(this);
+    m_sourceLabel->setWordWrap(true);
     auto* loadButton = new QPushButton(tr("Load Dump..."), this);
     loadButton->setToolTip(tr("Test every frame of a frame dump (TXT)"));
     m_selectedButton = new QPushButton(tr("Selected Frames"), this);
@@ -431,6 +432,10 @@ bool FrameTesterDialog::loadDumpFile(const QString& path)
     if (dump.truncatedFrameLine) {
         source += tr(" (the unfinished frame of line %1 is left out)")
                       .arg(static_cast<qulonglong>(*dump.truncatedFrameLine));
+    }
+    if (dump.damage) {
+        source += tr(" (the dump is damaged from line %1 on; only the frames before it are used)")
+                      .arg(static_cast<qulonglong>(dump.damage->line));
     }
     setFrames(std::move(dump.frames), source);
     return true;

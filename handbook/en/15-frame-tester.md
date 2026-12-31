@@ -8,7 +8,8 @@ in the editor, saved or not.
   (`Selected Frames`), or every frame of a frame dump (`Load Dump...`, a TXT dump as for
   `New Project From Dump`, also as `.gz` or `.zip`, repeats included; a 128x16 dump is taken centred in 128x32 frames).
   A dump must have the project's frame size and no shade the project's frames cannot have.
-  A frame of a dump lasts until the next one, as the dump import measures it.
+  A frame of a dump lasts until the next one, as the dump import measures it. Of a damaged
+  dump, the frames before the damage are used; the line above the pictures says where it starts.
 - The tester shows three DMDs one above the other, centred: libserum's 32-row plane, the ROM
   frame that was fed, and libserum's 64-row plane (a project with 256x64 or 192x64 original
   frames has the 64-row one only). The pictures grow with the window, all three at the same

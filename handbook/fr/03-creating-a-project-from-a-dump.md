@@ -47,12 +47,16 @@ Le fichier est lu strictement. Tout ce qui n'est ni une ligne d'heure, ni une li
 largeur du dump, ni une ligne vide est une erreur, de même qu'une frame avec plus ou moins de
 lignes que la première (les frames de tailles différentes dans un même dump ne sont pas prises
 en charge). Le message nomme la ligne, et la colonne pour un caractère qui n'est pas un chiffre
-hexadécimal, et rien n'est importé. La seule exception est la dernière frame d'un dump qui se
-termine au milieu de celle-ci, ou qui est endommagée (lignes d'une autre largeur, trop peu de
-lignes, un caractère qui n'est pas un chiffre) sans frame après elle : c'est ce que laisse un
-enregistrement interrompu. Cette frame est écartée et la boîte de dialogue le signale avec sa
-ligne. (L'éditeur Win32 s'arrête sans rien dire au premier
-caractère qu'il ne peut pas lire et prend les frames qui le précèdent.)
+hexadécimal.
+
+Un dump endommagé plus loin reste utilisable : la boîte de dialogue nomme la ligne où le dommage
+commence et sa raison, et propose les frames qui le précèdent. Cela arrive quand un DMD est éteint,
+ou son support de stockage retiré, pendant l'enregistrement : la fin du fichier n'a pas été écrite
+et contient à la place des restes de fichiers plus anciens. Ce qui suit le dommage n'est jamais lu,
+même si cela ressemble à des frames, car cela peut venir d'un autre enregistrement. Si la première
+frame est déjà endommagée, rien n'est importé. Une dernière frame coupée ou endommagée, sans frame
+après elle, est écartée aussi, et la boîte de dialogue nomme sa ligne. (L'éditeur Win32 s'arrête
+sans rien dire au premier caractère qu'il ne peut pas lire et prend les frames qui le précèdent.)
 
 La lecture ne charge pas le fichier en mémoire ; un dump de 100 MB est lu en bien moins d'une
 seconde et seules les frames conservées sont gardées.
@@ -76,7 +80,8 @@ proposé quand il accompagne le dump :
 
 Il peut être compressé comme le dump, doit avoir des frames de la taille de celles du dump, et
 est lu aussi strictement ; une erreur dans ce fichier est affichée sous la forme
-`luminance dump, line N: ...` et rien n'est importé.
+`luminance dump, line N: ...` et rien n'est importé, car les frames qui la suivent recevraient de
+fausses images. `Aucun` lit le dump sans lui.
 
 Les deux dumps ne contiennent pas les mêmes frames une à une. Un écran a un bit par pixel et
 produit ses nuances en allumant un pixel dans certaines de ses sous-frames (376 par seconde

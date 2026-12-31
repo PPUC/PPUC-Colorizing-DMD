@@ -12,7 +12,9 @@ dans l'éditeur, enregistré ou non.
   128x16 est pris centré dans des frames en 128x32).
   Un dump doit avoir la taille de frame du projet et aucune nuance que les frames du projet ne
   peuvent pas avoir.
-  Une frame d'un dump dure jusqu'à la suivante, telle que l'import de dump la mesure.
+  Une frame d'un dump dure jusqu'à la suivante, telle que l'import de dump la mesure. D'un dump
+  endommagé, les frames qui précèdent le dommage sont utilisées ; la ligne au-dessus des images dit
+  où il commence.
 - Le testeur montre trois DMD l'un au-dessus de l'autre, centrés : le plan à 32 lignes de
   libserum, la frame ROM qui a été transmise, et le plan à 64 lignes de libserum (un projet avec
   des frames originales en 256x64 ou en 192x64

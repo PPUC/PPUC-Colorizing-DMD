@@ -324,7 +324,11 @@ DumpImportResult importFrameDump(std::istream& stream,
     for (;;) {
         const FrameDumpReader::Status status = reader.next(current);
         if (status == FrameDumpReader::Status::Error) {
-            return failed(std::move(result), reader.error().message, reader.error().line);
+            if (!hasPending) {
+                return failed(std::move(result), reader.error().message, reader.error().line);
+            }
+            result.damage = reader.error();
+            break;
         }
         if (status == FrameDumpReader::Status::End) {
             break;

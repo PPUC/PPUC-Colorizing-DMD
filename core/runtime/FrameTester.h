@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "document/ProjectDocument.h"
+#include "import/FrameDumpReader.h"
 
 namespace colorizing::runtime {
 
@@ -32,10 +33,12 @@ struct TesterFrame {
 
 struct TesterDump {
     std::vector<TesterFrame> frames;
-    // Empty when the dump was read; then frames holds every frame of it.
+    // Empty when the dump was read; then frames holds every frame of it, up to its damage.
     std::string error;
     // A last frame the dump ends inside of, which is dropped (see FrameDumpReader).
     std::optional<std::size_t> truncatedFrameLine;
+    // Where the dump cannot be read any further (see importing::DumpImportResult::damage).
+    std::optional<importing::DumpError> damage;
     bool cancelled = false;
 };
 

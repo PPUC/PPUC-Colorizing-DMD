@@ -43,11 +43,16 @@ Frames that the filter leaves out count for that too.
 The file is read strictly. Anything that is neither a time line, a row of the dump's width nor
 blank is an error, and so is a frame with more or fewer rows than the first one (frames of
 different sizes in one dump are not supported). The message names the line, and the column for a
-character that is no hexadecimal digit, and nothing is imported. The one exception is the last
-frame of a dump that ends inside it, or that is damaged (rows of another width, too few rows, a
-character that is no digit) with no frame after it: that is what an interrupted recording
-leaves. That frame is left out and the dialog says so with its line. (The Win32 editor stops silently at the first
-character it cannot read and takes the frames before it.)
+character that is no hexadecimal digit.
+
+A dump that is damaged further down can still be used: the dialog names the line the damage
+starts at and the reason, and offers the frames before it. This happens when a DMD is switched
+off, or its storage is removed, while it records: the end of the file was not written and holds
+leftovers of older files instead. What follows the damage is never read, even where it looks like
+frames, because it may be of another recording. If the first frame is damaged already, nothing is
+imported. A last frame that is cut off or damaged, with no frame after it, is left out as well, and
+the dialog names its line. (The Win32 editor stops silently at the first character it cannot read
+and takes the frames before it.)
 
 Reading does not load the file into memory; a dump of 100 MB is read in well under a second and
 only the frames that are kept are held.
@@ -68,7 +73,8 @@ with the dump:
   `game.lum.txt`, `game.txt.gz` and `game.lum.txt.gz`).
 
 It may be compressed like the dump, has to have frames of the dump's size, and is read as
-strictly; an error in it is shown as `luminance dump, line N: ...` and nothing is imported.
+strictly; an error in it is shown as `luminance dump, line N: ...` and nothing is imported, as the
+frames after it would get wrong pictures. `None` reads the dump without it.
 
 The two dumps do not hold the same frames one by one. A display has one bit per pixel and makes
 its shades by lighting a pixel in some of its sub-frames (376 a second on a Gottlieb System 3,

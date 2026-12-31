@@ -62,6 +62,15 @@ QString dumpFormatText(const importing::DumpImportResult& result)
                     ". The dump ends inside the frame at line %1; that frame is left out")
                     .arg(number(*result.truncatedFrameLine));
     }
+    if (result.damage) {
+        // One call of arg(): the reason must not be searched for place markers.
+        text += QCoreApplication::translate(
+                    "DumpImportDialog",
+                    ". The dump is damaged from line %1 on (%2); only the frames before it are "
+                    "used")
+                    .arg(number(result.damage->line),
+                         QString::fromStdString(result.damage->message));
+    }
     return text;
 }
 

@@ -62,9 +62,10 @@ void testCore()
     const document::ProjectDocument document = document::ProjectDocument::fromSnapshot(
         runtime_fixtures::makeProject(render::PlaneLayout::Ordinary, 3));
     document::IndexedFrame unknown = document::makeIndexedFrame(document.originalFrameSize(), 0);
-    std::istringstream stream(dumpFrame(document.originalFrame(0), 100) +
-                              dumpFrame(unknown, 150) +
-                              dumpFrame(document.originalFrame(2), 9000));
+    const std::string text = dumpFrame(document.originalFrame(0), 100) +
+                             dumpFrame(unknown, 150) +
+                             dumpFrame(document.originalFrame(2), 9000);
+    std::istringstream stream(text);
     const runtime::TesterDump dump = runtime::readTesterDump(stream, document);
     expect(dump.error.empty() && dump.frames.size() == 3, "the dump is read: " + dump.error);
     expect(dump.frames[0].durationMs == 50 && dump.frames[1].durationMs == 30 &&
@@ -78,6 +79,12 @@ void testCore()
     std::istringstream wrongSize("0x00000000\n0123\n0123\n");
     expect(!runtime::readTesterDump(wrongSize, document).error.empty(),
            "frames of another size are refused");
+
+    std::istringstream damaged(text + "0x00002000\n0123\n" + text);
+    const runtime::TesterDump cut = runtime::readTesterDump(damaged, document);
+    expect(cut.error.empty() && cut.frames.size() == 3 && cut.damage && cut.damage->line > 0 &&
+               !dump.damage,
+           "a damaged dump gives the frames before the damage: " + cut.error);
 }
 
 void testDialog()

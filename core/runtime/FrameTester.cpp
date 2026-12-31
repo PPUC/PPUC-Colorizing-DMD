@@ -43,9 +43,12 @@ TesterDump readTesterDump(std::istream& stream,
     while (true) {
         const importing::FrameDumpReader::Status status = reader.next(frame);
         if (status == importing::FrameDumpReader::Status::Error) {
-            dump.frames.clear();
-            dump.error = reader.error().text();
-            return dump;
+            if (dump.frames.empty()) {
+                dump.error = reader.error().text();
+                return dump;
+            }
+            dump.damage = reader.error();
+            break;
         }
         if (status == importing::FrameDumpReader::Status::End) {
             break;

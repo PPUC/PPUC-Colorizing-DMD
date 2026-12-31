@@ -431,11 +431,26 @@ void testDumpImportDialog()
         expect(taken.ok && taken.frames.size() == 3 && !dialog.result() && !okButton->isEnabled(),
                "the frames are handed over once");
 
-        // A dump with an error says where.
+        // A damaged dump offers the frames before the damage and says where it is.
         dialog.setDumpPath(brokenPath);
         dialog.waitForAnalysis();
+        result = dialog.result();
+        expect(result && result->counts.framesRead == 2 && okButton->isEnabled(),
+               "the frames before the damage: " + dialog.acceptProblem().toStdString());
+        if (result) {
+            const QString text = colorizing::app::dumpFormatText(*result);
+            expect(text.contains(QLatin1String("2 frames. The dump is damaged from line 73 on "
+                                               "(column 10: 'Z'")) &&
+                       text.endsWith(QLatin1String("only the frames before it are used")),
+                   "the damage is named: " + text.toStdString());
+        }
+
+        // Without a whole frame before it there is nothing to offer.
+        dialog.setDumpPath(writeFile(directory, "broken.txt",
+                                     "0x00000001\r\n" + std::string(128, 'Z') + "\r\n" + broken));
+        dialog.waitForAnalysis();
         expect(!dialog.result() && !okButton->isEnabled() &&
-                   dialog.acceptProblem().startsWith(QLatin1String("line 73: column 10: 'Z'")),
+                   dialog.acceptProblem().startsWith(QLatin1String("line 2: column 1: 'Z'")),
                "an error names its line: " + dialog.acceptProblem().toStdString());
         expect(romEdit->text() == QLatin1String("broken"), "the name follows the file");
 

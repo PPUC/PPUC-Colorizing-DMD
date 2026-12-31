@@ -496,6 +496,35 @@ void testDurations()
     expectEqual(truncated.frames[1].durationMs, 30u, "last complete frame");
 }
 
+// A recording that was cut off, with leftovers of another one behind it: the storage was not
+// written to its end.
+void testDamagedDump()
+{
+    const std::string good = dumpText({textFrame(100, 1), textFrame(150, 2)});
+    // The third frame breaks off in the middle of a row, where one of the leftovers goes on.
+    const std::string cut = frameText(textFrame(190, 3), "\r\n").substr(0, 12 + 3 * 130 + 16);
+    const std::string leftovers = std::string(100, '3') + "\r\n\r\n" +
+                                  dumpText({textFrame(20, 14), textFrame(40, 15)});
+    const DumpImportResult result = importText(good + cut + leftovers);
+    expect(result.ok, "the frames before the damage are imported: " + result.error.text());
+    expectCountsAddUp(result, "a damaged dump");
+    expectEqual(result.counts.framesRead, std::size_t{2}, "nothing behind the damage is read");
+    expectEqual(result.frames.size(), std::size_t{2}, "the frames before the damage");
+    expectEqual(result.frames[1].durationMs, 30u, "the last one has the default duration");
+    expectEqual(result.colorCount, 4u, "the shades behind the damage do not count");
+    expect(result.damage && result.damage->line == 2 * 34 + 5 &&
+               result.damage->message.find("the row has 116 digits") != std::string::npos,
+           "the damage is named: " + (result.damage ? result.damage->text() : "none"));
+    expect(!result.truncatedFrameLine, "the dump does not end inside a frame");
+
+    expect(!importText(good).damage, "a whole dump has no damage");
+
+    // Nothing to offer without a whole frame before the damage.
+    const DumpImportResult first = importText(cut + leftovers);
+    expect(!first.ok && first.frames.empty() && first.error.line == 5,
+           "a damaged first frame is an error: " + first.error.text());
+}
+
 void testFilters()
 {
     // Durations: 4, 5, 14, 15, 5000 (default 30), last (default 30).
@@ -1753,6 +1782,7 @@ void runFrameDumpImportTests()
     testReaderTruncation();
     testReaderErrors();
     testDurations();
+    testDamagedDump();
     testFilters();
     testTransitionalFrames();
     testDuplicatesInDump();

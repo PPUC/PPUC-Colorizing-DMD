@@ -127,6 +127,10 @@ struct DumpImportResult {
     uint32_t colorCount = 4;
     DumpImportCounts counts;
     std::optional<std::size_t> truncatedFrameLine;
+    // Where the dump stops being one, after frames that could be read: a recording that was cut
+    // off can end in leftovers of other files. Only the frames before it were read; what follows
+    // may be of another recording, even where it looks like frames.
+    std::optional<DumpError> damage;
     // A luminance dump was read along: every frame kept has its luminance.
     bool hasLuminance = false;
     // The different brightnesses in the luminance of the frames kept, as they are stored
@@ -193,11 +197,14 @@ using DumpProgress = std::function<bool(uint64_t bytesRead)>;
 // shades cannot go into a project with 4. A dump with 4 into a project with 16 is taken as
 // it is: the shades 0 to 3 are valid there.
 //
+// A dump that cannot be read any further after some frames gives the frames before that place
+// and names it (DumpImportResult::damage). It fails if its first frame is damaged already.
+//
 // luminance, if given, is the luminance dump of the same recording (FrameDumpReader.h), of
 // frames of the same size. It is read along with the dump, and every frame that is kept gets
 // the luminance frame on display kLuminanceDelayMs after it: the last one with a timecode of
 // at most the frame's plus that delay, reduced to kLuminanceLevels unless the options say
-// otherwise.
+// otherwise. An error in it fails the import: the frames after it would get wrong pictures.
 //
 // The delay comes from how PinMAME makes the two pictures of the display's sub-frames (it
 // has one bit per pixel and makes shades by lighting a pixel in some sub-frames). The frame

@@ -5,6 +5,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- A damaged dump can be used: `New Project From Dump`, `Add Frames From Dump...` and the frame
+  tester take the frames before the damage and name its line, instead of refusing the whole dump.
+  That helps with recordings of a DMD that was switched off before the file was written.
 - `File -> Project Settings...` has `Ambient lighting from the HD picture`: the ambient lighting of
   the speaker lights takes the colors of a frame's HD picture instead of its SD picture. Frames
   without HD keep the SD colors, and the editor offers to update the frames already set.

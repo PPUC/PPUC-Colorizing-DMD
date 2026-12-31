@@ -966,6 +966,10 @@
         <translation>. Le dump se termine au milieu de la frame de la ligne %1 ; cette frame est ignorée</translation>
     </message>
     <message>
+        <source>. The dump is damaged from line %1 on (%2); only the frames before it are used</source>
+        <translation>. Le dump est endommagé à partir de la ligne %1 (%2) ; seules les frames qui précèdent sont utilisées</translation>
+    </message>
+    <message>
         <source>%1 read, %2 duplicates, %3 too short, %4 with too many colors</source>
         <translation>%1 lues, %2 doublons, %3 trop courtes, %4 avec trop de couleurs</translation>
     </message>
@@ -2511,6 +2515,10 @@ Utiliser Créer la frame %1.</translation>
     <message>
         <source> (the unfinished frame of line %1 is left out)</source>
         <translation> (la frame inachevée de la ligne %1 est ignorée)</translation>
+    </message>
+    <message>
+        <source> (the dump is damaged from line %1 on; only the frames before it are used)</source>
+        <translation> (le dump est endommagé à partir de la ligne %1 ; seules les frames qui précèdent sont utilisées)</translation>
     </message>
     <message>
         <source>Selected frames: %1</source>
