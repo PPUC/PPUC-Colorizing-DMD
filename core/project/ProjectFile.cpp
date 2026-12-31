@@ -697,6 +697,10 @@ JsonValue lightsJson(const document::SpeakerLightSettings& lights)
     JsonValue root = JsonValue::object();
     root.set("effects", std::move(effects));
     root.set("defaults", std::move(defaults));
+    // Only when set: the settings hash of a team project without it stays what it was.
+    if (lights.ambientFromHd) {
+        root.set("ambientFromHd", true);
+    }
     return root;
 }
 
@@ -1796,6 +1800,7 @@ void readLightsJson(const JsonValue& value, ProjectSnapshot& snapshot)
     for (std::size_t c = 0; c < defaults.size() && c < document::kLightChannels; ++c) {
         snapshot.speakerLights.defaults[c] = readAction(objectItem(defaults[c], "light default"));
     }
+    snapshot.speakerLights.ambientFromHd = lights.boolean("ambientFromHd", false);
 }
 
 document::RevisionMaps readRevisions(Cursor& cursor)

@@ -1156,6 +1156,9 @@ private:
     // Edit -> Update Ambient Lighting: every channel the ambient lighting set takes what the
     // frame's colors give now, one undo step (frames edited after it was set).
     void updateAmbientLighting();
+    // After the project settings changed which picture the ambient lighting takes its colors
+    // from: asks whether to update the frames it is out of date for, if any.
+    void offerAmbientLightingUpdate();
     QAction* m_updateAmbientLightingAction = nullptr;
     // The Speaker Lights section's marks follow edits of the frame shown, a moment later.
     QTimer m_frameLightMarksTimer;

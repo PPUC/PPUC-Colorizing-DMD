@@ -259,6 +259,14 @@ std::unique_ptr<SpeakerLightsCommand> updateAmbientLighting(
     return command;
 }
 
+render::Resolution ambientLightingPlane(const document::ProjectDocument& document,
+                                        std::size_t frameIndex)
+{
+    return document.speakerLights().ambientFromHd && document.showsOwnHdPicture(frameIndex)
+               ? render::Resolution::Hd
+               : document.geometry().nativePlane();
+}
+
 document::LightActions suggestedAmbientLighting(const document::Rgb565Frame& frame)
 {
     document::LightActions actions{};

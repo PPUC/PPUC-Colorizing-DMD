@@ -88,6 +88,11 @@ void setOffPixelColor(const QColor& color);
     // How long the background scene the frame starts has played: which of its frames shows
     // through the background mask (ProjectDocument::backgroundPicture()).
     uint32_t sceneElapsedMs = 0);
+// The picture the ambient lighting of the speaker lights takes the frame's colors from: the
+// whole frame on the plane edit::ambientLightingPlane() names.
+[[nodiscard]] document::Rgb565Frame ambientLightingPicture(
+    const document::ProjectDocument& document,
+    std::size_t frameIndex);
 // The frame's own picture on the plane for an external tool such as an upscaler: one image
 // pixel per DMD pixel, in the colors composeResolvedFrame() gives it without the sprites, and
 // transparent where the background (the assigned background's image or the background scene

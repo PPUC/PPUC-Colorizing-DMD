@@ -10,6 +10,7 @@
 #include <QPainter>
 
 #include "edit/ColorModel.h"
+#include "edit/SpeakerLightEdits.h"
 #include "render/ProjectGeometry.h"
 
 namespace colorizing::app {
@@ -939,6 +940,13 @@ document::Rgb565Frame composeResolvedFrame(const document::ProjectDocument& docu
 {
     return composeFrame(document, frameIndex, resolution, includeBackgroundLayer, notRotating,
                         includeSprites, sceneElapsedMs, nullptr);
+}
+
+document::Rgb565Frame ambientLightingPicture(const document::ProjectDocument& document,
+                                             std::size_t frameIndex)
+{
+    return composeResolvedFrame(document, frameIndex,
+                                edit::ambientLightingPlane(document, frameIndex), true);
 }
 
 QImage renderFrameContentImage(const document::ProjectDocument& document,

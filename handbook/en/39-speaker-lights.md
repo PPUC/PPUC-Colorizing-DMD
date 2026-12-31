@@ -47,6 +47,14 @@ the first lit column seen from that side. A black margin, such as the empty scor
 single player game on many Stern ROMs, is skipped, so the color comes from what is shown; a
 black frame turns both off. The colors can be changed afterwards like any other.
 
+The colors are those of the frame's SD picture. With `Ambient lighting from the HD picture` in
+`File -> Project Settings...` they come from its HD picture instead, everywhere the ambient
+lighting is used. A frame without HD, or with a background that has no HD image, keeps the colors
+of its SD picture, as libserum upscales that one there. The setting belongs to the project; when
+it changes frames that have ambient lighting already, the editor offers to update them. A project
+of 256x64 or 192x64 frames has one picture per frame and does not show the setting. The colors
+are stored in the frames, so a DMD that shows the 128x32 picture plays them too.
+
 Colors set this way are marked `automatic` beside the channel in the `Speaker Lights` section.
 When the frame's colors have changed since (the frame was painted after), the mark reads
 `automatic, out of date`; the frame list's filter `Ambient lighting out of date` lists those
@@ -103,5 +111,5 @@ the machine, up to the LEDs' own colors.
 ## In the files
 
 The effects, the defaults and the frames' settings are kept in the project file (with the
-effects' names) and go into the `.cROMc` and the `.cRZ` exported for earlier editors, where
-libserum reads them.
+effects' names), as is where the ambient lighting takes its colors. All but the latter go into
+the `.cROMc` and the `.cRZ` exported for earlier editors, where libserum reads them.

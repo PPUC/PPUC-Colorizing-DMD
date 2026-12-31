@@ -301,6 +301,24 @@ void testRomName()
     expect(team.partner.romName() == first, "undoing the merge brings the old name back");
 }
 
+// Where the ambient lighting takes its colors from reaches the partners with the settings.
+void testAmbientLightingSource()
+{
+    Team team = startTeam();
+    document::SpeakerLightSettings lights = team.owner.speakerLights();
+    lights.ambientFromHd = true;
+    team.owner.setSpeakerLights(lights);
+    const team::ChangePackage package = share(team.owner, team.ownerPath, "kraken", 2000, "l1");
+    expect(package.settingsChanged && team::planMerge(team.partner, package).takeSettings,
+           "the source of the ambient lighting is one of the settings");
+    const auto merge = team::mergeChangePackage(team.partner, package, {}, "enthusiast");
+    expect(team.partner.speakerLights().ambientFromHd, "the partner takes it");
+    save(team.partner, team.partnerPath, "enthusiast", 3000);
+    expect(team::changesSinceCommon(team.partner).empty(), "and has nothing of its own to share");
+    merge->revert(team.partner);
+    expect(!team.partner.speakerLights().ambientFromHd, "undoing the merge takes it back");
+}
+
 // Release terms a partner fixed hold here too, whatever this copy's settings say.
 void testFixedReleaseTerms()
 {
@@ -651,6 +669,7 @@ void runTeamTests()
     testConflicts();
     testAddDeleteSettingsAndUndo();
     testRomName();
+    testAmbientLightingSource();
     testFixedReleaseTerms();
     testRefusals();
     testClaims();

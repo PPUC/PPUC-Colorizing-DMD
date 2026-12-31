@@ -445,6 +445,9 @@ public:
     // project for libserum 2.9 with 128x32 frames and an HD plane, a frame with its HD frame
     // and, if it has a background, the background's HD image (HasHdStaticContent()).
     [[nodiscard]] bool originalOnlyDynamicSetsApply(std::size_t frameIndex) const;
+    // Whether libserum shows the frame's own HD picture beside the SD one, by the same rule,
+    // instead of upscaling the SD picture.
+    [[nodiscard]] bool showsOwnHdPicture(std::size_t frameIndex) const;
     // originalOnlyDynamicSets() where they apply, 0 elsewhere.
     [[nodiscard]] uint32_t effectiveOriginalOnlyDynamicSets(std::size_t frameIndex) const;
     void setFrameLights(std::size_t frameIndex, const LightActions& lights);

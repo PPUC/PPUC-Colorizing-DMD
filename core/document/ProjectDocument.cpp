@@ -1643,6 +1643,11 @@ void ProjectDocument::setOriginalOnlyDynamicSets(std::size_t frameIndex, uint32_
 
 bool ProjectDocument::originalOnlyDynamicSetsApply(std::size_t frameIndex) const
 {
+    return showsOwnHdPicture(frameIndex);
+}
+
+bool ProjectDocument::showsOwnHdPicture(std::size_t frameIndex) const
+{
     if (rendersHdPlaneOnly() ||
         editsOriginalPlaneOnly() || !hasHdFrame(frameIndex)) {
         return false;

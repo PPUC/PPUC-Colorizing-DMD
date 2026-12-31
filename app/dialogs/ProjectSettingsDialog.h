@@ -32,6 +32,7 @@ public:
     [[nodiscard]] uint8_t shadowOffset() const;
     [[nodiscard]] bool signCromc() const;
     [[nodiscard]] document::LightActions lightDefaults() const;
+    [[nodiscard]] bool ambientFromHd() const;
     [[nodiscard]] document::ProjectLicense license() const;
     [[nodiscard]] ProjectSettingsPanel* panel() const;
 

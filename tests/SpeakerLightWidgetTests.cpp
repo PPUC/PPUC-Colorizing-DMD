@@ -3,6 +3,7 @@
 // in Project Settings and the speakers of the frame tester.
 
 #include <QApplication>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QLineEdit>
 #include <QListWidget>
@@ -18,15 +19,18 @@
 #include <vector>
 
 #include "Appearance.h"
+#include "FrameImageUtils.h"
 #include "RuntimeFixtures.h"
 #include "SpeakerLightView.h"
 #include "dialogs/FrameTesterDialog.h"
 #include "dialogs/ProjectSettingsDialog.h"
 #include "document/ProjectDocument.h"
+#include "edit/SpeakerLightEdits.h"
 #include "panels/FrameLightsPanel.h"
 #include "panels/LightEffectPanel.h"
 #include "panels/LightEffectsPanel.h"
 #include "panels/ProjectSettingsPanel.h"
+#include "runtime/RuntimePreview.h"
 
 namespace {
 
@@ -263,6 +267,76 @@ void testProjectDefaults()
     dialog.panel()->lightDefault(1)->setColor(0x00ffff00u);
     expect(dialog.lightDefaults()[1] == LightAction{LightActionKind::Color, 0, 0x00ffff00u},
            "a default color for channel 2");
+
+    expect(!dialog.ambientFromHd() && !dialog.panel()->ambientFromHdCheckBox()->isHidden(),
+           "the ambient lighting is from SD unless chosen otherwise");
+    dialog.panel()->ambientFromHdCheckBox()->setChecked(true);
+    expect(dialog.ambientFromHd() && !document.speakerLights().ambientFromHd,
+           "a choice in the dialog changes nothing until the owner applies it");
+    document::ProjectDocument fromHd = makeDocument();
+    document::SpeakerLightSettings settings = fromHd.speakerLights();
+    settings.ambientFromHd = true;
+    fromHd.setSpeakerLights(settings);
+    expect(app::ProjectSettingsDialog(fromHd).ambientFromHd(), "the project's choice is shown");
+    const document::ProjectDocument single = document::ProjectDocument::fromSnapshot(
+        runtime_fixtures::makeProject(render::PlaneLayout::NativeExtra, 1));
+    expect(app::ProjectSettingsDialog(single).panel()->ambientFromHdCheckBox()->isHidden(),
+           "a project of one plane has nothing to choose");
+}
+
+// The ambient lighting's colors: from the HD picture when the project says so, the same on the
+// speakers beside the canvas and from libserum, also for a host that asks for 32 rows only.
+void testAmbientLightingFromHd()
+{
+    document::ProjectSnapshot snapshot =
+        runtime_fixtures::makeProject(render::PlaneLayout::Ordinary, 2);
+    for (document::ProjectFrameSnapshot& frame : snapshot.frames) {
+        frame.colorizedSd = document::makeRgb565Frame(render::Size{128, 32}, 0xf800);
+    }
+    snapshot.frames[1].colorizedHd = document::makeRgb565Frame(render::Size{256, 64}, 0x07e0);
+    document::ProjectDocument document =
+        document::ProjectDocument::fromSnapshot(std::move(snapshot));
+    const auto pictureOf = [&document](std::size_t frame) {
+        return app::ambientLightingPicture(document, frame);
+    };
+    const auto add = edit::addAmbientLightingToFramesWithoutLights(document, pictureOf);
+    expect(add && document.frameLights(0)[0].color == 0x00ff0000u &&
+               document.frameLights(1)[0].color == 0x00ff0000u,
+           "red, the SD pictures' color, without the setting");
+
+    document::SpeakerLightSettings settings = document.speakerLights();
+    settings.ambientFromHd = true;
+    (void)edit::setSpeakerLights(document, settings);
+    const auto update = edit::updateAmbientLighting(document, pictureOf);
+    expect(update && update->target().frameIndices == std::vector<std::size_t>{1} &&
+               document.frameLights(0)[0].color == 0x00ff0000u &&
+               document.frameLights(1)[0].color == 0x0000ff00u &&
+               document.frameLights(1)[1].color == 0x0000ff00u,
+           "the frame with HD takes its green, the one without stays red");
+
+    QWidget parent;
+    app::SpeakerLightPair speakers(&parent);
+    app::SpeakerLightPreviewOptions options;
+    options.visible = true;
+    speakers.setOptions(options);
+    speakers.showFrame(&document, 1);
+    speakers.advance(50);
+    expect(allLeds(speakers.left()->colors(), 0x0000ff00u), "the speakers show the green");
+    runtime::RuntimePreview& preview = runtime::RuntimePreview::instance();
+    for (const runtime::PlaneRequest request :
+         {runtime::PlaneRequest::Rows32, runtime::PlaneRequest::Both}) {
+        std::string error;
+        expect(preview.openProject(document, request, &error), "the project loads: " + error);
+        const runtime::RuntimeFrame first = preview.colorize(document.originalFrame(0));
+        const runtime::RuntimeFrame second = preview.colorize(document.originalFrame(1));
+        expect(first.lights[0] && first.lights[0]->colors[0] == 0x00ff0000u &&
+                   second.lights[0] && second.lights[0]->colors[0] == 0x0000ff00u,
+               "libserum plays the same colors, whatever planes the host asks for: also at 32 "
+               "rows, where both frames have the same picture");
+        const runtime::RuntimeFrame again = preview.colorize(document.originalFrame(1));
+        expect(!again.lights[0] && !again.lights[1], "the frame shown again starts nothing");
+        preview.close();
+    }
 }
 
 void testFrameTester()
@@ -330,5 +404,6 @@ void runSpeakerLightWidgetTests()
     testFrameSection();
     testSpeakersBesideTheCanvas();
     testProjectDefaults();
+    testAmbientLightingFromHd();
     testFrameTester();
 }

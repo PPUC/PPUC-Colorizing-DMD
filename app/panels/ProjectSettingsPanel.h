@@ -56,6 +56,10 @@ public:
     {
         return m_lightDefaults[channel];
     }
+    // Whether the ambient lighting takes the HD pictures' colors, as chosen
+    // (SpeakerLightSettings::ambientFromHd).
+    [[nodiscard]] bool ambientFromHd() const;
+    [[nodiscard]] QCheckBox* ambientFromHdCheckBox() const { return m_ambientFromHdCheckBox; }
     // Whether the exported cROMc is signed (ColorizationSettings::signCromc).
     [[nodiscard]] bool signCromc() const;
     [[nodiscard]] QCheckBox* signCromcCheckBox() const { return m_signCheckBox; }
@@ -84,6 +88,7 @@ private:
     QLabel* m_romNameProblemLabel = nullptr;
     QComboBox* m_scalingComboBox = nullptr;
     std::array<LightActionEditor*, document::kLightChannels> m_lightDefaults{};
+    QCheckBox* m_ambientFromHdCheckBox = nullptr;
     QComboBox* m_shadowComboBox = nullptr;
     QCheckBox* m_signCheckBox = nullptr;
     // The license and the signature are fixed (ProjectLicense::fixed).

@@ -85,6 +85,10 @@ using LightActions = std::array<LightAction, kLightChannels>;
 struct SpeakerLightSettings {
     std::vector<LightEffect> effects;
     LightActions defaults{};
+    // The ambient lighting takes the colors of a frame's HD picture where libserum shows one
+    // (edit::ambientLightingPlane()), those of the SD picture otherwise. The colors it sets are
+    // stored in the frames, so that libserum needs nothing of this. Editor only.
+    bool ambientFromHd = false;
 
     [[nodiscard]] const LightEffect* effect(uint16_t id) const
     {
@@ -106,6 +110,7 @@ struct SpeakerLightSettings {
         }
         return id;
     }
+    // Whether the lights do nothing; where the ambient lighting takes its colors does not count.
     [[nodiscard]] bool empty() const { return effects.empty() && changesNothing(defaults); }
 
     friend bool operator==(const SpeakerLightSettings&, const SpeakerLightSettings&) = default;

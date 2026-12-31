@@ -55,6 +55,11 @@ document::LightActions ProjectSettingsDialog::lightDefaults() const
     return m_panel->lightDefaults();
 }
 
+bool ProjectSettingsDialog::ambientFromHd() const
+{
+    return m_panel->ambientFromHd();
+}
+
 document::ProjectLicense ProjectSettingsDialog::license() const
 {
     return m_panel->license();

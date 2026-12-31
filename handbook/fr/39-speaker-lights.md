@@ -52,6 +52,15 @@ allumée vue de ce côté. Une marge noire, comme le bloc de score vide d'une pa
 de nombreuses ROM Stern, est ignorée, de sorte que la couleur vient de ce qui est affiché ; une
 frame noire éteint les deux. Les couleurs peuvent être modifiées ensuite comme toutes les autres.
 
+Les couleurs sont celles de l'image SD de la frame. Avec `Éclairage d'ambiance d'après l'image HD`
+dans `Fichier -> Paramètres du projet...`, elles viennent de son image HD, partout où l'éclairage
+d'ambiance est utilisé. Une frame sans HD, ou avec un arrière-plan sans image HD, garde les
+couleurs de son image SD, car c'est celle que libserum agrandit alors. Le réglage appartient au
+projet ; s'il concerne des frames qui ont déjà un éclairage d'ambiance, l'éditeur propose de les
+mettre à jour. Un projet de frames 256x64 ou 192x64 n'a qu'une image par frame et ne montre pas
+ce réglage. Les couleurs sont enregistrées dans les frames : un DMD qui affiche l'image 128x32 les
+joue donc aussi.
+
 Les couleurs réglées de cette façon sont marquées `automatique` à côté du canal dans la section
 `Lumières de haut-parleur`. Si les couleurs de la frame ont changé depuis (la frame a été peinte
 après), la marque indique `automatique, obsolète` ; le filtre `Éclairage d'ambiance obsolète` de
@@ -116,5 +125,6 @@ aspect que sur la machine, aux couleurs propres des LED près.
 ## Dans les fichiers
 
 Les effets, les valeurs par défaut et les réglages des frames sont conservés dans le fichier de
-projet (avec les noms des effets) et vont dans le `.cROMc` et le `.cRZ` exporté pour les éditeurs
-antérieurs, où libserum les lit.
+projet (avec les noms des effets), de même que l'origine des couleurs de l'éclairage d'ambiance.
+Tout sauf cette dernière va dans le `.cROMc` et le `.cRZ` exporté pour les éditeurs antérieurs, où
+libserum les lit.

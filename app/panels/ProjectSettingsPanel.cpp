@@ -11,6 +11,7 @@
 
 #include <algorithm>
 
+#include "PlaneLabels.h"
 #include "document/ProjectDocument.h"
 #include "import/FrameDumpImport.h"
 #include "panels/FrameLightsPanel.h"
@@ -112,6 +113,12 @@ ProjectSettingsPanel::ProjectSettingsPanel(QWidget* parent)
                 .arg(channel + 1));
         layout->addRow(tr("Speaker light %1").arg(channel + 1), m_lightDefaults[channel]);
     }
+    m_ambientFromHdCheckBox = new QCheckBox(tr("Ambient lighting from the HD picture"), this);
+    m_ambientFromHdCheckBox->setToolTip(
+        tr("The ambient lighting takes the colors of a frame's HD picture instead of its SD "
+           "picture. A frame without HD, or with a background without HD, keeps those of the "
+           "SD picture."));
+    layout->addRow(QString(), m_ambientFromHdCheckBox);
     layout->addRow(tr("License"), m_licenseComboBox);
     layout->addRow(QString(), m_commercialCheckBox);
     layout->addRow(QString(), m_ppucCommercialCheckBox);
@@ -166,6 +173,10 @@ void ProjectSettingsPanel::setProject(const document::ProjectDocument* document)
                                                      : document::LightAction{});
         m_lightDefaults[channel]->setEnabled(document != nullptr);
     }
+    m_ambientFromHdCheckBox->setChecked(document && document->speakerLights().ambientFromHd);
+    // A project of one plane has no other picture to choose.
+    m_ambientFromHdCheckBox->setVisible(hasHdAsExtraResolution(document));
+    m_ambientFromHdCheckBox->setEnabled(document != nullptr);
     const document::ProjectLicense license =
         document ? document->license() : document::ProjectLicense{};
     m_filling = true;
@@ -257,6 +268,11 @@ document::LightActions ProjectSettingsPanel::lightDefaults() const
         defaults[channel] = m_lightDefaults[channel]->action();
     }
     return defaults;
+}
+
+bool ProjectSettingsPanel::ambientFromHd() const
+{
+    return m_ambientFromHdCheckBox->isChecked();
 }
 
 bool ProjectSettingsPanel::signCromc() const

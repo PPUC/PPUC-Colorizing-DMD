@@ -595,6 +595,7 @@ std::unique_ptr<TeamMergeCommand> mergeChangePackage(ProjectDocument& document,
         try {
             document::SpeakerLightSettings lights = after.speakerLights();
             lights.defaults = theirs.speakerLights.defaults;
+            lights.ambientFromHd = theirs.speakerLights.ambientFromHd;
             mapLights(lights.defaults);
             after.setSpeakerLights(std::move(lights));
         } catch (const std::invalid_argument&) {

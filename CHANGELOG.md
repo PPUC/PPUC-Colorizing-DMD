@@ -5,6 +5,9 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- `File -> Project Settings...` has `Ambient lighting from the HD picture`: the ambient lighting of
+  the speaker lights takes the colors of a frame's HD picture instead of its SD picture. Frames
+  without HD keep the SD colors, and the editor offers to update the frames already set.
 - Frame tester: the speakers follow a frame whose picture is the same as that of the frame before
   but which sets other speaker lights, as the DMD does; they kept the lights of the frame before.
 - `Plugins -> Plugin Store...` lists plugins of other authors and installs or updates them with one

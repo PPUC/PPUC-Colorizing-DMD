@@ -110,6 +110,13 @@ std::size_t addAmbientLightingForExport(
     const document::LightActions& actions,
     const document::LightActions& suggested);
 
+// The plane whose picture gives the frame its ambient lighting: the ROM frame's, or, when the
+// project asks for it (SpeakerLightSettings::ambientFromHd), the 256x64 plane where libserum
+// shows the frame's own HD picture (ProjectDocument::showsOwnHdPicture()). Elsewhere libserum
+// upscales the SD picture, whose colors are used then.
+[[nodiscard]] render::Resolution ambientLightingPlane(const document::ProjectDocument& document,
+                                                      std::size_t frameIndex);
+
 // The ambient lighting suggestion for a colorized frame: channel 1 (left) the color of the
 // frame's left content, channel 2 (right) of its right content, each the average of the lit
 // pixels in a quarter of the frame's width from the first column with a lit pixel seen from

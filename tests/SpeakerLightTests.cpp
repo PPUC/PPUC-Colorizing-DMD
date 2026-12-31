@@ -16,6 +16,7 @@
 #include "edit/SpeakerLightEdits.h"
 #include "legacy/LegacyProjectFileReader.h"
 #include "legacy/LegacyProjectSerializer.h"
+#include "project/ProjectFile.h"
 #include "platform/Utf8Path.h"
 #include "runtime/RuntimePreview.h"
 #include "runtime/SpeakerLightPlayer.h"
@@ -397,6 +398,79 @@ void testUpdateAmbientLighting()
            "what an update would set, for the marks in the Speaker Lights section");
 }
 
+// The ambient lighting from the HD pictures: only where libserum shows a frame's own HD picture,
+// a setting with undo that is kept in the project file.
+void testAmbientLightingFromHd()
+{
+    const render::Size hd{256, 64};
+    document::ProjectSnapshot snapshot =
+        runtime_fixtures::makeProject(render::PlaneLayout::Ordinary, 4);
+    // Frame 0 without HD, 1 with it, 2 and 3 with it and a background, whose HD image 3 lacks.
+    for (std::size_t frame = 1; frame < 4; ++frame) {
+        snapshot.frames[frame].colorizedHd = document::makeRgb565Frame(hd, 0x07e0);
+    }
+    (void)runtime_fixtures::addBackground(snapshot);
+    (void)runtime_fixtures::addBackground(snapshot);
+    snapshot.backgrounds[1].colorizedHd.reset();
+    for (std::size_t frame : {std::size_t{2}, std::size_t{3}}) {
+        document::FrameBackgroundData data;
+        data.backgroundId = static_cast<uint16_t>(frame - 2);
+        data.maskSd = document::makeIndexedFrame(render::Size{128, 32}, 0);
+        data.maskHd = document::makeIndexedFrame(hd, 0);
+        snapshot.frames[frame].backgroundData = data;
+    }
+    document::ProjectDocument document = document::ProjectDocument::fromSnapshot(snapshot);
+    const auto planes = [&document]() {
+        std::vector<render::Resolution> result;
+        for (std::size_t frame = 0; frame < document.frameCount(); ++frame) {
+            result.push_back(edit::ambientLightingPlane(document, frame));
+        }
+        return result;
+    };
+    using enum render::Resolution;
+    expect(planes() == std::vector{Sd, Sd, Sd, Sd}, "the SD pictures without the setting");
+
+    const std::string before = project::settingsContent(document.toSnapshot());
+    expect(before.find("ambientFromHd") == std::string::npos,
+           "a project without the setting keeps its settings hash");
+    SpeakerLightSettings settings = document.speakerLights();
+    settings.ambientFromHd = true;
+    const auto command = edit::setSpeakerLights(document, settings);
+    expect(command && planes() == std::vector{Sd, Hd, Hd, Sd},
+           "with it HD, and SD without an HD frame or an HD background");
+    expect(edit::usesNoSpeakerLights(document),
+           "the setting alone is no speaker light: the export adds the ambient lighting");
+    expect(project::settingsContent(document.toSnapshot()) != before,
+           "a change of the settings for the team");
+
+    const std::filesystem::path path =
+        std::filesystem::temp_directory_path() /
+        ("colorizing_ambient_hd_" +
+         std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".cdmd");
+    const std::string file = platform::utf8FromPath(path);
+    for (const bool fromHd : {true, false}) {
+        expect(project::saveProjectFile(file, document.toSnapshot(), {"test"}).ok, "saves");
+        const legacy::LegacyLoadResult loaded = project::loadProjectFile(file);
+        expect(loaded.ok && loaded.snapshot.speakerLights.ambientFromHd == fromHd,
+               "the project file keeps the setting");
+        if (fromHd) {
+            command->revert(document);
+            expect(planes() == std::vector{Sd, Sd, Sd, Sd}, "undo goes back to SD");
+        }
+    }
+    std::filesystem::remove(path);
+
+    // A project of 256x64 or 192x64 frames has one plane, whatever the setting says.
+    for (const render::PlaneLayout layout :
+         {render::PlaneLayout::NativeExtra, render::PlaneLayout::NativeOriginal}) {
+        document::ProjectDocument single = document::ProjectDocument::fromSnapshot(
+            runtime_fixtures::makeProject(layout, 1));
+        (void)edit::setSpeakerLights(single, settings);
+        expect(edit::ambientLightingPlane(single, 0) == single.geometry().nativePlane(),
+               "the ROM frame's plane in a project of one plane");
+    }
+}
+
 std::vector<uint8_t> readFile(const std::filesystem::path& path)
 {
     std::ifstream in(path, std::ios::binary);
@@ -501,6 +575,7 @@ void runSpeakerLightTests()
     testAmbientLightingForExport();
     testFramesMissingAmbientLighting();
     testUpdateAmbientLighting();
+    testAmbientLightingFromHd();
     testPlayer();
     testFiles();
     testLibserumPlaysThem();

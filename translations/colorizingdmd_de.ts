@@ -5663,6 +5663,10 @@ Use Create %1 Frame.</source>
         <translation>Auf GitHub speichern</translation>
     </message>
     <message>
+        <source>Changed the speaker light settings</source>
+        <translation>Einstellungen der Lautsprecherlichter geändert</translation>
+    </message>
+    <message>
         <source>The repository could not be created: %1</source>
         <translation>Das Repository konnte nicht angelegt werden: %1</translation>
     </message>
@@ -7485,6 +7489,13 @@ Use Create %1 Frame.</source>
         <source>Report...</source>
         <translation>Melden...</translation>
     </message>
+    <message numerus="yes">
+        <source>The ambient lighting of %n frame(s) is out of date now. Update it to the colors of the picture chosen? Edit -&gt; Update Ambient Lighting does it later.</source>
+        <translation>
+            <numerusform>Die Umgebungsbeleuchtung von %n Frame ist jetzt veraltet. Auf die Farben des gewählten Bildes aktualisieren? Bearbeiten -&gt; Umgebungsbeleuchtung aktualisieren macht es später.</numerusform>
+            <numerusform>Die Umgebungsbeleuchtung von %n Frames ist jetzt veraltet. Auf die Farben des gewählten Bildes aktualisieren? Bearbeiten -&gt; Umgebungsbeleuchtung aktualisieren macht es später.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>The ambient lighting is up to date</source>
         <translation>Die Umgebungsbeleuchtung ist aktuell</translation>
@@ -7506,7 +7517,7 @@ Use Create %1 Frame.</source>
     </message>
     <message>
         <source>Changed the speaker lights&apos; defaults</source>
-        <translation>Voreinstellungen der Lautsprecherlichter geändert</translation>
+        <translation type="vanished">Voreinstellungen der Lautsprecherlichter geändert</translation>
     </message>
     <message>
         <source>Add Scene</source>
@@ -8892,6 +8903,14 @@ Malen Sie sein Bild nur in den schlichten Originalfarben (den %3 Farben eines un
     <message>
         <source>Speaker light %1</source>
         <translation>Lautsprecherlicht %1</translation>
+    </message>
+    <message>
+        <source>Ambient lighting from the HD picture</source>
+        <translation>Umgebungsbeleuchtung aus dem HD-Bild</translation>
+    </message>
+    <message>
+        <source>The ambient lighting takes the colors of a frame&apos;s HD picture instead of its SD picture. A frame without HD, or with a background without HD, keeps those of the SD picture.</source>
+        <translation>Die Umgebungsbeleuchtung nimmt die Farben des HD-Bildes eines Frames statt die seines SD-Bildes. Ein Frame ohne HD oder mit einem Hintergrund ohne HD behält die des SD-Bildes.</translation>
     </message>
     <message>
         <source>License</source>

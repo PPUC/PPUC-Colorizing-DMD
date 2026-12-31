@@ -4537,11 +4537,10 @@ void MainWindow::exportCromc(bool modifiedForTesting)
         // A project without any speaker lights plays the ambient lighting on the machine, as
         // Edit -> Ambient Lighting For Frames Without Speaker Lights would set it; the project
         // keeps no lights.
-        const render::Resolution plane = m_document->geometry().nativePlane();
         QApplication::setOverrideCursor(Qt::WaitCursor);
         ambientFrames = edit::addAmbientLightingForExport(
-            snapshot, *m_document, [this, plane](std::size_t frameIndex) {
-                return composeResolvedFrame(*m_document, frameIndex, plane, true);
+            snapshot, *m_document, [this](std::size_t frameIndex) {
+                return ambientLightingPicture(*m_document, frameIndex);
             });
         QApplication::restoreOverrideCursor();
         legacy::LegacyIoProgress progress;
@@ -4856,11 +4855,10 @@ bool MainWindow::remindOfMissingAmbientLighting()
     if (reminder.clickedButton() != add) {
         return false;
     }
-    const render::Resolution plane = m_document->geometry().nativePlane();
     QApplication::setOverrideCursor(Qt::WaitCursor);
     auto command = edit::addAmbientLightingToFramesWithoutLights(
-        *m_document, [this, plane](std::size_t frameIndex) {
-            return composeResolvedFrame(*m_document, frameIndex, plane, true);
+        *m_document, [this](std::size_t frameIndex) {
+            return ambientLightingPicture(*m_document, frameIndex);
         });
     QApplication::restoreOverrideCursor();
     const int frames = command ? static_cast<int>(command->target().frameIndices.size()) : 0;
@@ -7310,8 +7308,8 @@ bool MainWindow::ambientLightingOutOfDate(std::size_t frameIndex) const
     if (!edit::hasAutomaticLights(lights)) {
         return false;
     }
-    const document::LightActions suggested = edit::suggestedAmbientLighting(composeResolvedFrame(
-        *m_document, frameIndex, m_document->geometry().nativePlane(), true));
+    const document::LightActions suggested = edit::suggestedAmbientLighting(
+        ambientLightingPicture(*m_document, frameIndex));
     return edit::updatedAmbientLighting(lights, suggested) != lights;
 }
 
@@ -13560,8 +13558,8 @@ void MainWindow::updateFrameLightControls()
         std::optional<document::LightActions> suggested;
         if (document && frame && *frame < document->frameCount() &&
             edit::hasAutomaticLights(document->frameLights(*frame))) {
-            suggested = edit::suggestedAmbientLighting(composeResolvedFrame(
-                *document, *frame, document->geometry().nativePlane(), true));
+            suggested = edit::suggestedAmbientLighting(
+                ambientLightingPicture(*document, *frame));
         }
         m_frameLightsPanel->setFrame(document, frame, suggested);
     }
@@ -13750,11 +13748,10 @@ void MainWindow::suggestSelectedFramesLights()
     if (!m_document) {
         return;
     }
-    const render::Resolution plane = m_document->geometry().nativePlane();
     std::vector<std::size_t> changed;
     for (std::size_t frameIndex : selectedFrameIndices()) {
         const document::LightActions suggested = edit::suggestedAmbientLighting(
-            composeResolvedFrame(*m_document, frameIndex, plane, true));
+            ambientLightingPicture(*m_document, frameIndex));
         document::LightActions lights = m_document->frameLights(frameIndex);
         lights[0] = suggested[0];
         lights[1] = suggested[1];
@@ -13799,15 +13796,37 @@ void MainWindow::addAmbientLightingToFramesWithoutLights()
     if (confirm.exec() != QMessageBox::Yes) {
         return;
     }
-    const render::Resolution plane = m_document->geometry().nativePlane();
     QApplication::setOverrideCursor(Qt::WaitCursor);
     auto command = edit::addAmbientLightingToFramesWithoutLights(
-        *m_document, [this, plane](std::size_t frameIndex) {
-            return composeResolvedFrame(*m_document, frameIndex, plane, true);
+        *m_document, [this](std::size_t frameIndex) {
+            return ambientLightingPicture(*m_document, frameIndex);
         });
     QApplication::restoreOverrideCursor();
     recordSpeakerLightsEdit(std::move(command),
                             tr("Ambient lighting for %n frame(s)", "", static_cast<int>(frames)));
+}
+
+void MainWindow::offerAmbientLightingUpdate()
+{
+    std::size_t frames = 0;
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    for (std::size_t frameIndex = 0; frameIndex < m_document->frameCount(); ++frameIndex) {
+        frames += ambientLightingOutOfDate(frameIndex) ? 1 : 0;
+    }
+    QApplication::restoreOverrideCursor();
+    if (frames == 0) {
+        return;
+    }
+    QMessageBox question(
+        QMessageBox::Question, tr("Ambient Lighting"),
+        tr("The ambient lighting of %n frame(s) is out of date now. Update it to the colors of "
+           "the picture chosen? Edit -> Update Ambient Lighting does it later.",
+           "", static_cast<int>(frames)),
+        QMessageBox::Yes | QMessageBox::No, this);
+    question.setDefaultButton(QMessageBox::Yes);
+    if (question.exec() == QMessageBox::Yes) {
+        updateAmbientLighting();
+    }
 }
 
 void MainWindow::updateAmbientLighting()
@@ -13815,10 +13834,9 @@ void MainWindow::updateAmbientLighting()
     if (!m_document) {
         return;
     }
-    const render::Resolution plane = m_document->geometry().nativePlane();
     QApplication::setOverrideCursor(Qt::WaitCursor);
-    auto command = edit::updateAmbientLighting(*m_document, [this, plane](std::size_t frameIndex) {
-        return composeResolvedFrame(*m_document, frameIndex, plane, true);
+    auto command = edit::updateAmbientLighting(*m_document, [this](std::size_t frameIndex) {
+        return ambientLightingPicture(*m_document, frameIndex);
     });
     QApplication::restoreOverrideCursor();
     if (!command) {
@@ -13938,14 +13956,20 @@ void MainWindow::openProjectSettings()
             edit::setColorizationSettings(*m_document, std::move(settings)));
         document::SpeakerLightSettings lights = m_document->speakerLights();
         lights.defaults = dialog.lightDefaults();
-        recordSpeakerLightsEdit(edit::setSpeakerLights(*m_document, std::move(lights)),
-                                tr("Changed the speaker lights' defaults"));
+        const bool ambientSourceChanged = lights.ambientFromHd != dialog.ambientFromHd();
+        lights.ambientFromHd = dialog.ambientFromHd();
+        const bool lightsChanged =
+            recordSpeakerLightsEdit(edit::setSpeakerLights(*m_document, std::move(lights)),
+                                    tr("Changed the speaker light settings"));
         if (auto command = edit::setLicense(*m_document, dialog.license())) {
             m_droppedStructureSteps =
                 pushToHistory(edit::structureHistoryKey(), std::move(command));
             updateUndoRedoActions();
             updateProjectHeaderStatus();
             showStructureEditStatus(tr("Changed the license"), 3000);
+        }
+        if (lightsChanged && ambientSourceChanged) {
+            offerAmbientLightingUpdate();
         }
     } catch (const std::exception& ex) {
         QMessageBox::warning(this, tr("Project Settings"), QString::fromUtf8(ex.what()));

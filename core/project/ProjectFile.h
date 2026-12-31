@@ -47,7 +47,9 @@ namespace colorizing::project {
 //                    one component each, see below.
 //   palettes.json    the 256 palettes (name, 64 RGB565 colors as hex digits, change
 //                    information), when the project has them.
-//   lights.json      the speaker lights' effects and defaults.
+//   lights.json      the speaker lights' effects and defaults, and ambientFromHd: true when the
+//                    ambient lighting takes its colors from the HD pictures (left out
+//                    otherwise; a reader without it skips it).
 //   team/state.json, team/common.bin
 //                    a team project's TeamState (document/TeamState.h): JSON for the
 //                    repository, members, this copy's member and computer (member,

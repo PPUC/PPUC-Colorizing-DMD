@@ -5663,6 +5663,10 @@ Utiliser Créer la frame %1.</translation>
         <translation>Enregistrer sur GitHub</translation>
     </message>
     <message>
+        <source>Changed the speaker light settings</source>
+        <translation>Réglages des lumières de haut-parleur modifiés</translation>
+    </message>
+    <message>
         <source>The repository could not be created: %1</source>
         <translation>Le dépôt n&apos;a pas pu être créé : %1</translation>
     </message>
@@ -7485,6 +7489,13 @@ Utiliser Créer la frame %1.</translation>
         <source>Report...</source>
         <translation>Signaler...</translation>
     </message>
+    <message numerus="yes">
+        <source>The ambient lighting of %n frame(s) is out of date now. Update it to the colors of the picture chosen? Edit -&gt; Update Ambient Lighting does it later.</source>
+        <translation>
+            <numerusform>L&apos;éclairage d&apos;ambiance de %n frame est maintenant obsolète. Le mettre à jour avec les couleurs de l&apos;image choisie ? Édition -&gt; Mettre à jour l&apos;éclairage d&apos;ambiance le fait plus tard.</numerusform>
+            <numerusform>L&apos;éclairage d&apos;ambiance de %n frames est maintenant obsolète. Le mettre à jour avec les couleurs de l&apos;image choisie ? Édition -&gt; Mettre à jour l&apos;éclairage d&apos;ambiance le fait plus tard.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>The ambient lighting is up to date</source>
         <translation>L&apos;éclairage d&apos;ambiance est à jour</translation>
@@ -7506,7 +7517,7 @@ Utiliser Créer la frame %1.</translation>
     </message>
     <message>
         <source>Changed the speaker lights&apos; defaults</source>
-        <translation>Réglages par défaut des lumières de haut-parleur modifiés</translation>
+        <translation type="vanished">Réglages par défaut des lumières de haut-parleur modifiés</translation>
     </message>
     <message>
         <source>Add Scene</source>
@@ -8892,6 +8903,14 @@ Peignez son image uniquement dans les couleurs originales simples (les %3 couleu
     <message>
         <source>Speaker light %1</source>
         <translation>Lumière de haut-parleur %1</translation>
+    </message>
+    <message>
+        <source>Ambient lighting from the HD picture</source>
+        <translation>Éclairage d&apos;ambiance d&apos;après l&apos;image HD</translation>
+    </message>
+    <message>
+        <source>The ambient lighting takes the colors of a frame&apos;s HD picture instead of its SD picture. A frame without HD, or with a background without HD, keeps those of the SD picture.</source>
+        <translation>L&apos;éclairage d&apos;ambiance prend les couleurs de l&apos;image HD d&apos;une frame au lieu de celles de son image SD. Une frame sans HD, ou avec un arrière-plan sans HD, garde celles de l&apos;image SD.</translation>
     </message>
     <message>
         <source>License</source>
