@@ -464,6 +464,33 @@ void testLibserumPlaysThem()
     preview.close();
 }
 
+// Two frames with the same picture and other lights: libserum reports the second as the frame
+// on display already and starts its lights all the same.
+void testLightsOfAFrameWithTheSamePicture()
+{
+    document::ProjectSnapshot snapshot =
+        runtime_fixtures::makeProject(render::PlaneLayout::Ordinary, 2);
+    for (document::ProjectFrameSnapshot& frame : snapshot.frames) {
+        frame.colorizedSd = document::makeRgb565Frame(render::Size{128, 32}, 0xf800);
+    }
+    snapshot.frames[0].lights[0] = colorAction(0x00ff0000u);
+    snapshot.frames[1].lights[0] = colorAction(0x0000ff00u);
+    const document::ProjectDocument document =
+        document::ProjectDocument::fromSnapshot(std::move(snapshot));
+    runtime::RuntimePreview& preview = runtime::RuntimePreview::instance();
+    std::string error;
+    expect(preview.openProject(document, runtime::PlaneRequest::Rows32, &error),
+           "the project loads: " + error);
+    runtime::RuntimeFrame frame = preview.colorize(document.originalFrame(0));
+    expect(frame.lights[0] && frame.lights[0]->colors[0] == 0x00ff0000u, "frame 0 is red");
+    frame = preview.colorize(document.originalFrame(1));
+    expect(frame.unchanged && frame.lights[0] && frame.lights[0]->colors[0] == 0x0000ff00u,
+           "frame 1 has the same picture and turns the light green");
+    frame = preview.colorize(document.originalFrame(1));
+    expect(frame.unchanged && !frame.lights[0], "shown again, it starts nothing");
+    preview.close();
+}
+
 }  // namespace
 
 void runSpeakerLightTests()
@@ -477,4 +504,5 @@ void runSpeakerLightTests()
     testPlayer();
     testFiles();
     testLibserumPlaysThem();
+    testLightsOfAFrameWithTheSamePicture();
 }

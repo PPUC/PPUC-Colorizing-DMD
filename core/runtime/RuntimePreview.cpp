@@ -620,7 +620,9 @@ RuntimeFrame RuntimePreview::Impl::colorize(const document::IndexedFrame& origin
         frame = shown;
         frame.unchanged = true;
         frame.skipped = false;
-        // What the frame on display emitted was reported with it.
+        // What the frame on display emitted was reported with it; another frame with the same
+        // picture starts lights and events of its own.
+        frame.lights = lights;
         frame.dofEvents = std::move(dofEvents);
         if (sequence) {
             frame.identified = identified.has_value();

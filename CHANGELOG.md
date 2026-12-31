@@ -5,6 +5,8 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- Frame tester: the speakers follow a frame whose picture is the same as that of the frame before
+  but which sets other speaker lights, as the DMD does; they kept the lights of the frame before.
 - `Plugins -> Plugin Store...` lists plugins of other authors and installs or updates them with one
   click, without a restart. A review group approves every release, and the store builds it from its
   source for all platforms.
