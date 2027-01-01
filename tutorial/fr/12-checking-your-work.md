@@ -28,6 +28,8 @@ une scène qui se joue, un déclencheur qu'il a signalé.
 - `Suivante non identifiée` avance jusqu'à ce qu'une frame ne soit pas identifiée. C'est la frame
   qui manque à votre projet : une image que vous avez supprimée, un masque qui cache trop peu, un
   score hors de sa zone.
+- `Vérifier le dump` liste les frames qui ne suivent pas la ROM ou ne sont pas identifiées. `Taguer
+  la sélection` les met sur une liste à revoir : un tag par lequel vous pouvez filtrer la bande.
 - `Chercher la frame` cherche une frame du projet dans le dump.
 - `Montrer dans l'éditeur` va à la frame du projet qui a été identifiée, pour la corriger.
 

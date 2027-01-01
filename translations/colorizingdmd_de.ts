@@ -2377,6 +2377,10 @@ Use Create %1 Frame.</source>
         <translation>Der an libserum übergebene ROM-Frame</translation>
     </message>
     <message>
+        <source>What the machine showed at this time: the colored dump of the recording</source>
+        <translation>Was die Maschine zu dieser Zeit zeigte: der farbige Dump der Aufnahme</translation>
+    </message>
+    <message>
         <source>Position among the tested frames</source>
         <translation>Position unter den getesteten Frames</translation>
     </message>
@@ -2501,6 +2505,62 @@ Use Create %1 Frame.</source>
         <translation>Tester schließen und den von libserum erkannten Frame oder den getesteten Projekt-Frame zeigen; während eine Szene läuft, den Frame, der sie gestartet hat</translation>
     </message>
     <message>
+        <source>Check Dump</source>
+        <translation>Dump prüfen</translation>
+    </message>
+    <message>
+        <source>Look through all frames of the dump for colorization errors and list them</source>
+        <translation>Alle Frames des Dumps auf Fehler der Colorierung durchsehen und sie auflisten</translation>
+    </message>
+    <message>
+        <source>Show hints</source>
+        <translation>Hinweise zeigen</translation>
+    </message>
+    <message>
+        <source>Also list what may be as you want it: frames the machine showed otherwise than the project does now, and frames without HD</source>
+        <translation>Auch auflisten, was so gewollt sein kann: Frames, die die Maschine anders zeigte als das Projekt jetzt, und Frames ohne HD</translation>
+    </message>
+    <message>
+        <source>Frame</source>
+        <translation>Frame</translation>
+    </message>
+    <message>
+        <source>What</source>
+        <translation>Was</translation>
+    </message>
+    <message>
+        <source>Times</source>
+        <translation>Anzahl</translation>
+    </message>
+    <message>
+        <source>Tags</source>
+        <translation>Tags</translation>
+    </message>
+    <message>
+        <source>The tag to give; the frame filter of the frame list then lists its frames</source>
+        <translation>Das Tag, das vergeben wird; der Frame-Filter der Frameliste listet danach seine Frames</translation>
+    </message>
+    <message>
+        <source>Tag Selected</source>
+        <translation>Ausgewählte taggen</translation>
+    </message>
+    <message>
+        <source>Give the tag to the project frames of the selected lines</source>
+        <translation>Den Projektframes der ausgewählten Zeilen das Tag geben</translation>
+    </message>
+    <message>
+        <source>Tag Shown Frame</source>
+        <translation>Gezeigten Frame taggen</translation>
+    </message>
+    <message>
+        <source>Give the tag to the project frame Show In Editor goes to, for an error you see yourself</source>
+        <translation>Dem Projektframe das Tag geben, zu dem Im Editor zeigen geht, für einen selbst gesehenen Fehler</translation>
+    </message>
+    <message>
+        <source>Tag</source>
+        <translation>Tag</translation>
+    </message>
+    <message>
         <source>libserum could not load the project: %1</source>
         <translation>libserum konnte das Projekt nicht laden: %1</translation>
     </message>
@@ -2521,8 +2581,95 @@ Use Create %1 Frame.</source>
         <translation> (der Dump ist ab Zeile %1 beschädigt; nur die Frames davor werden verwendet)</translation>
     </message>
     <message>
+        <source> (its colored dump cannot be read: %1)</source>
+        <translation> (sein farbiger Dump kann nicht gelesen werden: %1)</translation>
+    </message>
+    <message>
+        <source> (its colored dump is damaged from line %1 on; only the pictures before it are used)</source>
+        <translation> (sein farbiger Dump ist ab Zeile %1 beschädigt; nur die Bilder davor werden verwendet)</translation>
+    </message>
+    <message>
+        <source>, with what the machine showed</source>
+        <translation>, mit dem, was die Maschine zeigte</translation>
+    </message>
+    <message>
         <source>Selected frames: %1</source>
         <translation>Ausgewählte Frames: %1</translation>
+    </message>
+    <message>
+        <source>Checking Dump</source>
+        <translation>Dump wird geprüft</translation>
+    </message>
+    <message>
+        <source>The dump could not be checked: %1</source>
+        <translation>Der Dump konnte nicht geprüft werden: %1</translation>
+    </message>
+    <message>
+        <source>Check Dump lists the frames that show wrong. A frame you find yourself can be tagged at once.</source>
+        <translation>Dump prüfen listet die Frames auf, die falsch gezeigt werden. Ein selbst gefundener Frame kann gleich getaggt werden.</translation>
+    </message>
+    <message>
+        <source>Not identified</source>
+        <translation>Nicht erkannt</translation>
+    </message>
+    <message numerus="yes">
+        <source>Does not follow the ROM: %n pixel(s)</source>
+        <translation>
+            <numerusform>Folgt dem ROM nicht: %n Pixel</numerusform>
+            <numerusform>Folgt dem ROM nicht: %n Pixel</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Hint: the machine showed another picture, %n pixel(s)</source>
+        <translation>
+            <numerusform>Hinweis: Die Maschine zeigte ein anderes Bild, %n Pixel</numerusform>
+            <numerusform>Hinweis: Die Maschine zeigte ein anderes Bild, %n Pixel</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Hint: no HD</source>
+        <translation>Hinweis: kein HD</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>keiner</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n error(s) found</source>
+        <translation>
+            <numerusform>%n Fehler gefunden</numerusform>
+            <numerusform>%n Fehler gefunden</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n hint(s)</source>
+        <translation>
+            <numerusform>%n Hinweis</numerusform>
+            <numerusform>%n Hinweise</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The machine showed every frame as the project does now.</source>
+        <translation>Die Maschine zeigte jeden Frame wie das Projekt jetzt.</translation>
+    </message>
+    <message>
+        <source>The machine showed %1 of %2 frames as the project does now.</source>
+        <translation>Die Maschine zeigte %1 von %2 Frames wie das Projekt jetzt.</translation>
+    </message>
+    <message>
+        <source>The frames could not be tagged</source>
+        <translation>Die Frames konnten nicht getaggt werden</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n frame(s) tagged</source>
+        <translation>
+            <numerusform>%n Frame getaggt</numerusform>
+            <numerusform>%n Frames getaggt</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>tagged already</source>
+        <translation>schon getaggt</translation>
     </message>
     <message>
         <source>No frames to test</source>
@@ -2567,6 +2714,17 @@ Use Create %1 Frame.</source>
     <message>
         <source>DOF %1</source>
         <translation>DOF %1</translation>
+    </message>
+    <message>
+        <source>the machine showed the same</source>
+        <translation>die Maschine zeigte dasselbe</translation>
+    </message>
+    <message numerus="yes">
+        <source>the machine showed %n other pixel(s)</source>
+        <translation>
+            <numerusform>die Maschine zeigte %n anderes Pixel</numerusform>
+            <numerusform>die Maschine zeigte %n andere Pixel</numerusform>
+        </translation>
     </message>
     <message>
         <source>  ·  every later frame is identified</source>
@@ -9125,6 +9283,10 @@ Malen Sie sein Bild nur in den schlichten Originalfarben (den %3 Farben eines un
     <message>
         <source>Writing frame %1 of %2…</source>
         <translation>Frame %1 von %2 wird geschrieben…</translation>
+    </message>
+    <message>
+        <source>Checking frame %1 of %2…</source>
+        <translation>Frame %1 von %2 wird geprüft…</translation>
     </message>
     <message>
         <source>libserum generates the .cROMc (this step cannot be interrupted)…</source>

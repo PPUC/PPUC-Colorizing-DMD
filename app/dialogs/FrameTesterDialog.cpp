@@ -8,17 +8,21 @@
 #include <QFormLayout>
 #include <QKeyEvent>
 #include <QGridLayout>
+#include <QHeaderView>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLineEdit>
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QSpinBox>
+#include <QTreeWidget>
 #include <QVBoxLayout>
 
 #include <algorithm>
 #include <exception>
 #include <fstream>
+#include <set>
 
 #include "dialogs/DumpImportDialog.h"
 #include "import/DumpFile.h"
@@ -28,6 +32,7 @@
 #include "RecentFolders.h"
 #include "SpeakerLightView.h"
 #include "dialogs/ProjectTaskDialog.h"
+#include "edit/FrameTags.h"
 #include "legacy/LegacyProjectIo.h"
 #include "platform/Utf8Path.h"
 #include "runtime/FrameIdentification.h"
@@ -67,6 +72,12 @@ void showPlane(FramePictureView& view,
     });
 }
 
+// The tag proposed for a frame that needs work.
+constexpr const char* kReviewTag = "review required";
+
+// In the findings list: the finding's index in the check.
+constexpr int kFindingRole = Qt::UserRole;
+
 }  // namespace
 
 FrameTesterDialog::FrameTesterDialog(const document::ProjectDocument& document,
@@ -92,7 +103,11 @@ FrameTesterDialog::FrameTesterDialog(const document::ProjectDocument& document,
     m_rows64View->setToolTip(tr("libserum's 64-row plane"));
     m_originalView = new FramePictureView(this);
     m_originalView->setToolTip(tr("The ROM frame fed to libserum"));
-    // The three pictures show at the same size: laid out on the largest of them.
+    m_playedView = new FramePictureView(this);
+    m_playedView->setToolTip(
+        tr("What the machine showed at this time: the colored dump of the recording"));
+    m_playedView->hide();
+    // The pictures show at the same size: laid out on the largest of them.
     {
         const render::ProjectGeometry& geometry = document.geometry();
         render::Size grid{0, 0};
@@ -102,7 +117,8 @@ FrameTesterDialog::FrameTesterDialog(const document::ProjectDocument& document,
             grid.width = std::max(grid.width, size.width);
             grid.height = std::max(grid.height, size.height);
         }
-        for (FramePictureView* view : {m_rows32View, m_rows64View, m_originalView}) {
+        for (FramePictureView* view : {m_rows32View, m_rows64View, m_originalView,
+                                       m_playedView}) {
             view->setLayoutSize(grid);
         }
     }
@@ -155,6 +171,51 @@ FrameTesterDialog::FrameTesterDialog(const document::ProjectDocument& document,
            "frame; while a scene plays, the frame that started it"));
     auto* closeButton = new QPushButton(tr("Close"), this);
 
+    // The check of a dump and the list of what it found, beside the pictures.
+    m_checkButton = new QPushButton(tr("Check Dump"), this);
+    m_checkButton->setToolTip(
+        tr("Look through all frames of the dump for colorization errors and list them"));
+    m_findingsPanel = new QWidget(this);
+    m_findingsLabel = new QLabel(m_findingsPanel);
+    m_findingsLabel->setWordWrap(true);
+    m_hintsCheckBox = new QCheckBox(tr("Show hints"), m_findingsPanel);
+    m_hintsCheckBox->setToolTip(
+        tr("Also list what may be as you want it: frames the machine showed otherwise than the "
+           "project does now, and frames without HD"));
+    m_findingsList = new QTreeWidget(m_findingsPanel);
+    m_findingsList->setRootIsDecorated(false);
+    m_findingsList->setUniformRowHeights(true);
+    m_findingsList->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    m_findingsList->setHeaderLabels({tr("Frame"), tr("What"), tr("Times"), tr("Tags")});
+    m_findingsList->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    m_tagComboBox = new QComboBox(m_findingsPanel);
+    m_tagComboBox->setEditable(true);
+    m_tagComboBox->setInsertPolicy(QComboBox::NoInsert);
+    m_tagComboBox->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    m_tagComboBox->setToolTip(
+        tr("The tag to give; the frame filter of the frame list then lists its frames"));
+    m_tagSelectedButton = new QPushButton(tr("Tag Selected"), m_findingsPanel);
+    m_tagSelectedButton->setToolTip(
+        tr("Give the tag to the project frames of the selected lines"));
+    m_tagShownButton = new QPushButton(tr("Tag Shown Frame"), m_findingsPanel);
+    m_tagShownButton->setToolTip(
+        tr("Give the tag to the project frame Show In Editor goes to, for an error you see "
+           "yourself"));
+    auto* tagRow = new QHBoxLayout();
+    tagRow->addWidget(new QLabel(tr("Tag"), m_findingsPanel));
+    tagRow->addWidget(m_tagComboBox, 1);
+    auto* tagButtonRow = new QHBoxLayout();
+    tagButtonRow->addWidget(m_tagSelectedButton);
+    tagButtonRow->addWidget(m_tagShownButton);
+    auto* findingsLayout = new QVBoxLayout(m_findingsPanel);
+    findingsLayout->setContentsMargins(0, 0, 0, 0);
+    findingsLayout->addWidget(m_findingsLabel);
+    findingsLayout->addWidget(m_hintsCheckBox);
+    findingsLayout->addWidget(m_findingsList, 1);
+    findingsLayout->addLayout(tagRow);
+    findingsLayout->addLayout(tagButtonRow);
+    m_findingsPanel->setMinimumWidth(360);
+
     auto* sourceRow = new QHBoxLayout();
     sourceRow->addWidget(m_sourceLabel, 1);
     sourceRow->addWidget(m_selectedButton);
@@ -166,6 +227,7 @@ FrameTesterDialog::FrameTesterDialog(const document::ProjectDocument& document,
     m_speakerLightsHd = new SpeakerLightPair(this);
     m_speakerLightsHd->setOptions(loadSpeakerLightPreviewOptions());
     auto* pictures = new QGridLayout();
+    m_pictures = pictures;
     pictures->addWidget(m_speakerLights->left(), 0, 0, Qt::AlignVCenter);
     pictures->addWidget(m_rows32View, 0, 1);
     pictures->addWidget(m_speakerLights->right(), 0, 2, Qt::AlignVCenter);
@@ -173,6 +235,8 @@ FrameTesterDialog::FrameTesterDialog(const document::ProjectDocument& document,
     pictures->addWidget(m_speakerLightsHd->left(), 2, 0, Qt::AlignVCenter);
     pictures->addWidget(m_rows64View, 2, 1);
     pictures->addWidget(m_speakerLightsHd->right(), 2, 2, Qt::AlignVCenter);
+    // Below the 64-row plane, which it is compared with.
+    pictures->addWidget(m_playedView, 3, 1);
     for (int row = 0; row < 3; ++row) {
         pictures->setRowStretch(row, 1);
     }
@@ -190,6 +254,7 @@ FrameTesterDialog::FrameTesterDialog(const document::ProjectDocument& document,
     playRow->addWidget(m_playScenesCheckBox);
     playRow->addSpacing(12);
     playRow->addWidget(m_nextUnidentifiedButton);
+    playRow->addWidget(m_checkButton);
     playRow->addStretch(1);
     auto* findRow = new QHBoxLayout();
     findRow->addWidget(new QLabel(tr("Project frame"), this));
@@ -203,7 +268,10 @@ FrameTesterDialog::FrameTesterDialog(const document::ProjectDocument& document,
     findRow->addWidget(closeButton);
     auto* layout = new QVBoxLayout(this);
     layout->addLayout(sourceRow);
-    layout->addLayout(pictures, 1);
+    auto* middleRow = new QHBoxLayout();
+    middleRow->addLayout(pictures, 2);
+    middleRow->addWidget(m_findingsPanel, 1);
+    layout->addLayout(middleRow, 1);
     layout->addWidget(m_infoLabel);
     layout->addLayout(positionRow);
     layout->addLayout(playRow);
@@ -273,12 +341,38 @@ FrameTesterDialog::FrameTesterDialog(const document::ProjectDocument& document,
             m_findSpinBox->setRange(0, static_cast<int>(m_document.frameCount()) - 1);
         }
     });
+    connect(m_checkButton, &QPushButton::clicked, this, [this]() { checkDump(); });
+    connect(m_hintsCheckBox, &QCheckBox::toggled, this, [this]() { updateFindings(); });
+    connect(m_findingsList, &QTreeWidget::currentItemChanged, this,
+            [this](QTreeWidgetItem* item, QTreeWidgetItem*) {
+                if (item) {
+                    showFinding(static_cast<std::size_t>(
+                        item->data(0, kFindingRole).toULongLong()));
+                }
+            });
+    connect(m_findingsList, &QTreeWidget::itemSelectionChanged, this,
+            [this]() { updateControls(); });
+    connect(m_tagComboBox, &QComboBox::editTextChanged, this, [this]() { updateControls(); });
+    connect(m_tagSelectedButton, &QPushButton::clicked, this,
+            [this]() { tagSelectedFindings(); });
+    connect(m_tagShownButton, &QPushButton::clicked, this, [this]() { tagShownFrame(); });
     connect(m_timingsButton, &QPushButton::clicked, this, [this]() { askForSceneTimings(); });
     connect(m_showButton, &QPushButton::clicked, this, [this]() {
         m_frameToShow = editorFrame();
         accept();
     });
     connect(closeButton, &QPushButton::clicked, this, &QDialog::reject);
+
+    {
+        // The proposed tag first, then the project's own.
+        QStringList tags{QString::fromLatin1(kReviewTag)};
+        for (const std::string& tag : document.allFrameTags()) {
+            if (!tags.contains(QString::fromStdString(tag))) {
+                tags << QString::fromStdString(tag);
+            }
+        }
+        m_tagComboBox->addItems(tags);
+    }
 
     installEventFilter(this);
     for (QWidget* child : findChildren<QWidget*>()) {
@@ -303,7 +397,10 @@ bool FrameTesterDialog::eventFilter(QObject* watched, QEvent* event)
     if (event->type() == QEvent::KeyPress) {
         const auto* keyEvent = static_cast<QKeyEvent*>(event);
         const bool plain = (keyEvent->modifiers() & ~Qt::KeypadModifier) == Qt::NoModifier;
-        if (plain && (keyEvent->key() == Qt::Key_Left || keyEvent->key() == Qt::Key_Right)) {
+        // In the text of a tag the arrow keys move the cursor.
+        const bool inTag = watched == m_tagComboBox || watched == m_tagComboBox->lineEdit();
+        if (plain && !inTag &&
+            (keyEvent->key() == Qt::Key_Left || keyEvent->key() == Qt::Key_Right)) {
             stepBy(keyEvent->key() == Qt::Key_Left ? -1 : 1);
             return true;
         }
@@ -394,10 +491,14 @@ bool FrameTesterDialog::loadProject()
     return false;
 }
 
-bool FrameTesterDialog::loadDumpFile(const QString& path)
+bool FrameTesterDialog::loadDumpFile(const QString& chosenPath)
 {
     setPlaying(0);
     runtime::TesterDump dump;
+    // The ROM frames are fed, also when the colored dump beside them was chosen.
+    const QString path =
+        QString::fromStdString(importing::dumpOfColoredDump(chosenPath.toStdString()));
+    importing::ColoredDump played;
     legacy::LegacyIoProgress progress;
     // A .gz or .zip dump is decompressed while it is read (importing::openDumpFile()).
     importing::DumpFile file = importing::openDumpFile(path.toStdString());
@@ -413,6 +514,31 @@ bool FrameTesterDialog::loadDumpFile(const QString& path)
                 progress.done = bytes;
                 return !progress.cancel.load();
             });
+            if (!dump.error.empty() || dump.cancelled) {
+                return;
+            }
+            // What the machine showed meanwhile, when it was recorded too.
+            const std::optional<importing::ColoredDumpFile> colored =
+                importing::coloredDumpFor(path.toStdString());
+            if (!colored) {
+                return;
+            }
+            importing::DumpFile coloredFile =
+                importing::openDumpFile(colored->path, colored->kind);
+            if (!coloredFile.ok()) {
+                played.error = coloredFile.error;
+                return;
+            }
+            progress.done = 0;
+            progress.total = coloredFile.sizeBytes;
+            played = importing::readColoredDump(
+                *coloredFile.stream,
+                colored->kind == importing::DumpFileKind::Colored888 ? 6 : 4,
+                [&progress](uint64_t bytes) {
+                    progress.done = bytes;
+                    return !progress.cancel.load();
+                });
+            dump.cancelled = played.cancelled;
         });
     if (failure) {
         dump.error = *failure;
@@ -437,6 +563,17 @@ bool FrameTesterDialog::loadDumpFile(const QString& path)
         source += tr(" (the dump is damaged from line %1 on; only the frames before it are used)")
                       .arg(static_cast<qulonglong>(dump.damage->line));
     }
+    if (!played.error.empty()) {
+        source += tr(" (its colored dump cannot be read: %1)")
+                      .arg(QString::fromStdString(played.error));
+    } else if (played.damage) {
+        source += tr(" (its colored dump is damaged from line %1 on; only the pictures before it "
+                     "are used)")
+                      .arg(static_cast<qulonglong>(played.damage->line));
+    } else if (!played.frames.empty()) {
+        source += tr(", with what the machine showed");
+    }
+    m_played = std::move(played);
     setFrames(std::move(dump.frames), source);
     return true;
 }
@@ -445,6 +582,7 @@ void FrameTesterDialog::useSelectedFrames()
 {
     setPlaying(0);
     m_dumpMode = false;
+    m_played = {};
     setFrames(runtime::testerFramesOfProject(m_document, m_selectedFrames),
               tr("Selected frames: %1").arg(static_cast<qulonglong>(m_selectedFrames.size())));
 }
@@ -452,6 +590,11 @@ void FrameTesterDialog::useSelectedFrames()
 void FrameTesterDialog::setFrames(std::vector<runtime::TesterFrame> frames, const QString& source)
 {
     m_frames = std::move(frames);
+    m_check = {};
+    m_checked = false;
+    m_playedView->setVisible(!m_played.frames.empty());
+    m_pictures->setRowStretch(3, m_played.frames.empty() ? 0 : 1);
+    updateFindings();
     m_dofEvents.clear();
     m_source = source;
     m_sourceLabel->setText(source);
@@ -537,7 +680,208 @@ void FrameTesterDialog::feed(std::size_t position)
     } else if (newPicture) {
         m_shownFrame.reset();
     }
+    // Only the fed frame's own picture is comparable, before a rotation or scene changes it.
+    m_playedDifference.reset();
+    const bool ownPicture =
+        newPicture || (m_result.ok() && m_result.unchanged && !m_rotationTimer.isActive());
+    if (const importing::ColoredDumpFrame* played = playedFrame();
+        played && ownPicture && m_result.identified) {
+        m_playedDifference = runtime::playedDifference(m_result, played->picture());
+    }
+    showPlayedPicture();
     showResult();
+    updateControls();
+}
+
+const importing::ColoredDumpFrame* FrameTesterDialog::playedFrame() const
+{
+    return m_dumpMode && !m_frames.empty() ? m_played.shownAt(m_frames[m_position].timecode)
+                                           : nullptr;
+}
+
+void FrameTesterDialog::showPlayedPicture()
+{
+    const importing::ColoredDumpFrame* played = playedFrame();
+    const document::Rgb565Frame picture = played ? played->picture() : document::Rgb565Frame{};
+    if (!picture.isValid()) {
+        m_playedView->clear();
+        return;
+    }
+    m_playedView->setFrame(picture.size, [picture, options = m_renderOptions](int pixelScale) {
+        return renderRgb565FrameImage(picture, pixelScale, options);
+    });
+}
+
+bool FrameTesterDialog::checkDump()
+{
+    if (!m_dumpMode || m_frames.empty() || !m_error.isEmpty()) {
+        return false;
+    }
+    setPlaying(0);
+    // The check uses libserum on a worker thread: no step of a rotation or scene meanwhile.
+    m_rotationTimer.stop();
+    runtime::DumpCheck check;
+    legacy::LegacyIoProgress progress;
+    progress.total = m_frames.size();
+    progress.setStage(legacy::LegacyIoStage::CheckingFrames);
+    const std::optional<std::string> failure =
+        runProjectTask(this, tr("Checking Dump"), progress, [&]() {
+            check = runtime::checkDump(m_document, m_frames,
+                                       m_played.frames.empty() ? nullptr : &m_played,
+                                       [&progress](std::size_t done, std::size_t total) {
+                                           progress.done = done;
+                                           progress.total = total;
+                                           return !progress.cancel.load();
+                                       });
+        });
+    if (failure) {
+        check.error = *failure;
+    }
+    const bool complete = check.error.empty() && !check.cancelled;
+    if (complete) {
+        m_check = std::move(check);
+        m_checked = true;
+    }
+    // The check had libserum for itself.
+    if (loadProject()) {
+        feed(m_position);
+    }
+    if (complete) {
+        updateFindings();
+    } else if (!check.cancelled) {
+        m_infoLabel->setText(tr("The dump could not be checked: %1")
+                                 .arg(QString::fromStdString(check.error)));
+    }
+    updateControls();
+    return complete;
+}
+
+void FrameTesterDialog::updateFindings()
+{
+    m_findingsPanel->setVisible(m_dumpMode);
+    const QSignalBlocker blocker(m_findingsList);
+    m_findingsList->clear();
+    if (!m_checked) {
+        m_findingsLabel->setText(
+            tr("Check Dump lists the frames that show wrong. A frame you find yourself can be "
+               "tagged at once."));
+        updateControls();
+        return;
+    }
+    std::size_t errors = 0;
+    std::size_t hints = 0;
+    for (std::size_t index = 0; index < m_check.findings.size(); ++index) {
+        const runtime::DumpFinding& finding = m_check.findings[index];
+        const bool hint = runtime::isHint(finding.kind);
+        ++(hint ? hints : errors);
+        if (hint && !m_hintsCheckBox->isChecked()) {
+            continue;
+        }
+        const int pixels = static_cast<int>(finding.pixels);
+        QString what;
+        switch (finding.kind) {
+        case runtime::DumpFindingKind::NotIdentified:
+            what = tr("Not identified");
+            break;
+        case runtime::DumpFindingKind::ContentMissing:
+            what = tr("Does not follow the ROM: %n pixel(s)", "", pixels);
+            break;
+        case runtime::DumpFindingKind::PlayedDiffers:
+            what = tr("Hint: the machine showed another picture, %n pixel(s)", "", pixels);
+            break;
+        case runtime::DumpFindingKind::NoHd:
+            what = tr("Hint: no HD");
+            break;
+        }
+        auto* item = new QTreeWidgetItem(
+            m_findingsList,
+            {finding.projectFrame ? QString::number(*finding.projectFrame) : tr("none"), what,
+             QString::number(finding.positions.size()), tagsText(finding)});
+        item->setData(0, kFindingRole, static_cast<qulonglong>(index));
+    }
+    QString text = tr("%n error(s) found", "", static_cast<int>(errors)) +
+                   QStringLiteral(", ") + tr("%n hint(s)", "", static_cast<int>(hints)) +
+                   QLatin1Char('.');
+    if (m_check.playedCompared > 0) {
+        text += QLatin1Char(' ');
+        text += m_check.playedSame == m_check.playedCompared
+                    ? tr("The machine showed every frame as the project does now.")
+                    : tr("The machine showed %1 of %2 frames as the project does now.")
+                          .arg(static_cast<qulonglong>(m_check.playedSame))
+                          .arg(static_cast<qulonglong>(m_check.playedCompared));
+    }
+    m_findingsLabel->setText(text);
+    updateControls();
+}
+
+void FrameTesterDialog::showFinding(std::size_t findingIndex)
+{
+    if (findingIndex >= m_check.findings.size()) {
+        return;
+    }
+    setPlaying(0);
+    const std::size_t position = m_check.findings[findingIndex].worstPosition;
+    if (position >= m_frames.size()) {
+        return;
+    }
+    if (position > 0) {
+        feed(position - 1);
+    }
+    feed(position);
+}
+
+QString FrameTesterDialog::tagsText(const runtime::DumpFinding& finding) const
+{
+    return finding.projectFrame ? QString::fromStdString(edit::frameTagsText(
+                                      m_document.frameTags(*finding.projectFrame)))
+                                : QString();
+}
+
+std::vector<std::size_t> FrameTesterDialog::selectedFindingFrames() const
+{
+    std::set<std::size_t> frames;
+    for (const QTreeWidgetItem* item : m_findingsList->selectedItems()) {
+        const auto index = static_cast<std::size_t>(item->data(0, kFindingRole).toULongLong());
+        if (const std::optional<std::size_t> frame = m_check.findings[index].projectFrame) {
+            frames.insert(*frame);
+        }
+    }
+    return {frames.begin(), frames.end()};
+}
+
+std::size_t FrameTesterDialog::tagSelectedFindings()
+{
+    return tagFrames(selectedFindingFrames());
+}
+
+std::size_t FrameTesterDialog::tagShownFrame()
+{
+    const std::optional<std::size_t> shown = editorFrame();
+    return shown ? tagFrames({*shown}) : 0;
+}
+
+std::size_t FrameTesterDialog::tagFrames(const std::vector<std::size_t>& frames)
+{
+    const QString tag = m_tagComboBox->currentText().trimmed();
+    if (frames.empty() || tag.isEmpty() || !onTagFramesRequested) {
+        return 0;
+    }
+    const std::optional<std::size_t> changed = onTagFramesRequested(frames, tag);
+    if (!changed) {
+        m_infoLabel->setText(tr("The frames could not be tagged"));
+        return 0;
+    }
+    // The lines stay as they are, with the tags the frames have now.
+    for (int row = 0; row < m_findingsList->topLevelItemCount(); ++row) {
+        QTreeWidgetItem* item = m_findingsList->topLevelItem(row);
+        const auto index = static_cast<std::size_t>(item->data(0, kFindingRole).toULongLong());
+        item->setText(3, tagsText(m_check.findings[index]));
+    }
+    m_infoLabel->setText(
+        infoText() + QStringLiteral("  ·  ") +
+        (*changed > 0 ? tr("%n frame(s) tagged", "", static_cast<int>(*changed))
+                      : tr("tagged already")));
+    return *changed;
 }
 
 void FrameTesterDialog::rotateStep()
@@ -638,6 +982,12 @@ QString FrameTesterDialog::infoText() const
     }
     if (!m_dofEvents.empty()) {
         parts << tr("DOF %1").arg(QString::fromStdString(document::formatDofEvents(m_dofEvents)));
+    }
+    if (m_playedDifference) {
+        parts << (*m_playedDifference == 0
+                      ? tr("the machine showed the same")
+                      : tr("the machine showed %n other pixel(s)", "",
+                           static_cast<int>(*m_playedDifference)));
     }
     return parts.join(QStringLiteral("  ·  "));
 }
@@ -835,6 +1185,12 @@ void FrameTesterDialog::updateControls()
         hasFrames && m_dumpMode &&
         comparisonMaskOf(m_document, static_cast<std::size_t>(m_findSpinBox->value())));
     m_addButton->setEnabled(hasFrames && m_dumpMode && onAddFrameRequested != nullptr);
+    m_checkButton->setEnabled(hasFrames && m_dumpMode);
+    m_hintsCheckBox->setEnabled(m_checked);
+    const bool canTag = hasFrames && onTagFramesRequested != nullptr &&
+                        !m_tagComboBox->currentText().trimmed().isEmpty();
+    m_tagSelectedButton->setEnabled(canTag && !selectedFindingFrames().empty());
+    m_tagShownButton->setEnabled(canTag && editorFrame());
     bool hasScene = false;
     if (m_document.colorizationSettings()) {
         for (const document::SceneDefinition& scene : m_document.colorizationSettings()->scenes) {

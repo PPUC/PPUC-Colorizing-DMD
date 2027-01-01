@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <iostream>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -20,13 +21,16 @@
 #include <QSlider>
 #include <QSpinBox>
 #include <QTemporaryDir>
+#include <QTreeWidget>
 
 #include "RuntimeFixtures.h"
 #include "FramePictureView.h"
 #include "dialogs/FrameTesterDialog.h"
 #include "dialogs/ProjectTaskDialog.h"
 #include "document/ProjectDocument.h"
+#include "edit/FrameTags.h"
 #include "edit/SceneEdits.h"
+#include "runtime/DumpCheck.h"
 #include "runtime/FrameTester.h"
 
 namespace {
@@ -260,6 +264,296 @@ void testFindUnderMask()
     app::setProjectTaskDialogDelayMs(300);
 }
 
+// A project to check a dump with: frame 0 is a picture of its own; frame 1 shows a word in the
+// zone its comparison mask covers, so that any word there is identified as it.
+constexpr int kWordLeft = 20;
+constexpr int kWordWidth = 24;
+
+runtime_fixtures::ProjectSnapshot wordProject()
+{
+    runtime_fixtures::ProjectSnapshot snapshot =
+        runtime_fixtures::makeProject(render::PlaneLayout::Ordinary, 3);
+    const render::Size rom = snapshot.geometry.romFrameSize();
+    snapshot.comparisonMasks.assign(1, document::makeIndexedFrame(rom, 0));
+    document::IndexedFrame& original = snapshot.frames[1].originalSd;
+    for (std::size_t i = 0; i < original.pixels.size(); ++i) {
+        const auto x = static_cast<int>(i % static_cast<std::size_t>(rom.width));
+        const auto y = static_cast<int>(i / static_cast<std::size_t>(rom.width));
+        const bool zone = y == 10 && x >= kWordLeft && x < kWordLeft + 2 * kWordWidth;
+        snapshot.comparisonMasks[0].pixels[i] = zone ? 1 : 0;
+        original.pixels[i] = (zone && x < kWordLeft + kWordWidth) || y == 0 ? 3 : 0;
+        snapshot.frames[1].colorizedSd.pixels[i] = original.pixels[i] ? 0xffff : 0;
+    }
+    snapshot.frames[1].comparisonMaskId = 0;
+    return snapshot;
+}
+
+// The ROM frame of frame 1 with its word in the other half of the zone.
+document::IndexedFrame otherWord(const document::IndexedFrame& original, uint8_t shade = 3)
+{
+    document::IndexedFrame rom = original;
+    for (int x = 0; x < kWordWidth; ++x) {
+        const auto left = static_cast<std::size_t>(10 * rom.size.width + kWordLeft + x);
+        rom.pixels[left] = 0;
+        rom.pixels[left + kWordWidth] = shade;
+    }
+    return rom;
+}
+
+std::string coloredDumpFrame(const document::Rgb565Frame& frame, uint32_t timecode)
+{
+    char text[16];
+    std::snprintf(text, sizeof(text), "0x%08x", timecode);
+    std::string dump = text;
+    for (std::size_t i = 0; i < frame.pixels.size(); ++i) {
+        if (i % static_cast<std::size_t>(frame.size.width) == 0) {
+            dump += "\r\n";
+        }
+        std::snprintf(text, sizeof(text), "%04x", frame.pixels[i]);
+        dump += text;
+    }
+    return dump + "\r\n\r\n";
+}
+
+const runtime::DumpFinding* findingOf(const runtime::DumpCheck& check,
+                                      runtime::DumpFindingKind kind)
+{
+    for (const runtime::DumpFinding& finding : check.findings) {
+        if (finding.kind == kind) {
+            return &finding;
+        }
+    }
+    return nullptr;
+}
+
+void testCheckDump()
+{
+    using Kind = runtime::DumpFindingKind;
+    // Frame 0, the original of frame 1, another word in its place, the same ROM frame again
+    // (libserum does not name its frame then), a variant of it, an unknown picture.
+    const auto check = [](const runtime_fixtures::ProjectSnapshot& snapshot, uint8_t shade = 3) {
+        const document::ProjectDocument document =
+            document::ProjectDocument::fromSnapshot(snapshot);
+        std::vector<runtime::TesterFrame> frames;
+        const document::IndexedFrame word = otherWord(document.originalFrame(1), shade);
+        document::IndexedFrame twoWords = word;
+        twoWords.pixels[static_cast<std::size_t>(10 * word.size.width + kWordLeft)] = 3;
+        for (const document::IndexedFrame& rom :
+             {document.originalFrame(0), document.originalFrame(1), word, word, twoWords,
+              document::makeIndexedFrame(document.originalFrameSize(), 0)}) {
+            frames.push_back({rom, 40, std::nullopt, static_cast<uint32_t>(frames.size() * 40)});
+        }
+        const runtime::DumpCheck result = runtime::checkDump(document, frames, nullptr);
+        expect(result.error.empty() && !result.cancelled, "the dump is checked: " + result.error);
+        expect(!runtime::RuntimePreview::instance().isOpen(), "libserum is let go");
+        return result;
+    };
+
+    runtime_fixtures::ProjectSnapshot snapshot = wordProject();
+    runtime::DumpCheck result = check(snapshot);
+    const runtime::DumpFinding* missing = findingOf(result, Kind::ContentMissing);
+    expect(missing && missing->projectFrame == 1u &&
+               missing->positions == std::vector<std::size_t>{2, 3, 4} &&
+               missing->worstPosition == 2 && missing->pixels == 2 * kWordWidth,
+           "the word of the original shown in place of the ROM's is found, once per frame");
+    const runtime::DumpFinding* unknown = findingOf(result, Kind::NotIdentified);
+    expect(unknown && !unknown->projectFrame &&
+               unknown->positions == std::vector<std::size_t>{5} && result.findings.size() == 2,
+           "and the unknown picture, and nothing else");
+
+    // libserum does not say which frame it identified when its picture is on display already:
+    // the finding still names the right one.
+    runtime_fixtures::ProjectSnapshot twins = wordProject();
+    twins.frames[0].colorizedSd = twins.frames[1].colorizedSd;
+    const runtime::DumpCheck ofTwins = check(twins);
+    const runtime::DumpFinding* twin = findingOf(ofTwins, Kind::ContentMissing);
+    expect(twin && twin->projectFrame == 1u, "of two frames with one picture the right one");
+
+    // A dynamic zone shows the ROM's word.
+    runtime_fixtures::ProjectSnapshot dynamic = wordProject();
+    runtime_fixtures::addDynamicData(dynamic, 1);
+    document::IndexedFrame& zone = runtime_fixtures::nativeDynamicMask(dynamic, 1);
+    for (std::size_t i = 0; i < zone.pixels.size(); ++i) {
+        zone.pixels[i] = dynamic.comparisonMasks[0].pixels[i] ? 0 : 255;
+    }
+    dynamic.frames[1].dynamicData->colorsSd[0] = 0;
+    dynamic.frames[1].dynamicData->colorsSd[3] = 0xffff;
+    expect(!findingOf(check(dynamic), Kind::ContentMissing), "a dynamic zone follows the ROM");
+
+    // Another picture that fades in by a color rotation is the author's choice.
+    runtime_fixtures::ProjectSnapshot blank = wordProject();
+    std::fill(blank.frames[1].colorizedSd.pixels.begin(),
+              blank.frames[1].colorizedSd.pixels.end(), uint16_t{0});
+    expect(!findingOf(check(blank), Kind::ContentMissing), "a blanked frame is no finding");
+
+    // With 16 shades, the faintest are the soft edges of text.
+    runtime_fixtures::ProjectSnapshot soft = wordProject();
+    soft.colorCount = 16;
+    for (std::size_t x = 0; x < static_cast<std::size_t>(kWordWidth); ++x) {
+        soft.frames[1].originalSd.pixels[static_cast<std::size_t>(10 * 128 + kWordLeft) + x] = 2;
+    }
+    expect(!findingOf(check(soft, 2), Kind::ContentMissing) &&
+               findingOf(check(soft, 3), Kind::ContentMissing),
+           "soft edges may stay dark, brighter pixels may not");
+
+    // HD is missed only in a project that has some.
+    expect(!findingOf(result, Kind::NoHd), "a project without HD misses none");
+    snapshot.frames[0].colorizedHd =
+        document::makeRgb565Frame(snapshot.geometry.planeSize(render::Resolution::Hd), 0xffff);
+    const runtime::DumpCheck withHd = check(snapshot);
+    const runtime::DumpFinding* noHd = findingOf(withHd, Kind::NoHd);
+    expect(noHd && noHd->projectFrame == 1u && noHd->positions.size() == 4,
+           "a frame without HD is a hint in a project with HD");
+
+    // A scene in front of the frame covers what it shows; one behind it does not.
+    for (const uint8_t options : {uint8_t{0}, document::kSceneAsBackground}) {
+        document::ProjectDocument document =
+            document::ProjectDocument::fromSnapshot(wordProject());
+        document::SceneDefinition definition;
+        definition.sceneId = 50010;
+        definition.frameCount = 2;
+        definition.frameGroups = 1;
+        definition.durationMs = 30;
+        definition.options = options;
+        expect(static_cast<bool>(edit::addScene(document, definition)), "the scene is added");
+        document.setSceneTriggerId(1, 50010);
+        const runtime::DumpCheck scene = runtime::checkDump(
+            document,
+            {{document.originalFrame(0), 40, std::nullopt, 0},
+             {otherWord(document.originalFrame(1)), 40, std::nullopt, 40}},
+            nullptr);
+        expect(scene.error.empty() &&
+                   (findingOf(scene, Kind::ContentMissing) != nullptr) == (options != 0),
+               "a scene in front of the frame covers it");
+    }
+
+    const document::ProjectDocument document = document::ProjectDocument::fromSnapshot(snapshot);
+    expect(runtime::checkDump(document, {{document.originalFrame(0), 40, std::nullopt, 0}},
+                              nullptr, [](std::size_t, std::size_t) { return false; })
+               .cancelled,
+           "the check can be stopped");
+}
+
+// The dialog with a dump and its colored dump: the machine's picture, the list, the tags.
+void testCheckDumpDialog()
+{
+    document::ProjectDocument document = document::ProjectDocument::fromSnapshot(wordProject());
+    const document::IndexedFrame word = otherWord(document.originalFrame(1));
+    document::Rgb565Frame first;
+    document::Rgb565Frame second;
+    {
+        runtime::RuntimePreview& preview = runtime::RuntimePreview::instance();
+        expect(preview.openProject(document, runtime::PlaneRequest::Both), "the project loads");
+        first = preview.colorize(document.originalFrame(0)).rows64->image;
+        second = preview.colorize(word).rows64->image;
+        preview.close();
+    }
+    for (int x = 0; x < 7; ++x) {
+        second.pixels[static_cast<std::size_t>(x)] ^= 0x0001;
+    }
+    QTemporaryDir directory;
+    const QString path = directory.filePath(QStringLiteral("game.txt"));
+    const QString coloredPath = directory.filePath(QStringLiteral("game.565.txt"));
+    for (const auto& [name, text] :
+         {std::pair{path, dumpFrame(document.originalFrame(0), 0) + dumpFrame(word, 40) +
+                              dumpFrame(document.originalFrame(2), 80)},
+          std::pair{coloredPath, coloredDumpFrame(first, 0) + coloredDumpFrame(second, 40)}}) {
+        QFile file(name);
+        expect(file.open(QIODevice::WriteOnly), "write the dumps");
+        file.write(QByteArray::fromStdString(text));
+    }
+    app::setProjectTaskDialogDelayMs(10000);
+    {
+        app::FrameTesterDialog dialog(document, {0});
+        std::vector<std::size_t> taggedFrames;
+        QString taggedWith;
+        dialog.onTagFramesRequested =
+            [&](const std::vector<std::size_t>& frames,
+                const QString& tags) -> std::optional<std::size_t> {
+            taggedFrames = frames;
+            taggedWith = tags;
+            for (std::size_t frame : frames) {
+                document.setFrameTags(frame, edit::parseFrameTags(tags.toStdString()));
+            }
+            return frames.size();
+        };
+        auto* list = dialog.findChild<QTreeWidget*>();
+        QCheckBox* hints = nullptr;
+        for (QCheckBox* box : dialog.findChildren<QCheckBox*>()) {
+            hints = box->text() == QStringLiteral("Show hints") ? box : hints;
+        }
+        const auto button = [&dialog](const char* text) {
+            for (QPushButton* candidate : dialog.findChildren<QPushButton*>()) {
+                if (candidate->text() == QLatin1String(text)) {
+                    return candidate;
+                }
+            }
+            return static_cast<QPushButton*>(nullptr);
+        };
+        QPushButton* checkButton = button("Check Dump");
+        QPushButton* tagSelected = button("Tag Selected");
+        QPushButton* tagShown = button("Tag Shown Frame");
+        expect(list && hints && checkButton && tagSelected && tagShown, "the controls are there");
+        expect(!checkButton->isEnabled() && !dialog.checkDump() && !dialog.playedFrame(),
+               "the selected frames are not checked");
+
+        expect(dialog.loadDumpFile(coloredPath) && dialog.frameCount() == 3,
+               "the colored dump stands for the dump beside it");
+        dialog.resize(900, 900);
+        dialog.show();
+        QCoreApplication::processEvents();
+        std::set<int> heights;
+        int pictures = 0;
+        for (const QWidget* widget : dialog.findChildren<QWidget*>()) {
+            if (dynamic_cast<const app::FramePictureView*>(widget) && widget->isVisible()) {
+                ++pictures;
+                heights.insert(widget->height());
+            }
+        }
+        expect(pictures == 4, "the machine's picture is a fourth one");
+        expect(*heights.rbegin() - *heights.begin() <= 1, "all four have the same room");
+        expect(dialog.playedFrame() && dialog.playedFrame()->picture().pixels == first.pixels &&
+                   dialog.infoText().contains(QStringLiteral("the machine showed the same")),
+               "the machine's picture is compared: " + dialog.infoText().toStdString());
+        dialog.showPosition(1);
+        expect(dialog.infoText().contains(QStringLiteral("the machine showed 7 other pixel(s)")),
+               "another picture is told: " + dialog.infoText().toStdString());
+        dialog.showPosition(2);
+        expect(!dialog.playedFrame(), "behind the recording nothing is known");
+
+        checkButton->click();
+        expect(dialog.position() == 2 && dialog.errorText().isEmpty() &&
+                   dialog.lastResult().frameIndex == 2u,
+               "after the check the tester goes on where it was");
+        expect(dialog.findings().size() == 2 && list->topLevelItemCount() == 1,
+               "the error is listed, the hint is not");
+        hints->setChecked(true);
+        expect(list->topLevelItemCount() == 2, "until hints are asked for");
+        hints->setChecked(false);
+        expect(tagShown->isEnabled() && !tagSelected->isEnabled(),
+               "without a line, the frame on display can be tagged");
+        tagShown->click();
+        expect(taggedFrames == std::vector<std::size_t>{2} &&
+                   taggedWith == QStringLiteral("review required"),
+               "the frame on display gets the proposed tag");
+
+        list->setCurrentItem(list->topLevelItem(0));
+        expect(dialog.position() == 1 && dialog.lastResult().frameIndex == 1u &&
+                   dialog.editorFrame() == 1u,
+               "a line goes to its dump frame, and Show In Editor to its project frame");
+        expect(tagSelected->isEnabled(), "the selected line can be tagged");
+        tagSelected->click();
+        expect(taggedFrames == std::vector<std::size_t>{1} &&
+                   list->topLevelItem(0)->text(3) == QStringLiteral("review required"),
+               "its frame is tagged, and the line says so");
+
+        dialog.useSelectedFrames();
+        expect(!dialog.playedFrame() && dialog.findings().empty(),
+               "the selected frames have neither");
+    }
+    app::setProjectTaskDialogDelayMs(300);
+}
+
 // Issue #53: the left and right arrow keys step through the frames wherever the focus is.
 void testArrowKeysStepFrames()
 {
@@ -284,6 +578,13 @@ void testArrowKeysStepFrames()
         widgets.push_back(slider);
     }
     for (QComboBox* box : dialog.findChildren<QComboBox*>()) {
+        if (box->isEditable()) {
+            // In the text of a tag the keys move the cursor.
+            dialog.showPosition(1);
+            press(box, Qt::Key_Right);
+            expect(dialog.position() == 1, "the arrow keys edit the tag");
+            continue;
+        }
         widgets.push_back(box);
     }
     for (QWidget* widget : widgets) {
@@ -552,6 +853,8 @@ void runFrameTesterWidgetTests()
     testPicturesGrow();
     testCore();
     testDialog();
+    testCheckDump();
+    testCheckDumpDialog();
     testArrowKeysStepFrames();
     testFindUnderMask();
     testScenes();

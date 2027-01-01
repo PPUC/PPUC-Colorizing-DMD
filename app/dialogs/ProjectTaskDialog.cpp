@@ -101,6 +101,7 @@ void ProjectTaskDialog::updateProgress()
     const bool measured = (stage == legacy::LegacyIoStage::Reading ||
                            stage == legacy::LegacyIoStage::Writing ||
                            stage == legacy::LegacyIoStage::ExportingFrames ||
+                           stage == legacy::LegacyIoStage::CheckingFrames ||
                            stage == legacy::LegacyIoStage::ReadingProjectFile ||
                            stage == legacy::LegacyIoStage::WritingProjectFile) &&
                           total > 0;
@@ -134,6 +135,11 @@ void ProjectTaskDialog::updateProgress()
         break;
     case legacy::LegacyIoStage::ExportingFrames:
         text = tr("Writing frame %1 of %2…")
+                   .arg(static_cast<qulonglong>(std::min(done + 1, total)))
+                   .arg(static_cast<qulonglong>(total));
+        break;
+    case legacy::LegacyIoStage::CheckingFrames:
+        text = tr("Checking frame %1 of %2…")
                    .arg(static_cast<qulonglong>(std::min(done + 1, total)))
                    .arg(static_cast<qulonglong>(total));
         break;

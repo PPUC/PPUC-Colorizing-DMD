@@ -4344,6 +4344,30 @@ void MainWindow::openFrameTester()
                 return std::nullopt;
             }
         };
+        dialog.onTagFramesRequested =
+            [this](const std::vector<std::size_t>& frames,
+                   const QString& tags) -> std::optional<std::size_t> {
+            const std::vector<std::string> added = edit::parseFrameTags(tags.toStdString());
+            std::vector<std::unique_ptr<edit::EditCommand>> commands;
+            for (std::size_t frameIndex : frames) {
+                const std::vector<std::string> before = m_document->frameTags(frameIndex);
+                std::vector<std::string> after = edit::retaggedFrame(before, {}, added);
+                if (after == before) {
+                    continue;
+                }
+                auto command = std::make_unique<edit::FrameTagsCommand>(frameIndex, before,
+                                                                        std::move(after));
+                command->apply(*m_document);
+                commands.push_back(std::move(command));
+            }
+            // A step in the history of each frame, as the Tags field makes them.
+            const std::size_t changed = commands.size();
+            recordFrameEdits(std::move(commands));
+            updateFrameFilterChoices();
+            updateFrameMetadataControls();
+            updateProjectHeaderStatus();
+            return changed;
+        };
         // The display shows the tester's picture while it is open, of the plane the DMD
         // output settings ask for (the other one when the frame has only that).
         m_dmdPictureOverride = [this, &dialog]() -> std::optional<document::Rgb565Frame> {

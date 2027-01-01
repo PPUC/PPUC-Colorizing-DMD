@@ -1259,6 +1259,24 @@ Asked for a change:
 - PuP tester: PUP's sound, and triggers from the Runtime view / frame tester identification
   (it sends the shown frame's trigger). See "VPX plugins".
 
+## Checking a dump (2027-01-01)
+
+`import/ColoredDumpReader` reads libdmdutil's `.565.txt`/`.888.txt`; both dumps have one clock, the
+picture of a ROM frame is the last one not later than it. `runtime/DumpCheck` feeds the dump to
+libserum without scenes and compares, for ROM pixels switched against the original of the identified
+frame, libserum's picture with that of the original (`renderFrame()`). Measured with two recordings:
+one of Ghostbusters (498 frames, with the state of the project it was made with: 2 project frames
+found, both errors the author had corrected later) and one of Star Trek TNG (148 frames: 1 not
+identified, 1 finding of 15 pixels). libserum reproduces a recording pixel by pixel with the state
+of the project it was made with, so a difference tells of a changed project, not of an error.
+
+Tried and dropped as too noisy: color jumps between two dump frames (40 of 148) and lit ROM pixels
+shown dark (202 of 498). Known gap: zones that are too narrow by a few pixels; of 27 dump frames a
+later correction of the Ghostbusters project changed, the check finds 1.
+
+Open, next stage: the editor API (version 22) gives plugins the findings, the ROM frame and the
+machine's picture, for the AI assistant to work on the tagged frames.
+
 ## SortingCDump (2026-10-15)
 
 Owner: authors use Zedrummer's SortingCDump (`../SortingCDump`, Win32) with CDMD 3.17.3;

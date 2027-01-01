@@ -15,7 +15,8 @@ dans l'éditeur, enregistré ou non.
   Une frame d'un dump dure jusqu'à la suivante, telle que l'import de dump la mesure. D'un dump
   endommagé, les frames qui précèdent le dommage sont utilisées ; la ligne au-dessus des images dit
   où il commence.
-- Le testeur montre trois DMD l'un au-dessus de l'autre, centrés : le plan à 32 lignes de
+- Le testeur montre trois DMD (quatre avec un dump en couleurs, voir "Ce que la machine montrait")
+  l'un au-dessus de l'autre, centrés : le plan à 32 lignes de
   libserum, la frame ROM qui a été transmise, et le plan à 64 lignes de libserum (un projet avec
   des frames originales en 256x64 ou en 192x64
   n'a que celui à 64 lignes). Les images grandissent avec la fenêtre, toutes trois à la même
@@ -99,6 +100,57 @@ plus vite ou plus lentement, une scène et une rotation non.
 `Jouer les scènes` (activé par défaut) désactive les scènes : libserum charge de nouveau le projet
 sans elles, ni celles du projet ni celles d'un `pup.csv` à côté de lui, et les frames du jeu sont
 testées seules ; une frame qui déclenche une scène montre alors sa propre image.
+
+## Ce que la machine montrait
+
+libdmdutil peut enregistrer l'image affichée à côté du dump des frames ROM : un dump en couleurs,
+`<nom>.565.txt` ou `<nom>.888.txt`, dans la résolution de l'écran, donc aussi en HD. S'il se trouve à
+côté du dump (`game.txt` et `game.565.txt`) ou dans le même zip, `Charger un dump...` le charge aussi.
+Vous pouvez aussi choisir le dump en couleurs ; c'est alors le dump à côté de lui qui est pris.
+
+Un quatrième DMD sous le plan à 64 lignes montre ce que la machine montrait à ce moment, et la ligne
+sous les images le compare avec ce que libserum fait de la frame maintenant :
+`la machine montrait la même chose` ou `la machine montrait N pixels différents`. Des pixels
+différents ne sont pas une erreur en soi : après une modification du projet, un ancien enregistrement
+diffère dans chaque frame modifiée. D'un dump en couleurs endommagé, les images qui précèdent le
+dommage sont utilisées.
+
+## Vérifier un dump
+
+`Vérifier le dump` transmet toutes les frames du dump à libserum et liste les erreurs trouvées à côté
+des images, une ligne par frame du projet avec le nombre de frames du dump (`Nombre`) et les tags de la
+frame. Un clic sur une ligne va à la frame du dump qui la montre le plus ; `Montrer dans l'éditeur`
+mène ensuite à la frame du projet. Les scènes ne sont pas jouées pendant la vérification. Les erreurs
+sont
+
+- `Non identifiée` : l'écran garde l'ancienne image. La frame manque au projet, ou un masque couvre
+  trop peu. `Ajouter au projet` l'ajoute. Des frames isolées dans une transition peuvent manquer à
+  dessein.
+- `Ne suit pas la ROM` : la ROM a allumé ou éteint des pixels et l'image ne le fait pas. Un texte de la
+  ROM manque, ou le texte de la frame du projet se trouve à sa place, comme `MULTIBALL` là où la ROM
+  montre `READY`. L'endroit a besoin d'une zone dynamique, d'une plus large, ou d'une frame à lui.
+  Moins de 10 pixels ne sont pas listés. Sont laissés de côté une frame qui démarre une scène devant
+  elle, une image entièrement sombre, les couleurs en rotation et, avec 16 nuances, les deux nuances
+  les plus faibles, qui sont surtout des bords adoucis.
+
+`Montrer les indications` liste ce qui est peut-être voulu :
+
+- `la machine montrait une autre image` : le projet a changé depuis l'enregistrement, ou la machine
+  joue une autre version. La ligne au-dessus de la liste dit combien de frames sont identiques ; si
+  toutes le sont, l'enregistrement a été fait avec cet état du projet.
+- `pas de HD`, dans un projet qui a des frames HD.
+
+La vérification ne trouve pas tout : une mauvaise couleur, une zone un peu trop étroite ou une frame
+identifiée comme une frame semblable lui paraissent justes. Parcourez ou lisez aussi le dump.
+
+## Une liste de frames à revoir
+
+`Taguer la sélection` donne aux frames du projet des lignes sélectionnées le tag du champ `Tag`,
+`review required` si vous n'en saisissez pas un autre. `Taguer la frame affichée` le fait pour la frame
+du projet affichée, pour une erreur que vous voyez vous-même ; aucune vérification n'est nécessaire.
+Choisissez ensuite le tag dans le filtre des frames pour lister ces frames (voir "Liste des frames",
+"Tags"), et retirez-le d'une frame quand elle est faite. Chaque tag est une étape de l'historique de la
+frame (`Annuler`). Une frame non identifiée n'a pas de frame du projet à taguer : ajoutez-la d'abord.
 
 Absent : la sortie vers un vrai DMD (ZeDMD, voir `Affichage -> Sortie vers le DMD`). Les packs PuP
 se jouent dans leur propre fenêtre, voir "Testeur PuP".

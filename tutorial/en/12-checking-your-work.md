@@ -26,6 +26,8 @@ trigger it reported.
 
 - `Next Unidentified` runs until a frame is not identified. That is the frame your project
   misses: a picture you deleted, a mask that hides too little, a score outside its zone.
+- `Check Dump` lists the frames that do not follow the ROM or are not identified. `Tag Selected`
+  puts them on a to-do list: a tag you can filter the strip by.
 - `Find Frame` looks for a project frame in the dump.
 - `Show In Editor` goes to the project frame that was identified, to fix it.
 

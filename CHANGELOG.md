@@ -5,6 +5,12 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- Frame tester: `Check Dump` lists the frames of a dump that libserum does not identify or whose
+  picture does not follow the ROM, such as an old text in place of the ROM's. A click goes to the
+  frame, and `Tag Selected` or `Tag Shown Frame` puts frames on a to-do list, by default with the tag
+  `review required`, for the frame filter.
+- Frame tester: a colored dump of the same recording (`.565.txt` or `.888.txt`, beside the dump or in
+  its zip) shows what the machine showed, compared with what the project makes of the frame now.
 - A zip with a colored dump in front of the dump can be loaded; the colored dump was taken for it.
 - A damaged dump can be used: `New Project From Dump`, `Add Frames From Dump...` and the frame
   tester take the frames before the damage and name its line, instead of refusing the whole dump.

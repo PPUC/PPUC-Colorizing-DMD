@@ -73,6 +73,7 @@ add_library(colorizing_qt_v2_core STATIC
     render/ProjectGeometry.cpp
     runtime/FrameIdentification.cpp
     runtime/CromcExport.cpp
+    runtime/DumpCheck.cpp
     runtime/FrameTester.cpp
     runtime/RuntimePreview.cpp
     runtime/Scenes.cpp

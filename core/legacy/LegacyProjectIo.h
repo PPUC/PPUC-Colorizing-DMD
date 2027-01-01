@@ -46,6 +46,8 @@ enum class LegacyIoStage : int {
     // entries.
     ReadingProjectFile,
     WritingProjectFile,
+    // The frame tester checks the frames of a dump (runtime/DumpCheck.h); done/total count them.
+    CheckingFrames,
 };
 
 // Shared between a load or save running on a worker thread and whoever shows its progress.

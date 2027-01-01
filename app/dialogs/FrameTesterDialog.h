@@ -12,15 +12,19 @@
 
 #include "FrameImageUtils.h"
 #include "document/ProjectDocument.h"
+#include "import/ColoredDumpReader.h"
+#include "runtime/DumpCheck.h"
 #include "runtime/FrameTester.h"
 #include "runtime/RuntimePreview.h"
 
 class QCheckBox;
 class QComboBox;
+class QGridLayout;
 class QLabel;
 class QPushButton;
 class QSlider;
 class QSpinBox;
+class QTreeWidget;
 
 namespace colorizing::app {
 
@@ -55,6 +59,12 @@ public:
                                              uint8_t group,
                                              const std::vector<uint32_t>& durationsMs)>
         onSceneTimingsRequested;
+    // Gives the project frames the tags of the text (comma-separated, as the Tags field takes
+    // them); returns how many frames changed, nothing when it failed. libserum does not use
+    // tags, so the project is not loaded again.
+    std::function<std::optional<std::size_t>(const std::vector<std::size_t>& frames,
+                                             const QString& tags)>
+        onTagFramesRequested;
     // After the dialog closed through Show In Editor: the frame to show.
     [[nodiscard]] std::optional<std::size_t> frameToShow() const;
     // The frame Show In Editor goes to: the frame libserum identified, or the tested project
@@ -80,6 +90,16 @@ public:
                                                  std::size_t last,
                                                  uint16_t sceneId,
                                                  uint8_t group);
+    // Dump: looks through all its frames for colorization errors (runtime::checkDump()) and lists
+    // them; returns whether it ran to the end.
+    bool checkDump();
+    // Goes to the dump frame of the finding, with the frame before it fed first, as what
+    // libserum identifies depends on it.
+    void showFinding(std::size_t findingIndex);
+    // Tags the project frames of the selected findings, or the frame on display (editorFrame()).
+    // Return how many frames changed.
+    std::size_t tagSelectedFindings();
+    std::size_t tagShownFrame();
     // Whether libserum plays the project's scenes (on by default); the project is loaded again.
     void setPlayScenes(bool play);
     // The scene the frame libserum shows belongs to, as the info line names it; empty for a
@@ -99,6 +119,13 @@ public:
     // otherwise the other one; nothing before a frame was fed.
     [[nodiscard]] const document::Rgb565Frame* currentPicture(bool preferRows64) const;
 
+    // What the machine showed at the dump's frame (the colored dump); nullptr without one.
+    [[nodiscard]] const importing::ColoredDumpFrame* playedFrame() const;
+    [[nodiscard]] const std::vector<runtime::DumpFinding>& findings() const
+    {
+        return m_check.findings;
+    }
+
     // The speaker light preview: what libserum starts (Settings -> Appearance).
     // Beside the 32-row plane, and beside the 64-row plane.
     [[nodiscard]] SpeakerLightPair* speakerLights() const { return m_speakerLights; }
@@ -117,6 +144,12 @@ private:
     void playStep();
     void rotateStep();
     void updateControls();
+    void showPlayedPicture();
+    void updateFindings();
+    [[nodiscard]] QString tagsText(const runtime::DumpFinding& finding) const;
+    // The project frames of the selected lines, each once.
+    [[nodiscard]] std::vector<std::size_t> selectedFindingFrames() const;
+    std::size_t tagFrames(const std::vector<std::size_t>& frames);
     // Asks for the scene, group and dump frames of applySceneTimings().
     void askForSceneTimings();
     double speed() const;
@@ -125,6 +158,13 @@ private:
     std::vector<std::size_t> m_selectedFrames;
     std::vector<runtime::TesterFrame> m_frames;
     bool m_dumpMode = false;
+    // What the machine showed during the dump's recording; empty without a colored dump.
+    importing::ColoredDump m_played;
+    // How many pixels of it differ from libserum's picture of the fed frame; nothing when the
+    // two cannot be compared.
+    std::optional<std::size_t> m_playedDifference;
+    runtime::DumpCheck m_check;
+    bool m_checked = false;
     QString m_source;
     std::size_t m_position = 0;
     runtime::RuntimeFrame m_result;
@@ -148,6 +188,16 @@ private:
     FramePictureView* m_rows32View = nullptr;
     FramePictureView* m_rows64View = nullptr;
     FramePictureView* m_originalView = nullptr;
+    FramePictureView* m_playedView = nullptr;
+    QGridLayout* m_pictures = nullptr;
+    QPushButton* m_checkButton = nullptr;
+    QWidget* m_findingsPanel = nullptr;
+    QLabel* m_findingsLabel = nullptr;
+    QCheckBox* m_hintsCheckBox = nullptr;
+    QTreeWidget* m_findingsList = nullptr;
+    QComboBox* m_tagComboBox = nullptr;
+    QPushButton* m_tagSelectedButton = nullptr;
+    QPushButton* m_tagShownButton = nullptr;
     SpeakerLightPair* m_speakerLights = nullptr;
     SpeakerLightPair* m_speakerLightsHd = nullptr;
     // The canvas' pixel shape and size (Settings -> Appearance).
