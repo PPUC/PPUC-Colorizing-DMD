@@ -7,6 +7,7 @@
 #include <tuple>
 #include <utility>
 
+#include "import/DumpFile.h"
 #include "runtime/RuntimePreview.h"
 
 namespace colorizing::runtime {
@@ -172,6 +173,47 @@ std::size_t missingPixels(const document::ProjectDocument& document,
 
 }  // namespace
 
+TesterRecording readTesterRecording(const std::string& chosenPath,
+                                    const document::ProjectDocument& document,
+                                    legacy::LegacyIoProgress& progress)
+{
+    TesterRecording recording;
+    const std::string path = importing::dumpOfColoredDump(chosenPath);
+    const auto report = [&progress](uint64_t bytes) {
+        progress.done = bytes;
+        return !progress.cancel.load();
+    };
+    // A .gz or .zip dump is decompressed while it is read.
+    importing::DumpFile file = importing::openDumpFile(path);
+    if (!file.ok()) {
+        recording.dump.error = file.error;
+        return recording;
+    }
+    progress.done = 0;
+    progress.total = file.sizeBytes;
+    progress.setStage(legacy::LegacyIoStage::Reading);
+    recording.dump = readTesterDump(*file.stream, document, report);
+    if (!recording.dump.error.empty() || recording.dump.cancelled) {
+        return recording;
+    }
+    const std::optional<importing::ColoredDumpFile> colored = importing::coloredDumpFor(path);
+    if (!colored) {
+        return recording;
+    }
+    importing::DumpFile coloredFile = importing::openDumpFile(colored->path, colored->kind);
+    if (!coloredFile.ok()) {
+        recording.played.error = coloredFile.error;
+        return recording;
+    }
+    progress.done = 0;
+    progress.total = coloredFile.sizeBytes;
+    recording.played = importing::readColoredDump(
+        *coloredFile.stream, colored->kind == importing::DumpFileKind::Colored888 ? 6 : 4,
+        report);
+    recording.dump.cancelled = recording.played.cancelled;
+    return recording;
+}
+
 std::optional<std::size_t> playedDifference(const RuntimeFrame& result,
                                             const document::Rgb565Frame& played)
 {
@@ -239,6 +281,7 @@ DumpCheck checkDump(const document::ProjectDocument& document,
     };
     std::map<std::size_t, std::vector<Suspect>> suspects;
 
+    check.frames.resize(frames.size());
     // The frame libserum identified last, where its search goes on.
     std::size_t searchStart = 0;
     for (std::size_t position = 0; position < frames.size(); ++position) {
@@ -266,6 +309,7 @@ DumpCheck checkDump(const document::ProjectDocument& document,
             continue;
         }
         searchStart = *frameIndex;
+        check.frames[position].projectFrame = frameIndex;
         if (startsCoveringScene(document, *frameIndex)) {
             continue;
         }
@@ -280,6 +324,7 @@ DumpCheck checkDump(const document::ProjectDocument& document,
             const importing::ColoredDumpFrame* shown = played->shownAt(frames[position].timecode);
             const std::optional<std::size_t> difference =
                 shown ? playedDifference(result, shown->picture()) : std::nullopt;
+            check.frames[position].playedPixels = difference;
             if (difference) {
                 ++check.playedCompared;
                 if (*difference == 0) {

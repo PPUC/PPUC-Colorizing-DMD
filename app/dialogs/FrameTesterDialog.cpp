@@ -494,52 +494,18 @@ bool FrameTesterDialog::loadProject()
 bool FrameTesterDialog::loadDumpFile(const QString& chosenPath)
 {
     setPlaying(0);
-    runtime::TesterDump dump;
     // The ROM frames are fed, also when the colored dump beside them was chosen.
     const QString path =
         QString::fromStdString(importing::dumpOfColoredDump(chosenPath.toStdString()));
-    importing::ColoredDump played;
+    runtime::TesterRecording recording;
     legacy::LegacyIoProgress progress;
-    // A .gz or .zip dump is decompressed while it is read (importing::openDumpFile()).
-    importing::DumpFile file = importing::openDumpFile(path.toStdString());
-    progress.total = file.sizeBytes;
     progress.setStage(legacy::LegacyIoStage::Reading);
     const std::optional<std::string> failure =
         runProjectTask(this, tr("Loading Frame Dump"), progress, [&]() {
-            if (!file.ok()) {
-                dump.error = file.error;
-                return;
-            }
-            dump = runtime::readTesterDump(*file.stream, m_document, [&progress](uint64_t bytes) {
-                progress.done = bytes;
-                return !progress.cancel.load();
-            });
-            if (!dump.error.empty() || dump.cancelled) {
-                return;
-            }
-            // What the machine showed meanwhile, when it was recorded too.
-            const std::optional<importing::ColoredDumpFile> colored =
-                importing::coloredDumpFor(path.toStdString());
-            if (!colored) {
-                return;
-            }
-            importing::DumpFile coloredFile =
-                importing::openDumpFile(colored->path, colored->kind);
-            if (!coloredFile.ok()) {
-                played.error = coloredFile.error;
-                return;
-            }
-            progress.done = 0;
-            progress.total = coloredFile.sizeBytes;
-            played = importing::readColoredDump(
-                *coloredFile.stream,
-                colored->kind == importing::DumpFileKind::Colored888 ? 6 : 4,
-                [&progress](uint64_t bytes) {
-                    progress.done = bytes;
-                    return !progress.cancel.load();
-                });
-            dump.cancelled = played.cancelled;
+            recording = runtime::readTesterRecording(path.toStdString(), m_document, progress);
         });
+    runtime::TesterDump& dump = recording.dump;
+    importing::ColoredDump& played = recording.played;
     if (failure) {
         dump.error = *failure;
     }

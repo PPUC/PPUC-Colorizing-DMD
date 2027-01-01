@@ -8,10 +8,24 @@
 
 #include "document/ProjectDocument.h"
 #include "import/ColoredDumpReader.h"
+#include "legacy/LegacyProjectIo.h"
 #include "runtime/FrameTester.h"
 #include "runtime/RuntimePreview.h"
 
 namespace colorizing::runtime {
+
+// A recording: the dump of the ROM frames and, when there is one, its colored dump.
+struct TesterRecording {
+    TesterDump dump;
+    // No frames without one; its error when it is there but cannot be read.
+    importing::ColoredDump played;
+};
+
+// Reads the dump and the colored dump in its zip or beside it. `path` may name the colored dump
+// as well. Cancelled by the progress, dump.cancelled is set.
+[[nodiscard]] TesterRecording readTesterRecording(const std::string& path,
+                                                  const document::ProjectDocument& document,
+                                                  legacy::LegacyIoProgress& progress);
 
 // Looks for colorization errors in a dump: feeds its frames to libserum with the whole project
 // loaded and looks at what libserum makes of them. Measured with recordings of two games
@@ -54,7 +68,17 @@ struct DumpFinding {
     std::size_t pixels = 0;
 };
 
+// What became of one frame of the dump.
+struct CheckedFrame {
+    // The project frame libserum identified.
+    std::optional<std::size_t> projectFrame;
+    // How many pixels the machine's picture differs in; nothing where the two were not compared.
+    std::optional<std::size_t> playedPixels;
+};
+
 struct DumpCheck {
+    // One for each frame of the dump.
+    std::vector<CheckedFrame> frames;
     // By kind, those with the most pixels first.
     std::vector<DumpFinding> findings;
     // The identified frames the colored dump has a picture of, and how many of them the project

@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "edit/EditBatch.h"
+#include "runtime/DumpCheck.h"
 
 namespace colorizing::document {
 class ProjectDocument;
@@ -219,6 +220,23 @@ public:
                                  const std::string& title,
                                  const std::string& body,
                                  GitHubDone done) = 0;
+
+    enum class DumpResult { Ok, Cancelled, Failed };
+    // A dump a plugin had checked (CheckDump), for the project as it was then.
+    struct CheckedDump {
+        runtime::TesterRecording recording;
+        runtime::DumpCheck check;
+        uint64_t revision = 0;
+    };
+    // dump: with Ok; error: with Failed, why.
+    using DumpDone = std::function<void(
+        DumpResult result, std::shared_ptr<const CheckedDump> dump, const std::string& error)>;
+    // Reads the dump and checks it with the open project, showing the progress and a way to
+    // cancel. done runs once after the call returned, not after the plugin unloaded. False while
+    // a check is under way.
+    virtual bool checkDump(const std::string& pluginId,
+                           const std::string& path,
+                           DumpDone done) = 0;
 };
 
 // The backend the API answers with from now on; nullptr: no project, no menu. Not owned.
@@ -227,6 +245,9 @@ void setEditorBackend(EditorBackend* backend);
 // Records an edit batch a plugin left open (see BeginEdit); called after the plugin bus ran
 // the plugins' messages.
 void finishOpenEditBatch();
+
+// Lets go of what the API keeps for a plugin (the dump of CheckDump), when it unloads.
+void forgetPlugin(const std::string& pluginId);
 
 // Broadcast to the plugins (CDMDPI_EVT_ON_PROJECT_CHANGED, CDMDPI_EVT_ON_SELECTION_CHANGED);
 // nothing while the plugin bus is not open.

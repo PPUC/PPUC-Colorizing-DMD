@@ -1,22 +1,26 @@
 #include "EditorPlugins.h"
 
 #include <QAction>
+#include <QApplication>
 #include <QDir>
 #include <QMenu>
 #include <QPushButton>
 #include <QSettings>
 
 #include <algorithm>
+#include <memory>
 #include <utility>
 
 #include "Appearance.h"
 #include "PluginStore.h"
 #include "Translations.h"
 #include "dialogs/PluginStoreDialog.h"
+#include "dialogs/ProjectTaskDialog.h"
 #include "dialogs/SettingsDialog.h"
 #include "document/ProjectDocument.h"
 #include "edit/EditBatch.h"
 #include "edit/EditCommand.h"
+#include "runtime/DumpCheck.h"
 #include "team/GitHub.h"
 #include "vpx/VpxHost.h"
 
@@ -258,6 +262,10 @@ void EditorPlugins::unload(const QString& id)
     removeMenuEntries(id.toStdString());
     m_settingsTabs.erase(id.toStdString());
     closeWindows(id.toStdString());
+    if (m_dumpRequest && m_dumpRequest->pluginId == id.toStdString()) {
+        m_dumpRequest.reset();
+    }
+    vpx::forgetPlugin(id.toStdString());
     m_loaded.removeAll(id);
     if (m_loaded.isEmpty()) {
         m_timer.stop();
@@ -266,6 +274,9 @@ void EditorPlugins::unload(const QString& id)
 
 void EditorPlugins::tick()
 {
+    if (m_checkingDump) {
+        return;
+    }
     vpx::Host::instance().process();
     vpx::finishOpenEditBatch();
     const document::ProjectDocument* current = document();
@@ -1010,6 +1021,73 @@ void EditorPlugins::answerGitHub(const std::weak_ptr<GitHubRequests>& requests,
     const GitHubDone done = std::move(request->second.done);
     open->erase(request);
     done(result, data);
+}
+
+bool EditorPlugins::checkDump(const std::string& pluginId,
+                              const std::string& path,
+                              DumpDone done)
+{
+    if (m_dumpRequest || m_checkingDump) {
+        return false;
+    }
+    m_dumpRequest = DumpRequest{pluginId, path, std::move(done)};
+    // The plugin's call returns before the progress window opens.
+    QTimer::singleShot(0, &m_gitHubContext, [this]() { runDumpCheck(); });
+    return true;
+}
+
+void EditorPlugins::runDumpCheck()
+{
+    if (!m_dumpRequest) {
+        return;
+    }
+    const DumpRequest request = *std::exchange(m_dumpRequest, std::nullopt);
+    const document::ProjectDocument* project = document();
+    if (!project) {
+        request.done(DumpResult::Failed, nullptr, tr("No project is open.").toStdString());
+        return;
+    }
+    // A window such as the frame tester holds libserum, or the editor is at work.
+    if (QApplication::activeModalWidget()) {
+        request.done(DumpResult::Failed, nullptr,
+                     tr("Another window of the editor is open. Close it first.").toStdString());
+        return;
+    }
+    const auto dump = std::make_shared<CheckedDump>();
+    dump->revision = project->revision();
+    legacy::LegacyIoProgress progress;
+    progress.setStage(legacy::LegacyIoStage::Reading);
+    m_checkingDump = true;
+    const std::optional<std::string> failure =
+        runProjectTask(m_window.parent, tr("Checking Dump"), progress, [&]() {
+            dump->recording = runtime::readTesterRecording(request.path, *project, progress);
+            const runtime::TesterDump& frames = dump->recording.dump;
+            if (!frames.error.empty() || frames.cancelled) {
+                return;
+            }
+            progress.done = 0;
+            progress.total = frames.frames.size();
+            progress.setStage(legacy::LegacyIoStage::CheckingFrames);
+            const importing::ColoredDump& played = dump->recording.played;
+            dump->check = runtime::checkDump(
+                *project, frames.frames, played.frames.empty() ? nullptr : &played,
+                [&progress](std::size_t done, std::size_t total) {
+                    progress.done = done;
+                    progress.total = total;
+                    return !progress.cancel.load();
+                });
+        });
+    m_checkingDump = false;
+    const std::string error = failure                               ? *failure
+                              : !dump->recording.dump.error.empty() ? dump->recording.dump.error
+                                                                    : dump->check.error;
+    if (!error.empty()) {
+        request.done(DumpResult::Failed, nullptr, error);
+    } else if (dump->recording.dump.cancelled || dump->check.cancelled) {
+        request.done(DumpResult::Cancelled, nullptr, {});
+    } else {
+        request.done(DumpResult::Ok, dump, {});
+    }
 }
 
 void EditorPlugins::closeWindows(const std::string& pluginId)

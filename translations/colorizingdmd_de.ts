@@ -1833,6 +1833,18 @@ Stimmen Sie nur zu, wenn alle zustimmen, die an der Kolorierung gearbeitet haben
         <source>Do Not Allow</source>
         <translation>Nicht erlauben</translation>
     </message>
+    <message>
+        <source>No project is open.</source>
+        <translation>Es ist kein Projekt geöffnet.</translation>
+    </message>
+    <message>
+        <source>Another window of the editor is open. Close it first.</source>
+        <translation>Ein anderes Fenster des Editors ist offen. Bitte zuerst schließen.</translation>
+    </message>
+    <message>
+        <source>Checking Dump</source>
+        <translation>Dump wird geprüft</translation>
+    </message>
 </context>
 <context>
     <name>ExportVersionDialog</name>

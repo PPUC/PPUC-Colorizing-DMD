@@ -1833,6 +1833,18 @@ N&apos;acceptez que si tous ceux qui ont travaillé à la colorisation sont d&ap
         <source>Do Not Allow</source>
         <translation>Ne pas autoriser</translation>
     </message>
+    <message>
+        <source>No project is open.</source>
+        <translation>Aucun projet n&apos;est ouvert.</translation>
+    </message>
+    <message>
+        <source>Another window of the editor is open. Close it first.</source>
+        <translation>Une autre fenêtre de l&apos;éditeur est ouverte. Fermez-la d&apos;abord.</translation>
+    </message>
+    <message>
+        <source>Checking Dump</source>
+        <translation>Vérification du dump</translation>
+    </message>
 </context>
 <context>
     <name>ExportVersionDialog</name>

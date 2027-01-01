@@ -1267,15 +1267,19 @@ libserum without scenes and compares, for ROM pixels switched against the origin
 frame, libserum's picture with that of the original (`renderFrame()`). Measured with two recordings:
 one of Ghostbusters (498 frames, with the state of the project it was made with: 2 project frames
 found, both errors the author had corrected later) and one of Star Trek TNG (148 frames: 1 not
-identified, 1 finding of 15 pixels). libserum reproduces a recording pixel by pixel with the state
-of the project it was made with, so a difference tells of a changed project, not of an error.
+identified, 1 finding of 15 pixels: "6 SECONDS ADDED" for the ROM's "13"). libserum reproduces a
+recording pixel by pixel with the state of the project it was made with, so a difference tells of a
+changed project, not of an error.
 
 Tried and dropped as too noisy: color jumps between two dump frames (40 of 148) and lit ROM pixels
 shown dark (202 of 498). Known gap: zones that are too narrow by a few pixels; of 27 dump frames a
 later correction of the Ghostbusters project changed, the check finds 1.
 
-Open, next stage: the editor API (version 22) gives plugins the findings, the ROM frame and the
-machine's picture, for the AI assistant to work on the tagged frames.
+v22 of the editor API (for the AI assistant): CheckDump runs the same check through
+`EditorPlugins::checkDump()` with `runProjectTask()`. While it runs the plugin bus is not served
+(`m_checkingDump`), as another call could change the project under the worker; it is refused while
+a modal window is open, as the frame tester holds libserum. `EditorApi.cpp` keeps each plugin's
+last checked dump.
 
 ## SortingCDump (2026-10-15)
 

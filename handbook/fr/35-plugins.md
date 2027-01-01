@@ -208,5 +208,10 @@ Avant la première demande d'un plugin à un dépôt, l'éditeur vous pose la qu
 vaut dès lors pour ce plugin et ce dépôt, `Ne pas autoriser` jusqu'à ce que le plugin redemande.
 Le plugin ne reçoit ni votre mot de passe ni le jeton du compte. Les formulaires dynamiques
 acceptent jusqu'à six boutons supplémentaires.
+La version 22 permet aux plugins de chercher les erreurs de colorisation dans un dump du jeu
+(`CheckDump`), comme le fait `Vérifier le dump` du testeur de frames (voir « Testeur de frames »).
+L'éditeur montre l'avancement, et vous pouvez annuler. Le plugin lit ensuite les résultats, ce que
+libserum a identifié à chaque frame du dump, les frames de la ROM et les images que la machine
+montrait.
 Ses fonctions s'exécutent sur le thread principal de l'éditeur ; un thread de plugin passe par
 `RunOnMainThread`.

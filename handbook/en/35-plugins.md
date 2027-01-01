@@ -183,4 +183,8 @@ there (`OpenGitHubIssue`) with the account you are signed in with (`Team` menu).
 first request to a repository the editor asks you: `Allow` holds for this plugin and this
 repository from then on, `Do Not Allow` until the plugin asks again. The plugin does not get your
 password or the account's token. Live forms take up to six extra buttons.
+Version 22 lets plugins check a dump of the game for colorization errors (`CheckDump`), as
+`Check Dump` of the frame tester does (see "Frame Tester"). The editor shows the progress, and you
+can cancel. The plugin then reads the findings, what libserum identified at each frame of the dump,
+the ROM's frames and the pictures the machine showed.
 Its functions run on the editor's main thread; a plugin thread goes through `RunOnMainThread`.

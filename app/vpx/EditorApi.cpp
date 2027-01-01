@@ -8,6 +8,7 @@
 #include <exception>
 #include <functional>
 #include <iterator>
+#include <map>
 #include <memory>
 #include <optional>
 #include <set>
@@ -60,6 +61,9 @@ struct OpenBatch {
     edit::EditBatch batch;
 };
 std::optional<OpenBatch> g_batch;
+
+// The dump each plugin had checked last, by plugin id.
+std::map<std::string, std::shared_ptr<const EditorBackend::CheckedDump>> g_checkedDumps;
 
 const ProjectDocument* openDocument()
 {
@@ -2481,8 +2485,153 @@ int MSGPIAPI openGitHubIssue(uint32_t endpointId, const char* repository, const 
     return 1;
 }
 
+// ---- Checking a dump (version 22) ----------------------------------------------------------
+
+int MSGPIAPI checkDump(uint32_t endpointId, const char* path, cdmdpi_dump_callback done,
+                       void* userData)
+{
+    // An open batch shows a project that may be taken back.
+    if (!openDocument() || !path || !*path || !done || g_batch) {
+        return 0;
+    }
+    const std::string pluginId = pluginIdOf(endpointId);
+    return g_backend->checkDump(
+               pluginId, path,
+               [pluginId, done, userData](EditorBackend::DumpResult result,
+                                          std::shared_ptr<const EditorBackend::CheckedDump> dump,
+                                          const std::string& error) {
+                   uint32_t code = CDMDPI_DUMP_FAILED;
+                   switch (result) {
+                   case EditorBackend::DumpResult::Ok:
+                       code = CDMDPI_DUMP_OK;
+                       g_checkedDumps[pluginId] = std::move(dump);
+                       break;
+                   case EditorBackend::DumpResult::Cancelled:
+                       code = CDMDPI_DUMP_CANCELLED;
+                       break;
+                   case EditorBackend::DumpResult::Failed:
+                       break;
+                   }
+                   done(userData, code, error.c_str());
+               })
+               ? 1
+               : 0;
+}
+
+// nullptr before the plugin had one checked.
+std::shared_ptr<const EditorBackend::CheckedDump> checkedDumpOf(uint32_t endpointId)
+{
+    const auto found = g_checkedDumps.find(pluginIdOf(endpointId));
+    return found == g_checkedDumps.end() ? nullptr : found->second;
+}
+
+int MSGPIAPI getDumpInfo(uint32_t endpointId, ColorizingDMDDumpInfo* info)
+{
+    const auto dump = checkedDumpOf(endpointId);
+    if (!dump || !info) {
+        return 0;
+    }
+    *info = ColorizingDMDDumpInfo{};
+    info->frameCount = static_cast<uint32_t>(dump->recording.dump.frames.size());
+    info->findingCount = static_cast<uint32_t>(dump->check.findings.size());
+    info->hasPlayed = dump->recording.played.frames.empty() ? 0 : 1;
+    info->playedCompared = static_cast<uint32_t>(dump->check.playedCompared);
+    info->playedSame = static_cast<uint32_t>(dump->check.playedSame);
+    const std::optional<importing::DumpError>& damage = dump->recording.dump.damage;
+    info->damagedLine = damage ? static_cast<uint32_t>(damage->line) : 0;
+    info->revision = dump->revision;
+    return 1;
+}
+
+int MSGPIAPI getDumpFinding(uint32_t endpointId, uint32_t index, ColorizingDMDDumpFinding* finding)
+{
+    const auto dump = checkedDumpOf(endpointId);
+    if (!dump || !finding || index >= dump->check.findings.size()) {
+        return 0;
+    }
+    const runtime::DumpFinding& found = dump->check.findings[index];
+    *finding = ColorizingDMDDumpFinding{};
+    switch (found.kind) {
+    case runtime::DumpFindingKind::NotIdentified:
+        finding->kind = CDMDPI_FINDING_NOT_IDENTIFIED;
+        break;
+    case runtime::DumpFindingKind::ContentMissing:
+        finding->kind = CDMDPI_FINDING_CONTENT_MISSING;
+        break;
+    case runtime::DumpFindingKind::PlayedDiffers:
+        finding->kind = CDMDPI_FINDING_PLAYED_DIFFERS;
+        break;
+    case runtime::DumpFindingKind::NoHd:
+        finding->kind = CDMDPI_FINDING_NO_HD;
+        break;
+    }
+    finding->frame =
+        found.projectFrame ? static_cast<uint32_t>(*found.projectFrame) : CDMDPI_NONE;
+    finding->positionCount = static_cast<uint32_t>(found.positions.size());
+    finding->worstPosition = static_cast<uint32_t>(found.worstPosition);
+    finding->pixels = static_cast<uint32_t>(found.pixels);
+    return 1;
+}
+
+uint32_t MSGPIAPI getDumpFindingPositions(uint32_t endpointId, uint32_t index,
+                                          uint32_t* positions, uint32_t capacity)
+{
+    const auto dump = checkedDumpOf(endpointId);
+    if (!dump || index >= dump->check.findings.size()) {
+        return 0;
+    }
+    const std::vector<std::size_t>& found = dump->check.findings[index].positions;
+    return copyAll(found, found.size(), positions, capacity);
+}
+
+int MSGPIAPI getDumpFrame(uint32_t endpointId, uint32_t position, ColorizingDMDDumpFrame* frame)
+{
+    const auto dump = checkedDumpOf(endpointId);
+    if (!dump || !frame || position >= dump->check.frames.size()) {
+        return 0;
+    }
+    const runtime::TesterFrame& rom = dump->recording.dump.frames[position];
+    const runtime::CheckedFrame& checked = dump->check.frames[position];
+    frame->timeMs = rom.timecode;
+    frame->durationMs = rom.durationMs;
+    frame->identified =
+        checked.projectFrame ? static_cast<uint32_t>(*checked.projectFrame) : CDMDPI_NONE;
+    frame->playedPixels =
+        checked.playedPixels ? static_cast<uint32_t>(*checked.playedPixels) : CDMDPI_NONE;
+    return 1;
+}
+
+uint32_t MSGPIAPI getDumpOriginal(uint32_t endpointId, uint32_t position, uint8_t* pixels,
+                                  uint32_t capacity, uint32_t* width, uint32_t* height)
+{
+    const auto dump = checkedDumpOf(endpointId);
+    if (!dump || position >= dump->recording.dump.frames.size()) {
+        return 0;
+    }
+    const document::IndexedFrame& original = dump->recording.dump.frames[position].original;
+    setSize(original.size, width, height);
+    return copyAll(original.pixels, original.pixels.size(), pixels, capacity);
+}
+
+uint32_t MSGPIAPI getDumpPlayed(uint32_t endpointId, uint32_t position, uint16_t* pixels,
+                                uint32_t capacity, uint32_t* width, uint32_t* height)
+{
+    const auto dump = checkedDumpOf(endpointId);
+    if (!dump || position >= dump->recording.dump.frames.size()) {
+        return 0;
+    }
+    const importing::ColoredDumpFrame* shown =
+        dump->recording.played.shownAt(dump->recording.dump.frames[position].timecode);
+    if (!shown) {
+        return 0;
+    }
+    const document::Rgb565Frame picture = shown->picture();
+    setSize(picture.size, width, height);
+    return copyAll(picture.pixels, picture.pixels.size(), pixels, capacity);
+}
+
 const ColorizingDMDEditorAPI kApi{
-    21,
+    22,
     &getProjectInfo,
     &getFrameInfo,
     &getOriginalFrame,
@@ -2579,6 +2728,13 @@ const ColorizingDMDEditorAPI kApi{
     &changeFrameTags,
     &readGitHubFile,
     &openGitHubIssue,
+    &checkDump,
+    &getDumpInfo,
+    &getDumpFinding,
+    &getDumpFindingPositions,
+    &getDumpFrame,
+    &getDumpOriginal,
+    &getDumpPlayed,
 };
 
 void MSGPIAPI onGetApi(const unsigned int, void*, void* msgData)
@@ -2601,6 +2757,12 @@ void setEditorBackend(EditorBackend* backend)
 {
     g_backend = backend;
     g_batch.reset();
+    g_checkedDumps.clear();
+}
+
+void forgetPlugin(const std::string& pluginId)
+{
+    g_checkedDumps.erase(pluginId);
 }
 
 void notifyProjectChanged()
@@ -2659,6 +2821,8 @@ namespace colorizing::vpx {
 
 void setEditorBackend(EditorBackend*) {}
 void finishOpenEditBatch() {}
+
+void forgetPlugin(const std::string&) {}
 void notifyProjectChanged() {}
 void notifySelectionChanged() {}
 const void* editorApiTable()

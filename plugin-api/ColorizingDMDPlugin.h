@@ -1,8 +1,9 @@
 // license:GPLv3+
 //
-// ColorizingDMD editor API for plugins, version 21 (version 20 without GitHub and with at most
-// four extra buttons in a live form, version 19 without fields for long
-// texts and for files to write either, version 18 without the frames' tags either,
+// ColorizingDMD editor API for plugins, version 22 (version 21 without checking dumps,
+// version 20 without GitHub and with at most four extra buttons in a live form, version 19
+// without fields for long texts and for files to write either, version 18 without the frames'
+// tags either,
 // version 17 without new backgrounds and background masks either, version 16 without the
 // settings tab either,
 // version 15 without the release terms either, version 14 without sprites, palettes, color
@@ -297,6 +298,53 @@ typedef void(MSGPIAPI* cdmdpi_form_closed_callback)(void* userData, uint32_t res
 // data is size bytes and a NUL behind them, valid during the call.
 typedef void(MSGPIAPI* cdmdpi_github_callback)(void* userData, uint32_t result, const char* data,
                                                uint32_t size);
+
+// ---- Checking a dump (version 22) ---------------------------------------------------------------
+// What CheckDump answers. error: why it failed, for the author ("" otherwise), valid during the
+// call.
+#define CDMDPI_DUMP_OK 0
+#define CDMDPI_DUMP_CANCELLED 1 // by the author
+#define CDMDPI_DUMP_FAILED 2
+typedef void(MSGPIAPI* cdmdpi_dump_callback)(void* userData, uint32_t result, const char* error);
+
+typedef struct ColorizingDMDDumpInfo
+{
+   uint32_t frameCount;
+   uint32_t findingCount;
+   uint32_t hasPlayed;      // the recording has a colored dump: what the machine showed
+   uint32_t playedCompared; // the frames compared with it, and those the project colors just so;
+   uint32_t playedSame;     // all of them: it was recorded with this state of the project
+   uint32_t damagedLine;    // the dump is used up to this line, 0 for all of it
+   uint64_t revision;       // the project's revision the check was made with
+} ColorizingDMDDumpInfo;
+
+// The kinds of a finding.
+// Errors: libserum identifies no frame; the ROM switched pixels that the picture does not
+// follow, so the frame needs a dynamic zone there, or another one should have been identified.
+#define CDMDPI_FINDING_NOT_IDENTIFIED 0
+#define CDMDPI_FINDING_CONTENT_MISSING 1
+// Hints: the machine showed another picture than the project gives now; the frame has no HD in a
+// project that has HD.
+#define CDMDPI_FINDING_PLAYED_DIFFERS 2
+#define CDMDPI_FINDING_NO_HD 3
+typedef struct ColorizingDMDDumpFinding
+{
+   uint32_t kind;          // CDMDPI_FINDING_...
+   uint32_t frame;         // the project frame, CDMDPI_NONE for NOT_IDENTIFIED
+   uint32_t positionCount; // the dump frames it was found at (GetDumpFindingPositions)
+   uint32_t worstPosition; // of them, the one with the most pixels
+   uint32_t pixels;        // how many there: ROM pixels for CONTENT_MISSING, pixels of the
+                           // machine's picture for PLAYED_DIFFERS, 0 for the others
+} ColorizingDMDDumpFinding;
+
+typedef struct ColorizingDMDDumpFrame
+{
+   uint32_t timeMs;       // on the dump's clock
+   uint32_t durationMs;
+   uint32_t identified;   // the project frame, CDMDPI_NONE for none
+   uint32_t playedPixels; // the pixels the machine showed otherwise than the project does;
+                          // CDMDPI_NONE where the two were not compared
+} ColorizingDMDDumpFrame;
 
 // ---- Scenes (version 9) -----------------------------------------------------------------------
 // What libserum shows when a scene has played (ColorizingDMDScene.finish).
@@ -1030,5 +1078,37 @@ typedef struct ColorizingDMDEditorAPI
    // Opens an issue. Do it only for what the author just asked for: it is written in their name.
    int(MSGPIAPI* OpenGitHubIssue)(uint32_t endpointId, const char* repository, const char* title,
                                   const char* body, cdmdpi_github_callback done, void* userData);
+
+   // ---- Checking a dump (version 22) -----------------------------------------------------------
+   // Reads a dump of the game (path: a text, .gz or .zip file) and looks for colorization errors,
+   // as Check Dump of the frame tester does. What the machine showed is read as well when the
+   // recording has it, in the zip or beside the dump (".565.txt", ".888.txt"). The author sees
+   // the progress and can cancel. done runs once with CDMDPI_DUMP_..., on the main thread and
+   // after the call returned; not after the plugin unloaded. Returns 0 without a project, a path
+   // or done, inside an edit batch and while another check is under way.
+   //
+   // The editor keeps the plugin's last checked dump for the functions below, also when the
+   // project changes: then the frame numbers in it are those of ColorizingDMDDumpInfo.revision.
+   // Dump frames are numbered from 0, as in the frame tester.
+   int(MSGPIAPI* CheckDump)(uint32_t endpointId, const char* path, cdmdpi_dump_callback done,
+                            void* userData);
+   // Return 0 (filling nothing) without a checked dump or for an index it does not have.
+   int(MSGPIAPI* GetDumpInfo)(uint32_t endpointId, ColorizingDMDDumpInfo* info);
+   // The errors come first, then by kind, those with the most pixels first.
+   int(MSGPIAPI* GetDumpFinding)(uint32_t endpointId, uint32_t index,
+                                 ColorizingDMDDumpFinding* finding);
+   // The dump frames of a finding, ascending.
+   uint32_t(MSGPIAPI* GetDumpFindingPositions)(uint32_t endpointId, uint32_t index,
+                                               uint32_t* positions, uint32_t capacity);
+   int(MSGPIAPI* GetDumpFrame)(uint32_t endpointId, uint32_t position,
+                               ColorizingDMDDumpFrame* frame);
+   // The ROM's frame: a shade per pixel, as GetOriginalFrame; RunOriginals tells what libserum
+   // makes of it now.
+   uint32_t(MSGPIAPI* GetDumpOriginal)(uint32_t endpointId, uint32_t position, uint8_t* pixels,
+                                       uint32_t capacity, uint32_t* width, uint32_t* height);
+   // The picture the machine showed then, RGB565, in the size of its display; 0 when the
+   // recording does not tell.
+   uint32_t(MSGPIAPI* GetDumpPlayed)(uint32_t endpointId, uint32_t position, uint16_t* pixels,
+                                     uint32_t capacity, uint32_t* width, uint32_t* height);
 
 } ColorizingDMDEditorAPI;

@@ -173,6 +173,7 @@ public:
                          const std::string& title,
                          const std::string& body,
                          GitHubDone done) override;
+    bool checkDump(const std::string& pluginId, const std::string& path, DumpDone done) override;
     [[nodiscard]] std::optional<std::string> formValue(const std::string& pluginId,
                                                        const std::string& key) const override;
     bool updateFormField(const std::string& pluginId,
@@ -209,6 +210,7 @@ private:
     void updateMenu();
     // Closes the plugin's windows without telling it (it is unloading).
     void closeWindows(const std::string& pluginId);
+    void runDumpCheck();
     // Opens the plugin's form; false when it has one open.
     bool openForm(const std::string& pluginId,
                   const std::string& title,
@@ -286,6 +288,15 @@ private:
                              const std::string& data);
     std::shared_ptr<GitHubRequests> m_gitHubRequests = std::make_shared<GitHubRequests>();
     uint64_t m_gitHubNumber = 0;
+    // The check a plugin asked for, until it was told the result.
+    struct DumpRequest {
+        std::string pluginId;
+        std::string path;
+        DumpDone done;
+    };
+    std::optional<DumpRequest> m_dumpRequest;
+    // While a check runs: plugins wait, as they could change the project under it.
+    bool m_checkingDump = false;
     QPointer<QMessageBox> m_gitHubQuestion;
     std::string m_gitHubPlugin;
     // The parent of what runs later, so that it does not after the window is gone.

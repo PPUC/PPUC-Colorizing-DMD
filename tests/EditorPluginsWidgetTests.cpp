@@ -1,17 +1,23 @@
 // The editor API for plugins (plugin-api/ColorizingDMDPlugin.h), called as a plugin does,
 // answered by EditorPlugins over a project; and EditorPlugins' menu and notifications.
 
+#include <atomic>
+#include <chrono>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
 #include <map>
+#include <memory>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include <QAbstractButton>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCoreApplication>
+#include <QDialog>
 #include <QDir>
 #include <QFile>
 #include <QGridLayout>
@@ -35,6 +41,7 @@
 #include "EditMenuActions.h"
 #include "EditorPlugins.h"
 #include "Translations.h"
+#include "dialogs/ProjectTaskDialog.h"
 #include "dialogs/SettingsDialog.h"
 #include "RuntimeFixtures.h"
 #include "document/DofEvents.h"
@@ -852,6 +859,205 @@ void testBackgrounds()
 }
 
 // Version 19: the frames' tags read and changed.
+struct DumpAnswers {
+    std::vector<uint32_t> results;
+    std::string error;
+};
+void MSGPIAPI dumpChecked(void* userData, uint32_t result, const char* error)
+{
+    auto* answers = static_cast<DumpAnswers*>(userData);
+    answers->results.push_back(result);
+    answers->error = error;
+}
+
+// Version 22: a dump checked for a plugin, and what it reads of it.
+void testCheckDump()
+{
+    document::ProjectDocument document = document::ProjectDocument::fromSnapshot(
+        runtime_fixtures::makeFullProject(render::PlaneLayout::Ordinary));
+    QMenu menu;
+    bool open = true;
+    app::EditorPlugins::Window window;
+    window.menu = &menu;
+    window.document = [&]() { return open ? &document : nullptr; };
+    window.editableDocument = [&]() { return open ? &document : nullptr; };
+    window.recordEdit = [](std::unique_ptr<edit::EditCommand>) { return true; };
+    window.currentFrame = []() { return std::optional<std::size_t>(0); };
+    window.selectedFrames = []() { return std::vector<std::size_t>{0}; };
+    auto plugins = std::make_unique<app::EditorPlugins>(std::move(window));
+    const auto* api = static_cast<const ColorizingDMDEditorAPI*>(vpx::editorApiTable());
+    const uint32_t plugin = 7;
+    constexpr uint32_t kPixels = 128 * 32;
+
+    // Frame 0, a picture no frame has, then one only the mask of frame 7 lets through.
+    document::IndexedFrame unknown = document.originalFrame(0);
+    unknown.pixels[16 * 128 + 64] =
+        static_cast<uint8_t>((unknown.pixels[16 * 128 + 64] + 1) % 4);
+    const std::vector<uint8_t> blank(kPixels, 0);
+    std::vector<uint8_t> mask(kPixels, 1);
+    mask[16 * 128 + 64] = 0;
+    const uint32_t masked[] = {7};
+    expect(api->BeginEdit(plugin, "Mask") == 1 &&
+               api->AddComparisonMask(plugin, mask.data(), kPixels, masked, 1) == 1,
+           "a mask for frame 7");
+    document::IndexedFrame other = document.originalFrame(7);
+    std::size_t switched = 0;
+    for (std::size_t i = 0; i < kPixels; ++i) {
+        if (mask[i] && other.pixels[i] > 0) {
+            other.pixels[i] = 0;
+            ++switched;
+        }
+    }
+    expect(switched > 100, "the fixture's frame 7 has lit pixels");
+
+    QTemporaryDir directory;
+    const QString path = directory.filePath(QStringLiteral("game.txt"));
+    const QString coloredPath = directory.filePath(QStringLiteral("game.565.txt"));
+    std::string rom;
+    for (const auto& [time, pixels] :
+         {std::pair{"0x00000000", document.originalFrame(0).pixels.toVector()},
+          std::pair{"0x00000028", unknown.pixels.toVector()},
+          std::pair{"0x00000050", other.pixels.toVector()}}) {
+        rom += time;
+        for (std::size_t i = 0; i < pixels.size(); ++i) {
+            rom += (i % 128 == 0 ? "\n" : "") + std::string(1, static_cast<char>('0' + pixels[i]));
+        }
+        rom += "\n\n";
+    }
+    // The machine showed frame 0 with one other pixel, and nothing later.
+    std::vector<uint16_t> shown =
+        document.colorizedFrame(0, render::Resolution::Sd).pixels.toVector();
+    shown[5] = static_cast<uint16_t>(shown[5] ^ 0xffff);
+    std::string colored = "0x00000000";
+    for (std::size_t i = 0; i < shown.size(); ++i) {
+        char text[8];
+        std::snprintf(text, sizeof text, "%04x", shown[i]);
+        colored += (i % 128 == 0 ? "\n" : "") + std::string(text);
+    }
+    for (const auto& [name, text] :
+         {std::pair{path, rom}, std::pair{coloredPath, colored + "\n\n"}}) {
+        QFile file(name);
+        expect(file.open(QIODevice::WriteOnly) &&
+                   file.write(QByteArray::fromStdString(text)) > 0,
+               "write the dumps");
+    }
+    const std::string file = path.toStdString();
+
+    DumpAnswers answers;
+    ColorizingDMDDumpInfo info{};
+    ColorizingDMDDumpFinding finding{};
+    ColorizingDMDDumpFrame frame{};
+    expect(api->CheckDump(plugin, file.c_str(), &dumpChecked, &answers) == 0,
+           "not inside an edit batch");
+    expect(api->EndEdit(plugin, 1) == 1, "the mask stays");
+    expect(api->CheckDump(plugin, "", &dumpChecked, &answers) == 0 &&
+               api->CheckDump(plugin, file.c_str(), nullptr, nullptr) == 0 &&
+               api->GetDumpInfo(plugin, &info) == 0 && api->GetDumpFrame(plugin, 0, &frame) == 0 &&
+               api->GetDumpOriginal(plugin, 0, nullptr, 0, nullptr, nullptr) == 0,
+           "no file, nobody to tell, and nothing to read before a check");
+    expect(api->CheckDump(plugin, file.c_str(), &dumpChecked, &answers) == 1 &&
+               api->CheckDump(plugin, file.c_str(), &dumpChecked, &answers) == 0 &&
+               answers.results.empty(),
+           "the call returns first; one check at a time");
+    QCoreApplication::processEvents();
+    expect(answers.results == std::vector<uint32_t>{CDMDPI_DUMP_OK} && answers.error.empty(),
+           "the dump is checked: " + answers.error);
+    expect(api->GetDumpInfo(plugin, &info) == 1 && info.frameCount == 3 && info.hasPlayed == 1 &&
+               info.playedCompared == 1 && info.playedSame == 0 && info.damagedLine == 0 &&
+               info.revision == document.revision(),
+           "what was checked");
+    const auto findingOf = [&](uint32_t kind) {
+        for (uint32_t index = 0; index < info.findingCount; ++index) {
+            if (api->GetDumpFinding(plugin, index, &finding) == 1 && finding.kind == kind) {
+                return index;
+            }
+        }
+        return CDMDPI_NONE;
+    };
+    uint32_t position = CDMDPI_NONE;
+    const uint32_t unidentified = findingOf(CDMDPI_FINDING_NOT_IDENTIFIED);
+    expect(unidentified != CDMDPI_NONE && finding.frame == CDMDPI_NONE &&
+               finding.positionCount == 1 && finding.worstPosition == 1 &&
+               api->GetDumpFindingPositions(plugin, unidentified, &position, 1) == 1 &&
+               position == 1,
+           "the unknown picture");
+    expect(findingOf(CDMDPI_FINDING_CONTENT_MISSING) != CDMDPI_NONE && finding.frame == 7 &&
+               finding.worstPosition == 2 && finding.pixels >= 10,
+           "the frame that does not follow the ROM");
+    expect(findingOf(CDMDPI_FINDING_PLAYED_DIFFERS) != CDMDPI_NONE && finding.frame == 0 &&
+               finding.pixels == 1,
+           "the frame the machine showed otherwise");
+    expect(api->GetDumpFinding(plugin, info.findingCount, &finding) == 0 &&
+               api->GetDumpFindingPositions(plugin, info.findingCount, nullptr, 0) == 0,
+           "no more findings");
+    expect(api->GetDumpFrame(plugin, 0, &frame) == 1 && frame.identified == 0 &&
+               frame.playedPixels == 1 && frame.timeMs == 0 && frame.durationMs == 40 &&
+               api->GetDumpFrame(plugin, 1, &frame) == 1 && frame.identified == CDMDPI_NONE &&
+               frame.playedPixels == CDMDPI_NONE && frame.timeMs == 40 &&
+               api->GetDumpFrame(plugin, 2, &frame) == 1 && frame.identified == 7 &&
+               api->GetDumpFrame(plugin, 3, &frame) == 0,
+           "what became of each frame");
+    std::vector<uint8_t> original(kPixels);
+    std::vector<uint16_t> machine(kPixels);
+    uint32_t width = 0;
+    uint32_t height = 0;
+    expect(api->GetDumpOriginal(plugin, 1, original.data(), kPixels, &width, &height) ==
+                   kPixels &&
+               width == 128 && height == 32 && original == unknown.pixels.toVector(),
+           "the ROM's frame");
+    expect(api->GetDumpPlayed(plugin, 0, machine.data(), kPixels, &width, &height) == kPixels &&
+               width == 128 && height == 32 && machine == shown &&
+               api->GetDumpPlayed(plugin, 2, nullptr, 0, nullptr, nullptr) == 0,
+           "the machine's picture, and none after the recording's last one");
+
+    // What cannot be checked keeps the dump of before.
+    answers = {};
+    api->CheckDump(plugin, (file + ".none").c_str(), &dumpChecked, &answers);
+    QCoreApplication::processEvents();
+    expect(answers.results == std::vector<uint32_t>{CDMDPI_DUMP_FAILED} &&
+               !answers.error.empty() && api->GetDumpInfo(plugin, &info) == 1 &&
+               info.frameCount == 3,
+           "no such file");
+    answers = {};
+    {
+        QDialog modal;
+        modal.setModal(true);
+        modal.show();
+        api->CheckDump(plugin, file.c_str(), &dumpChecked, &answers);
+        QCoreApplication::processEvents();
+    }
+    expect(answers.results == std::vector<uint32_t>{CDMDPI_DUMP_FAILED} &&
+               answers.error.find("window") != std::string::npos,
+           "another window has the editor");
+    answers = {};
+    app::setProjectTaskDialogDelayMs(0);
+    std::atomic<bool> go{false};
+    app::setProjectTaskWorkerStartHook([&go]() {
+        while (!go) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+    });
+    app::setProjectTaskDialogShownHook([&go](app::ProjectTaskDialog& dialog) {
+        dialog.requestCancel();
+        go = true;
+    });
+    api->CheckDump(plugin, file.c_str(), &dumpChecked, &answers);
+    QCoreApplication::processEvents();
+    app::setProjectTaskDialogDelayMs(300);
+    app::setProjectTaskWorkerStartHook({});
+    app::setProjectTaskDialogShownHook({});
+    expect(answers.results == std::vector<uint32_t>{CDMDPI_DUMP_CANCELLED}, "cancelled");
+
+    open = false;
+    expect(api->CheckDump(plugin, file.c_str(), &dumpChecked, &answers) == 0, "no project");
+    open = true;
+    answers = {};
+    expect(api->CheckDump(plugin, file.c_str(), &dumpChecked, &answers) == 1, "asked");
+    plugins.reset();
+    QCoreApplication::processEvents();
+    expect(answers.results.empty(), "no answer after the plugins are gone");
+}
+
 void testFrameTags()
 {
     document::ProjectDocument document = document::ProjectDocument::fromSnapshot(
@@ -1965,7 +2171,7 @@ void runEditorPluginsWidgetTests()
 
 #ifdef COLORIZINGDMD_HAS_EDITOR_PLUGIN_API
     const auto* api = static_cast<const ColorizingDMDEditorAPI*>(vpx::editorApiTable());
-    expect(api && api->version == 21, "the API table is version 21");
+    expect(api && api->version == 22, "the API table is version 22");
 
     // Version 11 (issue #80): the language in effect and whether the theme is dark.
     char code[8] = {};
@@ -2164,6 +2370,7 @@ void runEditorPluginsWidgetTests()
     testBackgrounds();
     testFrameTags();
     testIdentification();
+    testCheckDump();
     testLiveForm();
     testRadioButtons();
     testLongTextAndSaveFile();
