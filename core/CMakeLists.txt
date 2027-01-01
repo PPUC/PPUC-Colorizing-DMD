@@ -51,6 +51,7 @@ add_library(colorizing_qt_v2_core STATIC
     edit/ExportVersion.h
     edit/UndoHistories.cpp
     export/GifWriter.cpp
+    import/ColoredDumpReader.cpp
     import/DumpFile.cpp
     import/FrameDumpImport.cpp
     import/FrameDumpReader.cpp

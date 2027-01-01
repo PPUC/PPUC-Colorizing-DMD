@@ -32,6 +32,48 @@ bool endsWithNoCase(const std::string& text, const std::string& lowerEnd)
                       });
 }
 
+// What the name of a dump of the kind has before its ".txt".
+const char* kindMark(DumpFileKind kind)
+{
+    switch (kind) {
+    case DumpFileKind::Luminance:
+        return ".lum";
+    case DumpFileKind::Colored565:
+        return ".565";
+    case DumpFileKind::Colored888:
+        return ".888";
+    case DumpFileKind::Shades:
+        break;
+    }
+    return "";
+}
+
+// The kind the name of a ".txt" file tells.
+DumpFileKind kindOfName(const std::string& name)
+{
+    for (const DumpFileKind kind : {DumpFileKind::Luminance, DumpFileKind::Colored565,
+                                    DumpFileKind::Colored888}) {
+        if (endsWithNoCase(name, std::string(kindMark(kind)) + ".txt")) {
+            return kind;
+        }
+    }
+    return DumpFileKind::Shades;
+}
+
+// Where the ".txt" of a path's file name starts ("game.txt", "game.txt.gz").
+std::optional<std::size_t> textExtension(const std::string& path)
+{
+    const std::size_t separator = path.find_last_of("/\\");
+    const std::size_t nameBegin = separator == std::string::npos ? 0 : separator + 1;
+    std::string lower = path;
+    std::transform(lower.begin(), lower.end(), lower.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    const std::size_t extension = lower.rfind(".txt");
+    return extension == std::string::npos || extension < nameBegin
+               ? std::nullopt
+               : std::optional<std::size_t>(extension);
+}
+
 bool isZipMagic(const unsigned char* magic, std::streamsize got)
 {
     // A local file header, or the end record of a zip without entries.
@@ -182,7 +224,6 @@ public:
             error = "the zip file cannot be read";
             return false;
         }
-        const bool luminance = kind == DumpFileKind::Luminance;
         const mz_uint count = mz_zip_reader_get_num_files(&m_zip);
         std::optional<mz_uint> chosen;
         for (mz_uint index = 0; index < count; ++index) {
@@ -195,9 +236,9 @@ public:
             }
             const std::string entry = stat.m_filename;
             const bool text = endsWithNoCase(entry, ".txt");
-            const bool wanted = text && endsWithNoCase(entry, ".lum.txt") == luminance;
+            const bool wanted = text && kindOfName(entry) == kind;
             // Without a ".txt" entry the first file is the dump.
-            if (wanted || (!chosen && !luminance && !text)) {
+            if (wanted || (!chosen && kind == DumpFileKind::Shades && !text)) {
                 chosen = index;
                 name = entry;
                 size = stat.m_uncomp_size;
@@ -207,8 +248,10 @@ public:
             }
         }
         if (!chosen) {
-            error = luminance ? "the zip file holds no luminance dump (.lum.txt)"
-                              : "the zip file holds no dump";
+            error = kind == DumpFileKind::Luminance
+                        ? "the zip file holds no luminance dump (.lum.txt)"
+                    : kind == DumpFileKind::Shades ? "the zip file holds no dump"
+                                                   : "the zip file holds no colored dump";
             return false;
         }
         m_entry = mz_zip_reader_extract_iter_new(&m_zip, *chosen, 0);
@@ -307,7 +350,10 @@ DumpFile openDumpFile(const std::string& path, DumpFileKind kind)
     return result;
 }
 
-std::string luminanceDumpFor(const std::string& dumpPath)
+namespace {
+
+// The dump of that kind that belongs to a dump: in the dump's own zip, or beside it.
+std::string companionDumpFor(const std::string& dumpPath, DumpFileKind kind)
 {
     {
         std::ifstream file(platform::pathFromUtf8(dumpPath), std::ios::binary);
@@ -315,24 +361,50 @@ std::string luminanceDumpFor(const std::string& dumpPath)
         file.read(reinterpret_cast<char*>(magic), 4);
         if (isZipMagic(magic, file.gcount())) {
             file.close();
-            return openDumpFile(dumpPath, DumpFileKind::Luminance).ok() ? dumpPath
-                                                                        : std::string();
+            return openDumpFile(dumpPath, kind).ok() ? dumpPath : std::string();
         }
     }
-    const std::size_t separator = dumpPath.find_last_of("/\\");
-    const std::size_t nameBegin = separator == std::string::npos ? 0 : separator + 1;
-    std::string lower = dumpPath;
-    std::transform(lower.begin(), lower.end(), lower.begin(),
-                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    const std::size_t extension = lower.rfind(".txt");
-    if (extension == std::string::npos || extension < nameBegin ||
-        endsWithNoCase(dumpPath.substr(0, extension), ".lum")) {
+    const std::optional<std::size_t> extension = textExtension(dumpPath);
+    if (!extension || kindOfName(dumpPath.substr(0, *extension) + ".txt") != DumpFileKind::Shades) {
         return {};
     }
     std::string candidate = dumpPath;
-    candidate.insert(extension, ".lum");
+    candidate.insert(*extension, kindMark(kind));
     return std::ifstream(platform::pathFromUtf8(candidate), std::ios::binary) ? candidate
                                                                              : std::string();
+}
+
+}  // namespace
+
+std::string luminanceDumpFor(const std::string& dumpPath)
+{
+    return companionDumpFor(dumpPath, DumpFileKind::Luminance);
+}
+
+std::optional<ColoredDumpFile> coloredDumpFor(const std::string& dumpPath)
+{
+    for (const DumpFileKind kind : {DumpFileKind::Colored565, DumpFileKind::Colored888}) {
+        std::string path = companionDumpFor(dumpPath, kind);
+        if (!path.empty()) {
+            return ColoredDumpFile{std::move(path), kind};
+        }
+    }
+    return std::nullopt;
+}
+
+std::string dumpOfColoredDump(const std::string& path)
+{
+    const std::optional<std::size_t> extension = textExtension(path);
+    if (!extension) {
+        return path;
+    }
+    const DumpFileKind kind = kindOfName(path.substr(0, *extension) + ".txt");
+    if (kind != DumpFileKind::Colored565 && kind != DumpFileKind::Colored888) {
+        return path;
+    }
+    std::string dump = path;
+    dump.erase(*extension - 4, 4);
+    return std::ifstream(platform::pathFromUtf8(dump), std::ios::binary) ? dump : path;
 }
 
 }  // namespace colorizing::importing

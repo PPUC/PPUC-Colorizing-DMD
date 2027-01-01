@@ -17,6 +17,7 @@
 #include "edit/EditCommand.h"
 #include "edit/StructureCommand.h"
 #include "edit/UndoHistories.h"
+#include "import/ColoredDumpReader.h"
 #include "import/DumpFile.h"
 #include "import/FrameDumpImport.h"
 #include "import/FrameDumpReader.h"
@@ -1390,6 +1391,93 @@ void testCompressedDumps()
     std::filesystem::remove_all(directory);
 }
 
+// The colored dump of a recording: told from the dump by its name, in a zip also when it comes
+// first, and read picture by picture.
+void testColoredDumps()
+{
+    const std::filesystem::path directory =
+        std::filesystem::temp_directory_path() /
+        ("colorizing_qt_v2_colored_dumps_" +
+         std::to_string(std::chrono::system_clock::now().time_since_epoch().count()));
+    std::filesystem::create_directories(directory);
+    const auto write = [&directory](const char* name, const std::string& bytes) {
+        std::ofstream(directory / name, std::ios::binary)
+            .write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+        return (directory / name).string();
+    };
+    const std::string colored = "0x0000000a\r\nf800001f\r\n07e0ffff\r\n\r\n"
+                                "0x00000014\r\n0000\r\n\r\n"
+                                "0x0000001e\r\n11112222\r\n33334444\r\n\r\n";
+    const std::string dumpPath = write("game.txt", "0x00000000\n");
+    expect(!importing::coloredDumpFor(dumpPath), "a dump alone has no colored dump");
+    const std::string path888 = write("game.888.txt", colored);
+    expect(importing::coloredDumpFor(dumpPath) &&
+               importing::coloredDumpFor(dumpPath)->kind == importing::DumpFileKind::Colored888,
+           "the 888 dump beside it is found");
+    const std::string path565 = write("game.565.txt", colored);
+    const auto found = importing::coloredDumpFor(dumpPath);
+    expect(found && found->path == path565 && found->kind == importing::DumpFileKind::Colored565,
+           "of both the 565 dump is taken");
+    expect(importing::dumpOfColoredDump(path565) == dumpPath &&
+               importing::dumpOfColoredDump(path888) == dumpPath &&
+               importing::dumpOfColoredDump(dumpPath) == dumpPath,
+           "a colored dump stands for the dump beside it");
+    const std::string alone = write("other.565.txt", colored);
+    expect(importing::dumpOfColoredDump(alone) == alone && !importing::coloredDumpFor(alone),
+           "a colored dump alone stays what it is");
+
+    const std::string zipPath = (directory / "game.zip").string();
+    mz_zip_archive zip{};
+    expect(mz_zip_writer_init_file(&zip, zipPath.c_str(), 0) &&
+               mz_zip_writer_add_mem(&zip, "game.565.txt", colored.data(), colored.size(),
+                                     MZ_DEFAULT_COMPRESSION) &&
+               mz_zip_writer_add_mem(&zip, "game.txt", "dump", 4, MZ_DEFAULT_COMPRESSION) &&
+               mz_zip_writer_finalize_archive(&zip) && mz_zip_writer_end(&zip),
+           "the zip is written");
+    expect(importing::openDumpFile(zipPath).entryName == "game.txt",
+           "the colored dump in front of the dump is not taken for it");
+    const auto inZip = importing::coloredDumpFor(zipPath);
+    expect(inZip && inZip->path == zipPath &&
+               importing::openDumpFile(zipPath, inZip->kind).entryName == "game.565.txt",
+           "the zip's colored dump is found");
+
+    std::istringstream stream(colored);
+    const importing::ColoredDump dump = importing::readColoredDump(stream, 4);
+    expect(dump.error.empty() && !dump.damage && dump.frames.size() == 3 &&
+               dump.frames[0].size() == (Size{2, 2}) && dump.frames[1].size() == (Size{1, 1}),
+           "pictures of several sizes are read: " + dump.error);
+    const document::Rgb565Frame picture = dump.frames[0].picture();
+    expect(picture.pixels[0] == 0xf800 && picture.pixels[1] == 0x001f &&
+               picture.pixels[2] == 0x07e0 && picture.pixels[3] == 0xffff,
+           "with their colors");
+    expect(!dump.shownAt(9) && dump.shownAt(10) == &dump.frames[0] &&
+               dump.shownAt(19) == &dump.frames[0] && dump.shownAt(20) == &dump.frames[1] &&
+               dump.shownAt(30) == &dump.frames[2] && !dump.shownAt(31),
+           "a picture shows until the next; nothing is known before and after the recording");
+
+    std::istringstream rgb888("0x0000000a\nff00000000ff\n00ff00ffffff\n");
+    const importing::ColoredDump of888 = importing::readColoredDump(rgb888, 6);
+    expect(of888.frames.size() == 1 && of888.frames[0].picture().pixels == picture.pixels,
+           "RGB888 colors are taken as RGB565");
+
+    // Nothing behind a damage is used: another recording may follow there.
+    std::istringstream damaged("0x0000000a\nf800001f\n07e0ffff\n\n0x00000014\nf800\n" +
+                               colored);
+    const importing::ColoredDump cut = importing::readColoredDump(damaged, 4);
+    expect(cut.frames.size() == 2 && cut.damage,
+           "a damaged dump gives the pictures before the damage");
+    std::istringstream back(colored + colored);
+    const importing::ColoredDump older = importing::readColoredDump(back, 4);
+    expect(older.frames.size() == 3 && older.damage && older.damage->line == 12,
+           "a time that goes back ends the recording");
+    std::istringstream unfinished(colored + "0x00000028\n1111");
+    const importing::ColoredDump open = importing::readColoredDump(unfinished, 4);
+    expect(open.frames.size() >= 3 && !open.damage, "an unfinished last picture is no damage");
+    std::istringstream none("no dump\n");
+    expect(!importing::readColoredDump(none, 4).error.empty(), "other files are refused");
+    std::filesystem::remove_all(directory);
+}
+
 // A luminance frame: every pixel has the brightness level, but the first, which has seed.
 struct LuminanceFrame {
     uint32_t timecode = 0;
@@ -1789,6 +1877,7 @@ void runFrameDumpImportTests()
     testAgainstProject();
     testCancelAndFiles();
     testCompressedDumps();
+    testColoredDumps();
     testLuminanceDump();
     testNames();
     testNewProject(Size{128, 32}, 4);

@@ -18,7 +18,8 @@ byte order mark at the start of the file are ignored.
 The dump may be compressed: a gzip file (`.gz`) or a zip archive (`.zip`) is decompressed while
 it is read, nothing is unpacked to disk. Which it is is told by the file's content, not its
 name. Of a zip the first file whose name ends in `.txt` but not in `.lum.txt` (a luminance
-dump, see below) is read, or its first file if none ends in `.txt`. This holds wherever a dump
+dump, see below), `.565.txt` or `.888.txt` (a colored dump, see "Frame Tester") is read, or its
+first file if none ends in `.txt`. This holds wherever a dump
 is loaded: here, for `Add Frames From Dump...` and in the frame tester.
 
 All frames of a dump have the size of its first frame. Four sizes are accepted:

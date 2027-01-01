@@ -19,7 +19,8 @@ les blancs autour d'une ligne et une marque d'ordre des octets au début du fich
 Le dump peut être compressé : un fichier gzip (`.gz`) ou une archive zip (`.zip`) est
 décompressé pendant la lecture, rien n'est décompressé sur le disque. Le type est déterminé par
 le contenu du fichier, pas par son nom. Dans un zip, c'est le premier fichier dont le nom se
-termine par `.txt` mais pas par `.lum.txt` (un dump de luminance, voir ci-dessous) qui est lu,
+termine par `.txt` mais pas par `.lum.txt` (un dump de luminance, voir ci-dessous), `.565.txt` ou
+`.888.txt` (un dump en couleurs, voir "Testeur de frames") qui est lu,
 ou son premier fichier si aucun ne se termine par `.txt`. Cela vaut partout où un dump est
 chargé : ici, pour `Ajouter des frames depuis un dump...` et dans le testeur de frames.
 

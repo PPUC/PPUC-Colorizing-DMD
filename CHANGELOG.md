@@ -5,6 +5,7 @@ tagged; the changes since the last tag are listed under *Next version*.
 
 ## Next version
 
+- A zip with a colored dump in front of the dump can be loaded; the colored dump was taken for it.
 - A damaged dump can be used: `New Project From Dump`, `Add Frames From Dump...` and the frame
   tester take the frames before the damage and name its line, instead of refusing the whole dump.
   That helps with recordings of a DMD that was switched off before the file was written.
